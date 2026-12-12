@@ -275,7 +275,7 @@
 }
 
 /* The life goal (Story 3.6, DESIGN «Progress»): the heading with the percentage at its
-   right, a 10px ink fill on a hairline-soft track, then the rows as label and amount. */
+   right, the shared bar (`shared/ui/Progress`), then the rows as label and amount. */
 .goalHead {
   display: flex;
   align-items: baseline;
@@ -287,21 +287,6 @@
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-}
-
-.progress {
-  height: 10px;
-  margin-top: var(--space-2);
-  overflow: hidden;
-  border-radius: var(--radius-full);
-  background: var(--color-hairline-soft);
-}
-
-.progressFill {
-  display: block;
-  height: 100%;
-  border-radius: var(--radius-full);
-  background: var(--color-ink);
 }
 
 /* «Etter planlagte aktiviteter» reads in ink inside the muted meta line (mockup). */

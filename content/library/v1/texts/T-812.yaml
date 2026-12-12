@@ -1,0 +1,8 @@
+# The bank's savings target (Story 9.5, FR-57, UX-DR23): the note when the target closed (the experience after its last month).
+# A draft the group may polish.
+id: T-812
+version: 1
+kind: explain
+key: target.closed
+placeholders: [target]
+text: "{target} kan ikke kjøpes lenger, så sparemålet er fjernet."

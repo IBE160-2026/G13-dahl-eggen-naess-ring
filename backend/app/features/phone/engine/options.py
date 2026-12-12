@@ -14,7 +14,8 @@ this order:
   option isn't listed and taking it is refused;
 - `taken`: a `once` or `one_card` option is spent by an earlier `option` choice record
   for it (or its `held_flag` set); a `one_at_a_time` option is held while its `held_flag`
-  is set, and open again once it isn't;
+  is set, and open again once it isn't (`shared/engine/open_options.py`'s `option_taken`,
+  which `explain`'s savings target asks too, Story 9.5);
 - `locked`: before its month («fra 18 år», never takeable: FR-18, NFR-7);
 - `expired`: after its last month (the experience after 56);
 - `blocked`: a condition's derived flag isn't set, with the condition's own line;
@@ -62,7 +63,7 @@ from pydantic import BaseModel
 
 from app.shared.engine import goals, ledger
 from app.shared.engine.actions import ActionModel
-from app.shared.engine.choices import ChoicesSection, record_choice
+from app.shared.engine.choices import record_choice
 from app.shared.engine.content_model import (
     MOPED_OPTION,
     WORK_OPTIONS,
@@ -77,6 +78,7 @@ from app.shared.engine.context import KernelContext
 from app.shared.engine.effects import apply_effects, option_possible, own_action
 from app.shared.engine.facts import derived_flags_set
 from app.shared.engine.format import format_kroner, format_month, render
+from app.shared.engine.open_options import option_taken, taken_before
 from app.shared.engine.refusals import ActionRefused
 from app.shared.engine.state import GameCore, section
 from app.shared.engine.unlocks import (
@@ -145,20 +147,8 @@ class OptionView(BaseModel):
     locked: bool
 
 
-def taken_before(state: BaseModel, option: str) -> bool:
-    """Whether an earlier `option` choice record took `option` in this playthrough."""
-    return any(
-        record.kind == "option" and record.event_id == option
-        for record in section(state, ChoicesSection).records
-    )
-
-
 def _goal(facts: Mapping[str, object]) -> LifeGoal | None:
     return cast("LifeGoal | None", facts.get("life_goal"))
-
-
-def _held(item: OpenOption, facts: Mapping[str, object]) -> bool:
-    return item.held_flag is not None and bool(facts.get(item.held_flag))
 
 
 def money_for(state: BaseModel, option: str) -> int:
@@ -182,8 +172,7 @@ def option_state(
     if row is None:
         return None
     price = config.figures.unlock_price(row)
-    spent = item.rule in ("once", "one_card") and taken_before(state, item.id)
-    if spent or _held(item, facts):
+    if option_taken(state, item, facts):
         return OptionState("taken", row, price)
     if not has_opened(row, month):
         return OptionState("locked", row, price)

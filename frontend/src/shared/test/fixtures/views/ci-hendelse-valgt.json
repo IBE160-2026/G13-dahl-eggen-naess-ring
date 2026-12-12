@@ -190,6 +190,14 @@
   },
   "event": null,
   "explain": {
+    "activity_spend": {
+      "empty": "Du har ikke betalt for noen aktiviteter i år ennå.",
+      "note": "Aktivitetene i en måned kommer med når måneden er over.",
+      "rows": [],
+      "total": null,
+      "total_label": "Sum i år",
+      "total_text": null
+    },
     "disclosures": [
       {
         "id": "D17",
@@ -285,6 +293,7 @@
         "result_id": "4-1"
       }
     ],
+    "savings_target": null,
     "upcoming": {
       "empty": "Ingen kjente kostnader neste måned.",
       "note": null,

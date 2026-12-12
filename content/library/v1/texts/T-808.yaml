@@ -1,0 +1,8 @@
+# The bank's savings target (Story 9.5, FR-57, UX-DR23): the mark on the progress after the planned activities (FR-49).
+# A draft the group may polish.
+id: T-808
+version: 1
+kind: explain
+key: target.after_plan
+placeholders: []
+text: "Etter planlagte aktiviteter"

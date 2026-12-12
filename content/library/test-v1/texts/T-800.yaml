@@ -1,0 +1,8 @@
+# The bank's savings target (Story 9.5, FR-57, UX-DR23): the panel's heading with no target pinned.
+# A draft the group may polish.
+id: T-800
+version: 1
+kind: explain
+key: target.title
+placeholders: []
+text: "Sparemål"

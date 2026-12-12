@@ -1,0 +1,8 @@
+# The bank's «Aktiviteter i år» (Story 9.5, FR-57, worked example 25, UX-DR23): «Aktiviteter i år» with no paid activity this year.
+# A draft the group may polish.
+id: T-815
+version: 1
+kind: explain
+key: activities.empty
+placeholders: []
+text: "Du har ikke betalt for noen aktiviteter i år ennå."

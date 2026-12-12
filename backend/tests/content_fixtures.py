@@ -53,6 +53,7 @@ from app.shared.tests.engine_fixtures import (
     PHONE_TEXTS,
     PRICES,
     RECAP_TEXTS,
+    SAVINGS_TARGET_MESSAGES,
     UNLOCK_TABLE,
     WELLBEING_TEXTS,
     WORK_TEXTS,
@@ -187,6 +188,7 @@ def lists() -> dict[str, Any]:
             "months",
             "owed",
             "step",
+            "target",
         ],
         "looks": deepcopy(LOOKS),
         "effect_kinds": deepcopy(EFFECT_KINDS),
@@ -326,7 +328,8 @@ def message(id: str, text: str, arrival: dict[str, Any], sender: str = "emma") -
 
 def messages() -> dict[str, dict[str, Any]]:
     """One drawn info message (Story 5.1), and the bank messages every library needs
-    (Story 5.2): one per goal 1 threshold and the savings-interest one. Test wording."""
+    (Story 5.2): one per goal 1 threshold and the savings-interest one, and one per savings
+    target threshold (Story 9.5). Test wording."""
     drawn = {"type": "drawn", "age": {"from": "15y0m", "to": "19y11m"}, "once": True}
     bank = {
         f"M-00{index}": message(
@@ -340,6 +343,14 @@ def messages() -> dict[str, dict[str, Any]]:
         "M-001": message("M-001", "Hei {nickname}!", drawn),
         **bank,
         "M-006": message("M-006", "Du har fått {amount} i rente.", {"type": "savings_interest"}),
+        **{
+            id: message(
+                id,
+                f"{threshold} % av {{target}} til {{amount}}.",
+                {"type": "savings_target", "threshold": threshold},
+            )
+            for id, threshold in SAVINGS_TARGET_MESSAGES
+        },
     }
 
 

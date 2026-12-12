@@ -1,0 +1,8 @@
+# The bank's savings target (Story 9.5, FR-57, UX-DR23): the progress before the plan, the engine's percentage.
+# A draft the group may polish.
+id: T-809
+version: 1
+kind: explain
+key: target.before_plan
+placeholders: [percent]
+text: "Før planen: {percent}."

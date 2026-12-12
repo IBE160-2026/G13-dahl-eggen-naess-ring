@@ -256,6 +256,22 @@ def test_the_planned_activities_are_paid_and_recorded_in_evening_order() -> None
     assert section(after, GameCore).current_month == NOVEMBER + 1
 
 
+def test_the_years_activity_spend_counts_the_applied_ones_by_kind_until_the_year_ends() -> None:
+    """Story 9.5, worked example 25: the fact `activity_spend_this_year` is 750 kr of
+    concerts and 169 kr with friends once November is lived (the rest night is free and
+    not listed), nothing while it is only planned, and nothing in January of the next
+    year."""
+    state = _invited(_started(current=2364), ARENA, PIZZA)
+    state = _planned(state, (ARENA, 750), (PIZZA, 169), (REST, 0))
+    assert merged_facts(state, KERNEL)["activity_spend_this_year"] == ()
+    december = _continue(state)
+    spent = (("concerts", 750), ("friends", 169))
+    assert merged_facts(december, KERNEL)["activity_spend_this_year"] == spent
+    january = _continue(december)
+    assert section(january, GameCore).current_month == NOVEMBER + 2
+    assert merged_facts(january, KERNEL)["activity_spend_this_year"] == ()
+
+
 def test_each_payment_is_booked_under_its_records_cause_on_the_choice_row() -> None:
     state = _invited(_started(current=200, savings=1000), ARENA)
     state = _planned(state, (ARENA, 750), (REST, 0))

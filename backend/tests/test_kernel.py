@@ -255,6 +255,8 @@ HANDLER_ACTIONS: dict[str, tuple[list[dict[str, object]], dict[str, object]]] = 
     "pay_loan": ([LOOK, PC], {"type": "pay_loan", "amount": 100}),
     # Story 7.7: ignoring an open crisis (`PREPARED_STATE`).
     "crisis_choice": ([LOOK, PC], {"type": "crisis_choice", "option": "ignore"}),
+    # Story 9.5: pinning the moped licence, before it opens, as the savings target.
+    "pin_savings_target": ([LOOK, PC], {"type": "pin_savings_target", "target": "moped_licence"}),
 }
 # A transfer to savings after the gift, so the month loop below credits interest.
 TO_SAVINGS = {"type": "transfer", "source": "current", "amount": 5000}
@@ -330,6 +332,11 @@ PREPARED_CONTENT = {
     "sell_moped": lambda: ContentSet(
         configs={"v1": config()},
         libraries={"v1": fixture_library(options={"moped": MOPED})},
+    ),
+    # Story 9.5: the moped licence's item, a target with a price.
+    "pin_savings_target": lambda: ContentSet(
+        configs={"v1": config()},
+        libraries={"v1": fixture_library(options={"moped_licence": open_option("moped_licence")})},
     ),
     # Story 8.4: the moped's item and the gift's offer.
     "take_gift_moped": lambda: ContentSet(

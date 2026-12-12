@@ -1,0 +1,8 @@
+# The bank's savings target (Story 9.5, FR-57, UX-DR23): the panel's heading with the target's name.
+# A draft the group may polish.
+id: T-801
+version: 1
+kind: explain
+key: target.heading
+placeholders: [target]
+text: "Sparemål: {target}"

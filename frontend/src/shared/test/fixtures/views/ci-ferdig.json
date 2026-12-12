@@ -321,6 +321,14 @@
   "crisis": null,
   "event": null,
   "explain": {
+    "activity_spend": {
+      "empty": "Du har ikke betalt for noen aktiviteter i år ennå.",
+      "note": "Aktivitetene i en måned kommer med når måneden er over.",
+      "rows": [],
+      "total": null,
+      "total_label": "Sum i år",
+      "total_text": null
+    },
     "disclosures": [
       {
         "id": "D23",
@@ -493,6 +501,7 @@
     ],
     "event": null,
     "results": [],
+    "savings_target": null,
     "upcoming": {
       "empty": "Dette er siste måned. Det kommer ingen flere kostnader.",
       "note": null,

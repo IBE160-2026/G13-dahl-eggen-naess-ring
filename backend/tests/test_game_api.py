@@ -1965,6 +1965,14 @@ def _valid_crisis_choice(client: TestClient, sql: SqlRunner) -> dict[str, Any]:
     return plan_body(gifted["playthrough_id"], action, 1)
 
 
+def _valid_pin_savings_target(client: TestClient, sql: SqlRunner) -> dict[str, Any]:
+    """Story 9.5: pinning the moped licence (an open option of the API content) in month 1,
+    before it opens."""
+    gifted = client.post(ACTIONS, json=_valid_gift_choice(client, sql)).json()["state"]
+    action = {"type": "pin_savings_target", "target": "moped_licence"}
+    return plan_body(gifted["playthrough_id"], action, 1)
+
+
 VALID_ACTIONS = {
     "start": _valid_start,
     "avatar_choice": _valid_avatar_choice,
@@ -2001,6 +2009,7 @@ VALID_ACTIONS = {
     "take_loan": _valid_take_loan,
     "pay_loan": _valid_pay_loan,
     "crisis_choice": _valid_crisis_choice,
+    "pin_savings_target": _valid_pin_savings_target,
 }
 
 

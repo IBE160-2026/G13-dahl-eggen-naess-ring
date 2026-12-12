@@ -1,0 +1,8 @@
+# The bank's savings target (Story 9.5, FR-57, UX-DR23): the label of the money counted (FR-45: the current account plus savings, never the BSU or the card); the kroner are a view field beside it.
+# A draft the group may polish.
+id: T-804
+version: 1
+kind: explain
+key: target.have
+placeholders: []
+text: "Brukskonto og sparekonto"

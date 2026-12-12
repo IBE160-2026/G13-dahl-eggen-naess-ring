@@ -1,0 +1,15 @@
+/* DESIGN «Progress» (Stories 3.6 and 9.5): a 10px ink fill on a hairline-soft track. */
+.track {
+  height: 10px;
+  margin-top: var(--space-2);
+  overflow: hidden;
+  border-radius: var(--radius-full);
+  background: var(--color-hairline-soft);
+}
+
+.fill {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-full);
+  background: var(--color-ink);
+}

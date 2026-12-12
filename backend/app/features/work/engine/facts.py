@@ -24,6 +24,14 @@ the income steps paid:
   None (rule 8's steady wage).
 
 Rule 8's facts (`average_wage_3m`, `steady_monthly_wage`) stay gross.
+
+- `activity_spend_this_year` (FR-57, worked example 25, Story 9.5): what the applied
+  activities of the open month's game year cost, by activity kind: each plan of a month in
+  that year, each `AppliedActivity` with a cost above 0, under its choice record's
+  `activity_kind` (an applied activity is a choice of kind `activity`). It reads only what
+  the `planned_activities` step stored, so a planned activity counts once its month has
+  ended, never before. `(kind, kroner)` pairs, sorted by kind. One-off shifts aren't
+  activities.
 """
 
 from fractions import Fraction
@@ -35,7 +43,9 @@ from app.features.work.engine.income import wage_in
 from app.features.work.engine.jobs import held_job, work_section
 from app.features.work.engine.summer import pending_summer
 from app.features.work.engine.tax import tax_in, year_taxes
+from app.shared.engine.choices import ChoicesSection
 from app.shared.engine.content_model import FULL_TIME_JOB
+from app.shared.engine.ledger import year_of
 from app.shared.engine.state import GameCore, section
 
 # Rule 8 reads the open month and the two before.
@@ -103,3 +113,23 @@ def steady_monthly_wage(state: BaseModel) -> int | None:
     """`steady_monthly_wage`: the open month's wage when all three months paid above 0."""
     wages = last_wages(state)
     return wages[-1] if all(amount > 0 for amount in wages) else None
+
+
+def activity_spend_this_year(state: BaseModel) -> tuple[tuple[str, int], ...]:
+    """`activity_spend_this_year`: the applied activities' cost in the open month's game
+    year, by activity kind, for each kind above 0, sorted by kind."""
+    year = year_of(_open_month(state))
+    kinds = {
+        record.seq: record.activity_kind
+        for record in section(state, ChoicesSection).records
+        if record.activity_kind is not None
+    }
+    spent: dict[str, int] = {}
+    for plan in work_section(state).plans:
+        if year_of(plan.month) != year:
+            continue
+        for applied in plan.applied:
+            kind = kinds.get(applied.choice_seq)
+            if applied.cost > 0 and kind is not None:
+                spent[kind] = spent.get(kind, 0) + applied.cost
+    return tuple(sorted(spent.items()))

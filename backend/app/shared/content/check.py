@@ -128,6 +128,7 @@ from app.shared.engine.content_model import (
     Option,
     RoomState,
     SavingsInterestArrival,
+    SavingsTargetArrival,
     TextItem,
     allowed_placeholders,
     text_marker,
@@ -950,20 +951,25 @@ def message_errors(messages: Mapping[str, Message]) -> list[str]:
     text. Story 5.3: at most one offer message per option, so an offer month never sends
     two. That every offer row has its message is the content check's offer gate. Story
     8.4: at most one drawn offer per offer kind, so the slice that answers it finds one.
-    Story 8.5: at most one family gift per gift kind, so a gift never sends two."""
+    Story 8.5: at most one family gift per gift kind, so a gift never sends two. Story 9.5:
+    exactly one savings-target bank message per threshold, as goal 1's."""
     errors = []
-    for threshold in GOAL_THRESHOLDS:
-        ids = sorted(
-            message.id
-            for message in messages.values()
-            if isinstance(message.arrival, GoalThresholdArrival)
-            and message.arrival.threshold == threshold
-        )
-        if len(ids) != 1:
-            found = ", ".join(ids) if ids else "none"
-            errors.append(
-                f"goal_threshold {threshold}: needs exactly one message, found {len(ids)} ({found})"
+    for name, arrival_type in (
+        ("goal_threshold", GoalThresholdArrival),
+        ("savings_target", SavingsTargetArrival),
+    ):
+        for threshold in GOAL_THRESHOLDS:
+            ids = sorted(
+                message.id
+                for message in messages.values()
+                if isinstance(message.arrival, arrival_type)
+                and message.arrival.threshold == threshold
             )
+            if len(ids) != 1:
+                found = ", ".join(ids) if ids else "none"
+                errors.append(
+                    f"{name} {threshold}: needs exactly one message, found {len(ids)} ({found})"
+                )
     interest = sorted(
         message.id
         for message in messages.values()

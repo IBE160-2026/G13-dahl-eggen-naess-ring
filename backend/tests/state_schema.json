@@ -471,6 +471,29 @@
         "title": "ChoicesSection",
         "type": "object"
       },
+      "ClearedTarget": {
+        "description": "A target cleared because it was taken (bought or given) or closed.",
+        "properties": {
+          "reason": {
+            "enum": [
+              "taken",
+              "closed"
+            ],
+            "title": "Reason",
+            "type": "string"
+          },
+          "target": {
+            "title": "Target",
+            "type": "string"
+          }
+        },
+        "required": [
+          "target",
+          "reason"
+        ],
+        "title": "ClearedTarget",
+        "type": "object"
+      },
       "ClosedMonth": {
         "description": "A closed month's totals by flow class and part (AD-9's per-month list).",
         "properties": {
@@ -887,6 +910,36 @@
           "reached"
         ],
         "title": "EndingRecord",
+        "type": "object"
+      },
+      "ExplainSection": {
+        "description": "The `explain` slice's section (Story 9.5): the key of the savings target pinned, and\nthe last cleared note. Every field has a default, so an older document loads with none.",
+        "properties": {
+          "cleared": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/ClearedTarget"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "savings_target": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Savings Target"
+          }
+        },
+        "title": "ExplainSection",
         "type": "object"
       },
       "ExtraShifts": {
@@ -3057,6 +3110,9 @@
       },
       "draws": {
         "$ref": "#/$defs/DrawStore"
+      },
+      "explain": {
+        "$ref": "#/$defs/ExplainSection"
       },
       "follow_ups": {
         "$ref": "#/$defs/FollowUpsSection"

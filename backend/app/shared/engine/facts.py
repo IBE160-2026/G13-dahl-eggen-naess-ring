@@ -128,6 +128,12 @@ FACTS: Mapping[str, FactDeclaration] = MappingProxyType(
         # `credit`: its run exists, the selection stored its crisis event for the month, and
         # it hasn't ended. The view's `pending` row `crisis_step` reads it.
         "crisis_open": FactDeclaration("crisis_open", "bool", False),
+        # What the applied activities of the open month's game year cost, by activity kind
+        # (FR-57, worked example 25, Story 9.5), provided by `work`: `(kind, kroner)` for
+        # each kind with a cost above 0, sorted by kind. Applied only, never planned.
+        "activity_spend_this_year": FactDeclaration(
+            "activity_spend_this_year", "tuple[tuple[str, int], ...]", ()
+        ),
         # The content flags that are set (`flag_set` and `flag_clear` effects), provided
         # by `life` from its `flags`; the selection step reads them for `requires_flags`
         # and `blocks_flags` beside the derived flags (Story 2.6).

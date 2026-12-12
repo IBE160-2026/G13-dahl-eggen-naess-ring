@@ -75,6 +75,7 @@ import { CrisisBand } from "@/features/credit/CrisisBand";
 import { FamilyLoanPanel } from "@/features/credit/FamilyLoanPanel";
 import { LoanPanel } from "@/features/credit/LoanPanel";
 import { disclosuresFor } from "@/features/explain/disclosures";
+import { SavingsPanel } from "@/features/explain/SavingsPanel";
 import { UpcomingCosts } from "@/features/explain/UpcomingCosts";
 import { earlierForEntry, whyForEntry } from "@/features/explain/why";
 import type { PlayerView } from "@/shared/api/client";
@@ -473,6 +474,7 @@ export function Bank({
       )}
 
       {view.explain && <UpcomingCosts upcoming={view.explain.upcoming} />}
+      <SavingsPanel view={view} pendingAction={pendingAction} offline={offline} />
 
       {bank.life_goal && <LifeGoal goal={bank.life_goal} />}
 

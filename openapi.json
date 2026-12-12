@@ -907,6 +907,35 @@
         "title": "AccountView",
         "description": "An account row (DESIGN «Account row»)."
       },
+      "ActivitySpendRow": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "amount": {
+            "type": "integer",
+            "title": "Amount"
+          },
+          "amount_text": {
+            "type": "string",
+            "title": "Amount Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "name",
+          "amount",
+          "amount_text"
+        ],
+        "title": "ActivitySpendRow",
+        "description": "One activity kind's spend this year."
+      },
       "AmountRangeView": {
         "properties": {
           "min": {
@@ -3430,6 +3459,69 @@
         "title": "EverydayCostView",
         "description": "A running everyday cost an option started, with «Stopp» (Story 3.3)."
       },
+      "ExplainActivitySpend": {
+        "properties": {
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/ActivitySpendRow"
+            },
+            "type": "array",
+            "title": "Rows"
+          },
+          "total": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total"
+          },
+          "total_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Text"
+          },
+          "total_label": {
+            "type": "string",
+            "title": "Total Label"
+          },
+          "empty": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Empty"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rows",
+          "total",
+          "total_text",
+          "total_label",
+          "empty",
+          "note"
+        ],
+        "title": "ExplainActivitySpend",
+        "description": "The bank's «Aktiviteter i år» (surface 17, UX-DR23)."
+      },
       "ExplainDisclosure": {
         "properties": {
           "id": {
@@ -3627,6 +3719,19 @@
           },
           "upcoming": {
             "$ref": "#/components/schemas/ExplainUpcoming"
+          },
+          "savings_target": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SavingsTargetView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "activity_spend": {
+            "$ref": "#/components/schemas/ExplainActivitySpend"
           }
         },
         "type": "object",
@@ -3635,10 +3740,12 @@
           "entries",
           "event",
           "disclosures",
-          "upcoming"
+          "upcoming",
+          "savings_target",
+          "activity_spend"
         ],
         "title": "ExplainPart",
-        "description": "Every explanation and past-choice note of the open month (Stories 9.1 and 9.2), the\ndisclosures on screen now (Story 9.3) and next month's known costs (Story 9.4)."
+        "description": "Every explanation and past-choice note of the open month (Stories 9.1 and 9.2), the\ndisclosures on screen now (Story 9.3), next month's known costs (Story 9.4), and the\nsavings target and this year's activity spend (Story 9.5)."
       },
       "ExplainResult": {
         "properties": {
@@ -4143,6 +4250,7 @@
                 "pay_card": "#/components/schemas/PayCardAction",
                 "pay_family_loan": "#/components/schemas/PayFamilyLoanAction",
                 "pay_loan": "#/components/schemas/PayLoanAction",
+                "pin_savings_target": "#/components/schemas/PinSavingsTargetAction",
                 "place_activity": "#/components/schemas/PlaceActivityAction",
                 "place_shift": "#/components/schemas/PlaceShiftAction",
                 "quit_job": "#/components/schemas/QuitJobAction",
@@ -4217,6 +4325,9 @@
               },
               {
                 "$ref": "#/components/schemas/PayLoanAction"
+              },
+              {
+                "$ref": "#/components/schemas/PinSavingsTargetAction"
               },
               {
                 "$ref": "#/components/schemas/PlaceActivityAction"
@@ -6137,6 +6248,50 @@
         "title": "PhonePart",
         "description": "The inbox (surface 10): its headings and every arrived message, newest month first."
       },
+      "PinSavingsTargetAction": {
+        "description": "Pin `target` as the savings target now (FR-57). It moves no money and is no choice.",
+        "properties": {
+          "type": {
+            "const": "pin_savings_target",
+            "title": "Type",
+            "type": "string"
+          },
+          "target": {
+            "anyOf": [
+              {
+                "enum": [
+                  "savings_bsu",
+                  "part_time_job",
+                  "moped_licence",
+                  "moped",
+                  "summer_job",
+                  "part_time_job_after_school",
+                  "car_licence",
+                  "credit_card",
+                  "consumer_loan",
+                  "experience",
+                  "full_time_job"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "moped_used",
+                  "moped_new"
+                ],
+                "type": "string"
+              }
+            ],
+            "title": "Target"
+          }
+        },
+        "required": [
+          "type",
+          "target"
+        ],
+        "title": "PinSavingsTargetAction",
+        "type": "object"
+      },
       "PlaceActivityAction": {
         "description": "Place `activity` on evening `slot` (1-based), or on the first free one without it.",
         "properties": {
@@ -7150,6 +7305,142 @@
         "title": "RoomResultView",
         "description": "The room's part of one result (surface 13)."
       },
+      "SavingsTargetView": {
+        "properties": {
+          "heading": {
+            "type": "string",
+            "title": "Heading"
+          },
+          "target": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target"
+          },
+          "tenths": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tenths"
+          },
+          "percent_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Percent Text"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/TargetRow"
+            },
+            "type": "array",
+            "title": "Rows"
+          },
+          "status_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status Text"
+          },
+          "after_plan": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "After Plan"
+          },
+          "before_plan": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Before Plan"
+          },
+          "empty": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Empty"
+          },
+          "cleared": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cleared"
+          },
+          "sheet_intro": {
+            "type": "string",
+            "title": "Sheet Intro"
+          },
+          "choices": {
+            "items": {
+              "$ref": "#/components/schemas/TargetChoice"
+            },
+            "type": "array",
+            "title": "Choices"
+          },
+          "locked": {
+            "type": "boolean",
+            "title": "Locked"
+          }
+        },
+        "type": "object",
+        "required": [
+          "heading",
+          "target",
+          "tenths",
+          "percent_text",
+          "rows",
+          "status_text",
+          "after_plan",
+          "before_plan",
+          "empty",
+          "cleared",
+          "sheet_intro",
+          "choices",
+          "locked"
+        ],
+        "title": "SavingsTargetView",
+        "description": "The bank's savings target (surface 17, UX-DR23)."
+      },
       "SceneView": {
         "properties": {
           "alt": {
@@ -7715,6 +8006,78 @@
         ],
         "title": "TakeOptionAction",
         "type": "object"
+      },
+      "TargetChoice": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "price": {
+            "type": "integer",
+            "title": "Price"
+          },
+          "price_text": {
+            "type": "string",
+            "title": "Price Text"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "locked",
+              "open"
+            ],
+            "title": "Status"
+          },
+          "status_text": {
+            "type": "string",
+            "title": "Status Text"
+          },
+          "pinned": {
+            "type": "boolean",
+            "title": "Pinned"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "name",
+          "price",
+          "price_text",
+          "status",
+          "status_text",
+          "pinned"
+        ],
+        "title": "TargetChoice",
+        "description": "A target the sheet lists: one that can be pinned now (neither taken nor closed)."
+      },
+      "TargetRow": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "amount": {
+            "type": "integer",
+            "title": "Amount"
+          },
+          "amount_text": {
+            "type": "string",
+            "title": "Amount Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "amount",
+          "amount_text"
+        ],
+        "title": "TargetRow",
+        "description": "A row of the panel: its label and the engine's amount beside it."
       },
       "TeaserView": {
         "properties": {

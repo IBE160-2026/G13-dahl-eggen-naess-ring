@@ -501,6 +501,28 @@ EXPLAIN_TEXTS: list[tuple[str, str, str]] = [
     ("explain", "upcoming.empty", "Ingen kjente kostnader neste måned."),
     ("explain", "upcoming.last_month", "Dette er siste måned. Det kommer ingen flere kostnader."),
     ("explain", "upcoming.ended", "Livet er avsluttet, så det kommer ingen flere kostnader."),
+    # The savings target and «Aktiviteter i år» (Story 9.5), in v1's wording.
+    ("explain", "target.title", "Sparemål"),
+    ("explain", "target.heading", "Sparemål: {target}"),
+    ("explain", "target.none", "Velg noe du vil spare til, så ser du hvor langt du har kommet."),
+    ("explain", "target.price", "Pris"),
+    ("explain", "target.have", "Brukskonto og sparekonto"),
+    ("explain", "target.missing", "Mangler"),
+    ("explain", "target.opens", "Kan kjøpes fra {month}."),
+    ("explain", "target.open", "Kan kjøpes nå."),
+    ("explain", "target.after_plan", "Etter planlagte aktiviteter"),
+    ("explain", "target.before_plan", "Før planen: {percent}."),
+    ("explain", "target.planned", "Planlagte aktiviteter"),
+    ("explain", "target.cleared", "Du har {target} nå, så sparemålet er fjernet."),
+    ("explain", "target.closed", "{target} kan ikke kjøpes lenger, så sparemålet er fjernet."),
+    (
+        "explain",
+        "target.sheet_intro",
+        "Sparemålet viser hvor langt du har kommet. Det flytter ingen penger.",
+    ),
+    ("explain", "activities.total", "Sum i år"),
+    ("explain", "activities.empty", "Du har ikke betalt for noen aktiviteter i år ennå."),
+    ("explain", "activities.note", "Aktivitetene i en måned kommer med når måneden er over."),
     *(
         ("explain", key, "Regel {rate}." if key == "system.savings_interest" else f"Regel {key}.")
         for key in EXPLAIN_SYSTEM_KEYS
@@ -736,6 +758,13 @@ def gift_moped_message(id: str = "M-081", **arrival: Any) -> Message:
 # repeat) and M-003 the bank's savings-interest message with its amount; Story 5.2 adds goal
 # 1's four threshold messages (M-004 to M-007, the target as the amount) and M-008 from
 # Jonas, drawn once from 18.
+# The savings target's bank messages (Story 9.5): (id, threshold), as in v1.
+SAVINGS_TARGET_MESSAGES: tuple[tuple[str, int], ...] = (
+    ("M-170", 25),
+    ("M-171", 50),
+    ("M-172", 75),
+    ("M-173", 100),
+)
 MESSAGES: dict[str, dict[str, Any]] = {
     "M-001": _message("M-001", "family", "Ring meg.", drawn(once=True)),
     "M-002": _message("M-002", "emma", "Hei {nickname}! Ses i {month}?", drawn(once=False)),
@@ -758,6 +787,23 @@ MESSAGES: dict[str, dict[str, Any]] = {
         drawn(once=True, age={"from": "18y0m", "to": "19y11m"}),
     ),
 }
+
+
+def savings_target_messages() -> dict[str, Message]:
+    """The savings target's four bank messages (Story 9.5), test wording, from the bank: the
+    target's name and price. The fixture library has none (tests append messages with lower
+    ids to it, and the library keeps them in id order): a test adds these last."""
+    return {
+        id: Message.model_validate(
+            _message(
+                id,
+                "bank",
+                f"{threshold} % av {{target}} til {{amount}}.",
+                {"type": "savings_target", "threshold": threshold},
+            )
+        )
+        for id, threshold in SAVINGS_TARGET_MESSAGES
+    }
 
 
 def employer_messages() -> dict[str, Message]:
@@ -1370,6 +1416,7 @@ def library(
                 "months",
                 "owed",
                 "step",
+                "target",
             ],
             looks=deepcopy(LOOKS),
             effect_kinds=deepcopy(EFFECT_KINDS),

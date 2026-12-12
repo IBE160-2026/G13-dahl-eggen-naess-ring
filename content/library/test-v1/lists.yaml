@@ -110,6 +110,8 @@ placeholders:
   - weekly
   - start
   - months
+  # Story 9.5: `target` takes the savings target's name, in the bank's panel and messages.
+  - target
 
 # The six preset avatar looks (FR-10, Story 2.4), in the order of DESIGN's
 # `scene-look-1-*`..`scene-look-6-*` tokens; the content check wants exactly these ids.
