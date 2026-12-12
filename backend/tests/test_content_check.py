@@ -346,11 +346,11 @@ def test_repo_content_passes_the_content_check() -> None:
     # Story 5.3: the offer gate warns while v1 is unfrozen. Story 5.4 adds the
     # experience's offer message (M-040) and its open option, and Story 6.3 the part-time
     # and full-time jobs' (M-020, M-021, with their items), Story 6.4 the summer job's
-    # (M-022), Story 7.1 the card's (M-070), Story 8.2 the moped licence's (M-080) and
-    # Story 8.5 the car licence's (M-180): 7 of 8 rows have one. test-v1 has none (its seeds
-    # stay).
+    # (M-022), Story 7.1 the card's (M-070), Story 8.2 the moped licence's (M-080),
+    # Story 8.5 the car licence's (M-180) and #431 the consumer loan's (M-130, a plain
+    # offer with no item): all 8 rows have one. test-v1 has none (its seeds stay).
     offers = report.gate("v1", OFFER_GATE)
-    assert (offers.actual, offers.limit, offers.blocking) == (7, 8, False)
+    assert (offers.actual, offers.limit, offers.passed) == (8, 8, True)
     assert report.gate("test-v1", OFFER_GATE).actual == 0
     # Story 10.3 (#406): both libraries have a crisis event for each rule 8 trigger at
     # each age it can occur.
@@ -848,6 +848,13 @@ def test_repo_options_are_v1s_experience_with_its_offer_message() -> None:
     assert (card_offer.kind, card_offer.sender) == ("offer", "bank")
     assert card_offer.arrival == OfferArrival(
         type="offer", option="credit_card", blocks_flags=["has_card"]
+    )
+    # #431: the consumer loan's offer M-130 from the bank, blocked while a loan runs, with
+    # no item: the loan is taken in Penger.
+    loan_offer = v1.message("M-130")
+    assert (loan_offer.kind, loan_offer.sender) == ("offer", "bank")
+    assert loan_offer.arrival == OfferArrival(
+        type="offer", option="consumer_loan", blocks_flags=["has_consumer_loan"]
     )
     licence = v1.option("moped_licence")
     assert (licence.rule, licence.held_flag, licence.name) == (

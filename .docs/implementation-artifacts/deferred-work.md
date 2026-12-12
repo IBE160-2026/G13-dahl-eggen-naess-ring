@@ -345,7 +345,7 @@ The review rested on three lenses (adversarial, edge-case, verification-gap). Th
   summary: (Resolved 2026-12-10 by Story 6.4: a rule of its own, `unlocks.offered_now`: the summer job can be taken only in an offer month of its row, for the July after, so no per-July `closes` is needed; it is paid in that July by `work`'s income step.) For Story 6.4: the summer job is offered in 18, 30 and 42 (`offers` in `unlock_table`), but its per-July closing (19/31/43) and its pay months are not in the table. `is_open` keeps it open from 18 to the end of the life.
   evidence: Story 5.3's decision: the summer job's closing and pay months belong to the job story. The table has one `closes` per row, so 6.4 needs either a closing per offer (a dated offer, «expires» in the option item, epic 5 context) or its own rule in the option.
 - source_spec: `.docs/implementation-artifacts/spec-5-3-unlock-options-as-i-grow-up.md`
-  summary: The content check's offer gate («every offer row has its message») only warns: v1 has no offer message yet (0 of 8). It fails once library v1 is frozen (#126), so each option's story (5.4, 6.3/6.4, 7.1, 7.3, 8.2-8.5) must add its offer message before the freeze, and the freeze PR can't waive it (spine «Playtest minimum»: every offer message).
+  summary: (Resolved 2026-12-12 by #431: M-130, the consumer loan's plain offer message, makes it 8 of 8.) The content check's offer gate («every offer row has its message») only warns: v1 has no offer message yet (0 of 8). It fails once library v1 is frozen (#126), so each option's story (5.4, 6.3/6.4, 7.1, 7.3, 8.2-8.5) must add its offer message before the freeze, and the freeze PR can't waive it (spine «Playtest minimum»: every offer message).
   evidence: Story 5.3 adds the gate beside the size gates (`offer_gate` in `backend/app/shared/content/check_runner.py`), blocking only when the manifest says `frozen: true`. The waiver list (`waived_gates`) isn't built yet; when it is, it must refuse this gate.
   resolved: 2026-12-12 by Story 10.3 part 1: `offer_messages` is in `check_runner.PLAYTEST_MINIMUM`, and a waiver of it is a schema error. The gate itself still warns on v1 (7 of 8) until the freeze.
 - source_spec: `.docs/implementation-artifacts/spec-5-3-unlock-options-as-i-grow-up.md`
@@ -580,11 +580,23 @@ The review rested on three lenses (adversarial, edge-case, verification-gap). Th
   summary: M-007 (goal 1 at 100 %, approved content) says «Du har nådd sparemålet ditt», while 9.5's M-173 uses «sparemålet» for the pinned target (the UX wording keeps «sparemålet» for the target and «livsmålet» for the life goal); M-170/M-171 open with «Bra jobba!»/«Halvveis!» like M-004/M-005. M-170–M-173 and T-800–T-817 are drafts for the content lead.
   evidence: Review of Story 9.5 (triage row 6): a goal-1 player can get M-007 and a savings-target message in the same game.
 - source_spec: `.docs/implementation-artifacts/spec-7-8-split-my-card-debt-into-a-payment-plan.md`
-  summary: A consumer loan taken late shows «Avdrag igjen» counting instalments past month 60, though what is left at 20 is debt (rule 13). The payment plan's part is fixed in Story 7.8 (2026-12-12): its note and end screen name the months by month 60 and add that the rest becomes debt (T-795), and `plan.instalments_left` stops at month 60.
+  summary: (Resolved 2026-12-12 by #467: `loan.instalments_by_last` counts both, stopping at month 60.) A consumer loan taken late shows «Avdrag igjen» counting instalments past month 60, though what is left at 20 is debt (rule 13). The payment plan's part is fixed in Story 7.8 (2026-12-12): its note and end screen name the months by month 60 and add that the rest becomes debt (T-795), and `plan.instalments_left` stops at month 60.
   evidence: The consumer loan's `view._instalments_left` loops until the balance is 0, with no stop at `LAST_MONTH` (Story 7.8 review, finding 11).
 - source_spec: `.docs/implementation-artifacts/spec-7-8-split-my-card-debt-into-a-payment-plan.md`
-  summary: «What is left each month» in the payment plan's crisis note leaves out the consumer and family loans' instalments, so with a loan running it is too high and «Avdraget trekkes hver måned, også når pengene ikke strekker til» may not show.
+  summary: (Resolved 2026-12-12 by #468: `plan.left_each_month` takes off the consumer loan's next instalment and the family loan's next stored instalment. T-792's wording is unchanged; see the entry from spec-fiks-kreditt-for-frysen.) «What is left each month» in the payment plan's crisis note leaves out the consumer and family loans' instalments, so with a loan running it is too high and «Avdraget trekkes hver måned, også når pengene ikke strekker til» may not show.
   evidence: `plan.left_each_month` is the wage after tax less the month's booked `out/costs` (the spec's definition); the loans' instalments are `internal/transfer` (Story 7.8 review, finding 3).
+
+## Deferred from: spec-fiks-kreditt-for-frysen.md (2026-12-12)
+
+- source_spec: `.docs/implementation-artifacts/spec-fiks-kreditt-for-frysen.md`
+  summary: M-130 (the consumer loan's offer, #431) is a plain bank message with no open-option item, so its thread shows the bubble only and no loan card under it; the loan offer is in Penger. Whether the thread should show the loan offer (an item, `OWN_ACTION_OPTIONS` in `phone`, a thread answer in `PhoneStatus.tsx`, the open-option gate's FR-48 checks) is open. M-130's text is a draft for the content lead (NFR-8).
+  evidence: Spec «M-130 without an option item». The library check's open-option rule names the exception (`PLAIN_OFFER_OPTIONS` in `backend/app/shared/content/check.py`).
+- source_spec: `.docs/implementation-artifacts/spec-fiks-kreditt-for-frysen.md`
+  summary: T-792 («… igjen av lønna hver måned etter kostnadene») still names only the costs, though `left_each_month` now also takes off the loans' next instalments (#468). A wording that names the instalments is for the content lead.
+  evidence: Spec «Left each month»: T-792 is another content owner's approved draft.
+- source_spec: `.docs/implementation-artifacts/spec-fiks-kreditt-for-frysen.md`
+  summary: A consumer loan taken late shows «Avdrag igjen» counted only to month 60 (#467), but the loan card has no line saying the rest becomes debt at 20, as the payment plan has with T-795. Adding it needs a new text, a field on the loan's view part and a frontend change.
+  evidence: Review of fiks/kreditt-for-frysen (Blind Hunter finding 8); `credit/engine/view.py` `_loan_current`.
 
 ## Deferred from: Story 10.3 part 1, the freeze checks (2026-12-12)
 

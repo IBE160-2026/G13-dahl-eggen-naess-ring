@@ -19,6 +19,10 @@ current account below 0 (FR-45's row `card`).
   card) and makes the month missed. Missed months count up while bills miss in a row and
   go back to 0 on a bill that doesn't.
 
+**Paid down** (A-21, #414): the card's `paid_down` mark (a payment outside the bill left it
+at 0 since the last bill) is copied to the bill as `fresh` and cleared, so the card warning
+reads it once; with no bill (nothing owed) it is cleared too.
+
 Each bill is stored as a `CardBill`. A month step never refuses.
 """
 
@@ -59,10 +63,11 @@ def apply_card_bill[S: BaseModel](state: S, ctx: KernelContext, month: int) -> S
         return state
     balance = card_balance(state)
     if balance <= 0:
-        if card.missed_months or card.overdue:
-            card = card.model_copy(update={"missed_months": 0, "overdue": 0})
+        if card.missed_months or card.overdue or card.paid_down:
+            card = card.model_copy(update={"missed_months": 0, "overdue": 0, "paid_down": False})
             return with_section(state, credit.model_copy(update={"card": card}))
         return state
+    fresh = card.paid_down
     money = ledger.money_for_choices(state)
     if _wants_all(card, balance) and money >= balance:
         state = _pay(state, balance)
@@ -74,8 +79,9 @@ def apply_card_bill[S: BaseModel](state: S, ctx: KernelContext, month: int) -> S
             due=balance,
             paid=balance,
             missed=False,
+            fresh=fresh,
         )
-        card = card.model_copy(update={"overdue": 0, "missed_months": 0})
+        card = card.model_copy(update={"overdue": 0, "missed_months": 0, "paid_down": False})
     else:
         interest = monthly_interest(ctx.config, balance)
         if interest:
@@ -106,11 +112,13 @@ def apply_card_bill[S: BaseModel](state: S, ctx: KernelContext, month: int) -> S
             due=due,
             paid=paid,
             missed=missed,
+            fresh=fresh,
         )
         card = card.model_copy(
             update={
                 "overdue": overdue,
                 "missed_months": card.missed_months + 1 if missed else 0,
+                "paid_down": False,
             }
         )
     credit = credit_section(state)

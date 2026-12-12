@@ -1567,6 +1567,15 @@ def test_an_offer_message_for_a_row_with_offer_months_loads(tree: Tree) -> None:
     assert library.message("M-007").kind == "offer"
 
 
+def test_the_consumer_loans_offer_loads_without_an_open_option(tree: Tree) -> None:
+    """#431: the consumer loan's offer is a plain message (`PLAIN_OFFER_OPTIONS`); the loan
+    is taken in Penger, so the library has no item for it."""
+    tree.library["messages"]["M-007"] = _offer("M-007", "consumer_loan", "lent_money")
+    library = load_content(tree.write(), EFFECTS).libraries["v1"]
+    assert library.message("M-007").kind == "offer"
+    assert "consumer_loan" not in library.options
+
+
 def test_an_offer_message_for_a_row_with_no_offer_months_fails(tree: Tree) -> None:
     """Savings/BSU has no offer month in the FR-18 table: the check names the file. It
     isn't an open option either (FR-48), so it has no item (Story 5.4)."""

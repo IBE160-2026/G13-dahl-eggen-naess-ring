@@ -333,7 +333,13 @@ export function HjemStatus() {
         ) : gate === "event" && cardWarning ? (
           <CardWarning view={view} warning={cardWarning} room={view.room} {...state} />
         ) : crisisStep ? (
-          <CrisisStep view={view} step={crisisStep} room={view.room} {...state} />
+          <CrisisStep
+            view={view}
+            step={crisisStep}
+            room={view.room}
+            disclosures={disclosuresFor(view, session, "crisis")}
+            {...state}
+          />
         ) : crisisEnd ? (
           <CrisisEnd
             view={view}

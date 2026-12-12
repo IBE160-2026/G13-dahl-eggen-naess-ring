@@ -14,9 +14,10 @@
   the month it starts), what it brings now (the moped's resale value, the BSU withdrawal),
   family's stored answer under «Spør mamma om hjelp» once asked, and the action that takes it.
   Story 7.8: «Del opp hele kortgjelden»'s note names the plan's monthly instalment and its
-  months by month 60, what the player has left each month (`plan.left_each_month`), when
-  that is below the instalment that instalments are charged even when the money doesn't
-  reach, and, for a plan whose term runs past month 60, that the rest becomes debt at 20.
+  months by month 60, what the player has left each month (`plan.left_each_month`, the
+  loans' next instalments taken off, #468), when that is below the instalment that
+  instalments are charged even when the money doesn't reach, and, for a plan whose term
+  runs past month 60, that the rest becomes debt at 20.
 - `ended` (Story 7.7): the open month's crisis once it ended, for the end screen. The ending's
   text as the heading (the event's `solved`, `ignored` or `used_up`), and a line per figure
   that moved since the crisis opened (the current account, the card's overdue amount, the
@@ -191,7 +192,7 @@ def _plan_note(
     payment = plan_payment(config, card_balance(state))
     term = config.figures.payment_plan_term.value
     charged = months_by_last(month, term)
-    left = left_each_month(state, vctx.facts)
+    left = left_each_month(state, vctx.facts, config)
     parts = [
         _text(
             library,

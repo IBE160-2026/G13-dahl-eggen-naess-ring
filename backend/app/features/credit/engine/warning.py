@@ -3,9 +3,11 @@ Pure.
 
 **When it comes.** In month M when M's bill left something owed (it wasn't paid in full:
 `paid < balance + interest`), and month M-1 had no bill (no balance at its debt step) or a
-bill that left nothing. So it is the month interest starts, it comes back each time
-interest starts again (A-21), and a bill not paid in full right after another brings
-none. `propose_card_warning` proposes it under the selection kind `card_warning`, first in
+bill that left nothing, or the card was paid to 0 outside the bill since then (M's bill is
+`fresh`: «Betal ekstra», the crisis month's overdue payment or the payment plan, #414). So
+it is the month interest starts, it comes back each time interest starts again (A-21), and
+a bill not paid in full right after another, with no payoff to 0 between, brings none.
+`propose_card_warning` proposes it under the selection kind `card_warning`, first in
 `EVENT_ORDER`: the kernel's step takes it as it is, in any month, so it is the month's
 event (a quiet month turns active, FR-46a) and is shown before the next interest charge,
 the next month's debt step. It adds no fact and no trigger, so it never starts a crisis.
@@ -90,7 +92,7 @@ def warning_bill(state: BaseModel, month: int) -> CardBill | None:
     if bill is None or left_after(bill) <= 0:
         return None
     before = _bill(state, month - 1)
-    if before is not None and left_after(before) > 0:
+    if before is not None and left_after(before) > 0 and not bill.fresh:
         return None
     return bill
 

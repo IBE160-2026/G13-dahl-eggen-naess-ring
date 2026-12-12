@@ -5,8 +5,13 @@
 # the new instance overlap during a deploy (Story 1.9). Instead it refuses to start unless
 # the schema is at the code's head, so a skipped preDeploy fails the deploy (and Railway
 # keeps the old one) rather than running new code on an old schema.
-# Locally it then seeds an empty database with the test users (Story 2.9); a failed seed
-# is logged and Uvicorn still starts, since pytest catches a broken seed before a merge.
+# Locally it then seeds an empty database with the test users (Story 2.9) in the
+# background, and starts Uvicorn at once: playing every seeded life takes a minute or more
+# (Story 10.5 added eight lives to month 59), and compose's health check must answer
+# meanwhile, or a slow machine marks the stack unhealthy before it serves. When the seed is
+# done it prints «seed: finished in <n> s» (CI waits for it before the e2e run). A failed
+# seed is logged and Uvicorn keeps running, since pytest catches a broken seed before a
+# merge.
 # Given arguments (a preDeploy command Railway passes to the entrypoint, or a one-off
 # command), it runs exactly those and nothing else.
 set -e
@@ -23,7 +28,11 @@ else
 fi
 
 if [ "${APP_ENV:-}" = "local" ]; then
-    python -m app.cli seed --if-empty || echo "seed: failed; starting without the test users"
+    (
+        started=$(date +%s)
+        python -m app.cli seed --if-empty || echo "seed: failed; the app runs without the test users"
+        echo "seed: finished in $(( $(date +%s) - started )) s"
+    ) &
 fi
 
 # PORT is Railway's (.railway/railway.ts sets it, and its healthcheck calls it); 8000 elsewhere.

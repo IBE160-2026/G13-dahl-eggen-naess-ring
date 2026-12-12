@@ -1,0 +1,11 @@
+# The consumer loan's offer (FR-18 row `consumer_loan`, open from month 37, offered in
+# month 49; FR-19, FR-25, FR-55; #431). From the bank; blocked while a consumer loan runs.
+# A plain offer message: the library has no option item for the loan, so the thread shows
+# the bubble only. The loan offer in Penger shows the cost in kroner, the tip and the
+# teaching point, and why it can't be taken (FR-48, FR-55). A draft the group may polish.
+id: M-130
+version: 1
+kind: offer
+sender: bank
+text: "Hei {nickname}! Du kan søke om forbrukslån hos oss. Under Penger ser du hva lånet koster i alt, og om du kan få det, før du bestemmer deg."
+arrival: {type: offer, option: consumer_loan, blocks_flags: [has_consumer_loan]}

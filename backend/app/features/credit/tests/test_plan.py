@@ -22,19 +22,29 @@ from pydantic import BaseModel, ConfigDict, ValidationError
 from app.features.credit import contrib
 from app.features.credit.engine.card import SetCardUseAction
 from app.features.credit.engine.crisis import net_debt_excl_family
-from app.features.credit.engine.crisis_month import CrisisChoiceAction, run_for
-from app.features.credit.engine.loan import TakeLoanAction, loan_cap, other_debt
+from app.features.credit.engine.crisis_month import CrisisChoiceAction, _pay_overdue, run_for
+from app.features.credit.engine.loan import (
+    TakeLoanAction,
+    annuity_payment,
+    loan_cap,
+    monthly_rate,
+    next_instalment,
+    other_debt,
+)
 from app.features.credit.engine.plan import (
     PLAN_CAUSE,
     PLAN_INTEREST_CAUSE,
     PayPaymentPlanAction,
+    left_each_month,
     plan_payment,
 )
 from app.features.credit.engine.plan_view import PLAN_LOCKED_ENDED
 from app.features.credit.engine.section import (
     Card,
     CardPayment,
+    ConsumerLoan,
     CreditSection,
+    FamilyLoan,
     PaymentPlan,
 )
 from app.shared.engine.actions import ContinueAction, StartAction
@@ -291,6 +301,61 @@ def test_what_is_left_each_month_is_the_wage_after_tax_less_the_months_costs() -
     assert note is not None
     assert f"Krise plan.left 500{NBSP}kr" in note
     assert note.endswith("Krise plan.short")
+
+
+def _with_loans(state: Any, *, loan: int = 0, family: tuple[int, ...] = ()) -> Any:
+    """A consumer loan of `loan` kroner over 12 months taken in the open month (its next
+    instalment the annuity) and a family loan with the `family` instalments left."""
+    book = _book(state)
+    update: dict[str, Any] = {}
+    credit: dict[str, Any] = {}
+    if loan:
+        update["consumer_loan"] = _balance(loan, "system:consumer_loan")
+        month = section(state, GameCore).current_month
+        payment = annuity_payment(loan, 12, monthly_rate(CONFIG))
+        credit["loan"] = ConsumerLoan(
+            taken_month=month, amount=loan, term=12, payment=payment, choice_seq=1
+        )
+    if family:
+        update["family_loan"] = _balance(sum(family), "system:family")
+        credit["family_loan"] = FamilyLoan(taken_month=1, amount=sum(family), instalments=family)
+    state = with_section(state, book.model_copy(update=update))
+    return with_section(state, _credit(state).model_copy(update=credit))
+
+
+def test_what_is_left_each_month_takes_off_the_loans_next_instalments() -> None:
+    # #468: 2 500 kr after tax, no costs, a consumer loan whose next instalment is 1 805 kr:
+    # 695 kr is left, below the plan's instalment, so the note says it is charged anyway.
+    state = _with_loans(_crisis(card=9000, use_on=False, after_tax=2500), loan=20000)
+    assert next_instalment(state, CONFIG, _credit(state).loan) == 1805
+    assert left_each_month(state, merged_facts(state, KERNEL), CONFIG) == 695
+    assert plan_payment(CONFIG, _book(state).card.amount) > 695
+    note = _offered(state)["payment_plan"].note
+    assert note is not None
+    assert f"Krise plan.left 695{NBSP}kr" in note
+    assert note.endswith("Krise plan.short")
+    # The family loan's next stored instalment comes off too.
+    both = _with_loans(state, family=(500, 500))
+    assert left_each_month(both, merged_facts(both, KERNEL), CONFIG) == 195
+    # Never below 0.
+    more = _with_loans(state, family=(1000,))
+    assert left_each_month(more, merged_facts(more, KERNEL), CONFIG) == 0
+
+
+def test_the_plan_and_the_crisis_months_overdue_payment_mark_the_card_paid_down() -> None:
+    # #414 (A-21): a payment outside the bill that leaves the card at 0 marks it, so the
+    # next bill is the first after one that left nothing.
+    planned = _step(_crisis(card=4000, use_on=False), "payment_plan")
+    card = _credit(planned).card
+    assert card is not None and card.paid_down is True
+    # The crisis month's overdue payment: 300 kr overdue is all the card owes.
+    state = _started(ADULT, current=1000, card=300, overdue=300)
+    card = _credit(_pay_overdue(state)).card
+    assert card is not None and (card.overdue, card.paid_down) == (0, True)
+    # Something left on the card: no mark.
+    state = _started(ADULT, current=1000, card=900, overdue=300)
+    card = _credit(_pay_overdue(state)).card
+    assert card is not None and (card.overdue, card.paid_down) == (0, False)
 
 
 @pytest.mark.parametrize(

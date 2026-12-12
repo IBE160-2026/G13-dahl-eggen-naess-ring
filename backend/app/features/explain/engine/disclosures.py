@@ -3,7 +3,8 @@
 A disclosure is active while its mechanism is on screen: the trigger table below names,
 for each disclosure that has a mechanism in the game today, the screen it shows on and
 when it is active. Each trigger reads only `app.shared`: the facts, the view-row slots,
-the ledger, the wellbeing section and the FR-18 unlock table. A disclosure stays active
+the ledger, the wellbeing section, the stored selection, the library and the FR-18 unlock
+table. A disclosure stays active
 for as long as its mechanism is there, so a note left without «Skjønner» shows again the
 next time; it is never marked as seen by showing it.
 
@@ -20,12 +21,20 @@ D8 (the moped's resale value) and D9 (its insurance and fuel) sit on the bank to
 owned moped's row shows its value and the month's entries its running costs (Story 8.3): D8
 while the fact `owns_moped` is true, D9 while the open month has a running cost (`costs`)
 booked under a moped buy's cause (a choice record of kind `option` on `moped`, option 0),
-so from the month after the buy through the sale month. D4, D5, D7, D20 and D21 have no
-trigger yet: loans, payment plans and family loans come with later stories of Epic 7, and
-the story that builds each mechanism adds its row. They are on «Om tallene» meanwhile. D2,
-D6 and D1 have no «shown first when» in the brief, so each sits on the screen that shows its
-figure; the crisis step has no screen yet, so D19 sits on the bank, and D17 sits on the hub,
-where the first session lands.
+so from the month after the buy through the sale month.
+
+D4 (credit approval), D21 (the consumer loan) and D5 (its rate) sit on the bank after D11,
+from the month the card's or the loan's FR-18 row opens (month 37, Stories 7.1 and 7.3), as
+D11 does: the card and the loan are offered on the bank from then, not when their messages
+arrive. D4 has no «shown first when» in the brief and covers both, so it sits with them; it
+follows the card or the loan, D21 and D5 the loan. D20 (the payment plan) sits on its own
+screen, `crisis`: the crisis step is the only place the plan is offered (Story 7.8), a Hjem
+gate that hides the hub, so D20 is active while the step offers «Del opp hele kortgjelden».
+The trigger mirrors `credit`'s option from shared data (`_Now.plan_offered`), never imports
+it (AD-21). D7 (family loans) has no trigger yet (#419); it is on «Om tallene» meanwhile.
+D2, D6 and D1 have no «shown first when» in the brief, so each sits on the screen that
+shows its figure; D19 sits on the bank, where the negative balance shows, and D17 sits on
+the hub, where the first session lands.
 """
 
 from collections.abc import Callable, Mapping
@@ -39,6 +48,7 @@ from app.shared.engine.content_model import (
     MOPED_BUY_OPTION,
     MOPED_GIFT_OPTION,
     MOPED_OPTION,
+    CrisisEvent,
     LifeGoal,
     UnlockOption,
     disclosure_label,
@@ -46,12 +56,14 @@ from app.shared.engine.content_model import (
 )
 from app.shared.engine.context import ViewContext
 from app.shared.engine.ledger import SAVINGS_COVER, SYSTEM, LedgerSection, choice_cause
-from app.shared.engine.state import GameCore, section
+from app.shared.engine.selection import crisis_item
+from app.shared.engine.state import LAST_MONTH, GameCore, section
 from app.shared.engine.unlocks import has_opened, row_for
 from app.shared.engine.view import HUB_SUMMARY
 from app.shared.engine.wellbeing import WellbeingSection
 
-DisclosureScreen = Literal["hub", "plan", "bank", "job", "recap", "ending"]
+# The screens a disclosure sits on; `crisis` is the crisis step on Hjem (Story 7.7).
+DisclosureScreen = Literal["hub", "plan", "bank", "job", "recap", "ending", "crisis"]
 
 
 class ExplainDisclosure(BaseModel):
@@ -121,6 +133,26 @@ class _Now:
         return any(entry.cause in buys and entry.part == "costs" for entry in self.book.entries)
 
     @property
+    def plan_offered(self) -> bool:
+        """The open crisis step offers the payment plan (Story 7.8, FR-32b): a crisis is open,
+        its stored event has the plan's text, the card owes something, no plan runs, and the
+        plan's first instalment lands by month 60. Mirrors `credit`'s option and
+        `step_options` from shared data."""
+        if not self.fact("crisis_open") or self.fact("has_payment_plan"):
+            return False
+        month = self.core.current_month
+        if month + 1 > LAST_MONTH or self.book.card.amount <= 0:
+            return False
+        state, library = self.vctx.state, self.vctx.content
+        stored = crisis_item(state, month) if state is not None else None
+        if stored is None or library is None:
+            return False
+        event = library.events.get(stored.id)
+        return (
+            isinstance(event, CrisisEvent) and event.engine_options.text("payment_plan") is not None
+        )
+
+    @property
     def covered(self) -> bool:
         """An open-month entry booked by the automatic transfer from savings (FR-45)."""
         cause = f"{SYSTEM}:{SAVINGS_COVER}"
@@ -154,6 +186,11 @@ TRIGGERS: tuple[tuple[str, DisclosureScreen, Callable[[_Now], bool]], ...] = (
     ("D9", "bank", lambda now: now.moped_costs),
     # The card opens in month 37 (Story 7.1), not when its message arrives.
     ("D11", "bank", lambda now: now.opened("credit_card")),
+    # Credit approval, for the card and the loan; then the loan and its rate, offered on the
+    # bank from month 37 (Story 7.3), not when M-130 arrives.
+    ("D4", "bank", lambda now: now.opened("credit_card") or now.opened("consumer_loan")),
+    ("D21", "bank", lambda now: now.opened("consumer_loan")),
+    ("D5", "bank", lambda now: now.opened("consumer_loan")),
     # The first job offer.
     ("D12", "job", lambda now: now.opened("part_time_job")),
     ("D2", "job", lambda now: now.opened("part_time_job")),
@@ -162,6 +199,8 @@ TRIGGERS: tuple[tuple[str, DisclosureScreen, Callable[[_Now], bool]], ...] = (
     ("D14", "recap", lambda now: True),
     # The first ending summary.
     ("D15", "ending", lambda now: now.core.status == "completed"),
+    # The crisis step offers the payment plan (Story 7.8).
+    ("D20", "crisis", lambda now: now.plan_offered),
 )
 
 

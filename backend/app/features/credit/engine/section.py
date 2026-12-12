@@ -31,7 +31,10 @@ class Card(BaseModel):
     overdue amount (the minimums not paid, still owed first), how many bills in a row
     missed their minimum, the choice record taking it made (`choice:<seq>`, FR-48), and
     whether card use («Bruk kortet», Story 7.2) is on: off when the card is taken, so the
-    player decides when purchases go on it; a card from before Story 7.2 loads with it off."""
+    player decides when purchases go on it; a card from before Story 7.2 loads with it off.
+    `paid_down` (A-21, #414): a payment outside the bill («Betal ekstra», the crisis month's
+    overdue payment, the payment plan) left the card at 0 since the last bill; the next bill
+    clears it and stores it as `CardBill.fresh`. A stored card loads with it off."""
 
     model_config = ConfigDict(frozen=True)
 
@@ -42,13 +45,17 @@ class Card(BaseModel):
     missed_months: int = 0
     choice_seq: int
     use_on: bool = False
+    paid_down: bool = False
 
 
 class CardBill(BaseModel):
     """What the debt step did when `month` opened (rule 5): the balance it found, the
     interest it charged first (0 when the whole balance was paid), the month's minimum,
     what the payment choice asked for (`due`, the overdue amount included), what the
-    accounts paid, and whether this month's minimum was missed."""
+    accounts paid, and whether this month's minimum was missed. `fresh` (A-21, #414): the
+    card was paid to 0 outside the bill since the last bill (`Card.paid_down`), so the card
+    warning treats this bill as the first after one that left nothing. A stored bill loads
+    with it off."""
 
     model_config = ConfigDict(frozen=True)
 
@@ -59,6 +66,7 @@ class CardBill(BaseModel):
     due: int
     paid: int
     missed: bool
+    fresh: bool = False
 
 
 # Family's answer as stored (Story 7.4): the drawn answer (`FamilyHelpKind`), or `owed`

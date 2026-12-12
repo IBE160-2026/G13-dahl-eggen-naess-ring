@@ -8,6 +8,7 @@ import type { PlayerView } from "@/shared/api/client";
 import type { PendingAction } from "@/shared/api/store";
 import { QUIET_VIEW } from "@/shared/test/fixtures/envelopes";
 import { pendingAction } from "@/shared/test/fixtures/pending";
+import type { Disclosure, ScreenDisclosures } from "@/shared/ui/Disclosure/Disclosure";
 import { OFFLINE_BAR_ID } from "@/shared/ui/OfflineBar/OfflineBar";
 import { CrisisStep, type CrisisStepPart } from "./CrisisStep";
 
@@ -109,6 +110,7 @@ function show(
     pendingAction?: PendingAction | null;
     offline?: boolean;
     chrome?: string | null;
+    disclosures?: ScreenDisclosures;
   } = {},
 ) {
   return render(
@@ -120,6 +122,7 @@ function show(
         pendingAction={props.pendingAction ?? null}
         offline={props.offline ?? false}
         chrome={props.chrome ?? null}
+        disclosures={props.disclosures}
       />
     </>,
   );
@@ -255,5 +258,41 @@ describe("the crisis step", () => {
     show();
     await userEvent.setup().click(screen.getByRole("button", { name: /Ikke gjør noe nå/ }));
     expect(replace).toHaveBeenCalledWith("/logg-inn?utlogget=1");
+  });
+});
+
+// «Forenklet» D20 (#426): the engine lists it on the screen `crisis` while the step offers the
+// payment plan; /hjem passes the screen's disclosures in.
+const D20: Disclosure = {
+  id: "D20",
+  screen: "crisis",
+  label: "Forenklet",
+  title: "Nedbetalingsplan",
+  text: "I spillet er nedbetalingsplanen enklere enn i virkeligheten.",
+  seen: false,
+};
+
+describe("the crisis step, «Forenklet» D20 (issue 426)", () => {
+  it("shows D20 as a note under the event's text, with no (i)", () => {
+    show({ disclosures: { screen: "crisis", note: D20, seen: [] } });
+    const note = screen.getByRole("note", { name: "Forenklet" });
+    expect(note).toHaveAttribute("data-disclosure", "D20");
+    expect(note).toHaveTextContent(D20.text);
+    expect(screen.getByText(STEP.text).nextElementSibling).toBe(note);
+    expect(screen.queryByRole("button", { name: /^Forenklet:/ })).toBeNull();
+  });
+
+  it("once seen, D20 is behind the (i) beside the h1", () => {
+    show({ disclosures: { screen: "crisis", note: null, seen: [{ ...D20, seen: true }] } });
+    const h1 = screen.getByRole("heading", { level: 1, name: STEP.title });
+    const info = screen.getByRole("button", { name: `Forenklet: ${D20.title}` });
+    expect(info.parentElement).toBe(h1.parentElement);
+    expect(screen.queryByRole("note", { name: "Forenklet" })).toBeNull();
+  });
+
+  it("shows neither when left out", () => {
+    show();
+    expect(screen.queryByRole("note", { name: "Forenklet" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Forenklet:/ })).toBeNull();
   });
 });
