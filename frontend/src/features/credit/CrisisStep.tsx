@@ -15,6 +15,11 @@
 // chrome line under the options. The page title is the h1; the route's focus manager sets it
 // and announces it (NFR-2), and its key holds the step, so each step moves focus to the h1
 // again.
+//
+// «Forenklet» D20 (the payment plan, #426): while the step offers «Del opp hele kortgjelden»
+// the engine lists D20 on the screen `crisis`; it shows as a note under the event's text the
+// first time, then behind the (i) beside the h1. /hjem passes the screen's disclosures in,
+// since this slice can't import `explain`.
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 import type { PlayerView } from "@/shared/api/client";
@@ -23,6 +28,12 @@ import { LOGGED_OUT_HREF } from "@/shared/api/messages";
 import { getSnapshot } from "@/shared/api/store";
 import { Button } from "@/shared/ui/Button/Button";
 import { ChromeLine } from "@/shared/ui/ChromeLine/ChromeLine";
+import {
+  DisclosureInfo,
+  DisclosureNote,
+  HeadingRow,
+  type ScreenDisclosures,
+} from "@/shared/ui/Disclosure/Disclosure";
 import { EventOption, EventOptions } from "@/shared/ui/EventOption/EventOption";
 import { GateTop } from "@/shared/ui/GateTop/GateTop";
 import { Icon } from "@/shared/ui/Icon/Icon";
@@ -45,9 +56,21 @@ type CrisisStepProps = {
   pendingAction: PendingAction | null;
   offline: boolean;
   chrome: string | null;
+  /** The crisis step's «Forenklet» disclosures (D20, #426); none when left out. */
+  disclosures?: ScreenDisclosures;
 };
 
-export function CrisisStep({ view, step, room, pendingAction, offline, chrome }: CrisisStepProps) {
+const NO_DISCLOSURES: ScreenDisclosures = { screen: "crisis", note: null, seen: [] };
+
+export function CrisisStep({
+  view,
+  step,
+  room,
+  pendingAction,
+  offline,
+  chrome,
+  disclosures = NO_DISCLOSURES,
+}: CrisisStepProps) {
   const router = useRouter();
   const [infoOpen, setInfoOpen] = useState(false);
   const infoId = useId();
@@ -93,10 +116,14 @@ export function CrisisStep({ view, step, room, pendingAction, offline, chrome }:
           ))}
         </ol>
       </div>
-      <h1 tabIndex={-1} className={styles.heading}>
-        {step.title}
-      </h1>
+      <HeadingRow className={styles.headingRow}>
+        <h1 tabIndex={-1} className={styles.heading}>
+          {step.title}
+        </h1>
+        <DisclosureInfo disclosures={disclosures} />
+      </HeadingRow>
       <p className={styles.text}>{step.text}</p>
+      <DisclosureNote disclosures={disclosures} />
       <p className={styles.text}>{step.step_text}</p>
       <dl className={styles.facts}>
         <div className={styles.fact}>
