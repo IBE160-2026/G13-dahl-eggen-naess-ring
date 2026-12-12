@@ -1098,17 +1098,29 @@ def _open_option_errors(item: OpenOption, ctx: CheckContext) -> list[str]:
     return errors
 
 
+# The FR-18 rows whose offer message is a plain message with no open option (#431): the
+# consumer loan is taken in Penger through `credit`'s own `take_loan`, whose loan offer
+# shows the cost in kroner, the tip, the teaching point and why it can't be taken, so its
+# offer (M-130) needs no item and its thread shows the bubble only.
+PLAIN_OFFER_OPTIONS: frozenset[str] = frozenset({"consumer_loan"})
+
+
 def option_errors(
     options: Mapping[str, OpenOption], messages: Mapping[str, Message]
 ) -> dict[str, list[str]]:
     """The library-level open-option rule (Story 5.4), by message id: an offer message
-    points to an open option, so its option has an item in `options/`. Story 8.4 (review of
-    #405): a drawn offer needs the item of what it gives (`DRAWN_OFFER_ITEMS`, the gift
-    moped's `moped`), whose condition and texts its card reads."""
+    points to an open option, so its option has an item in `options/`, but for a plain
+    offer (`PLAIN_OFFER_OPTIONS`, the consumer loan's, #431). Story 8.4 (review of #405): a
+    drawn offer needs the item of what it gives (`DRAWN_OFFER_ITEMS`, the gift moped's
+    `moped`), whose condition and texts its card reads."""
     errors: dict[str, list[str]] = {}
     for message in messages.values():
         arrival = message.arrival
-        if isinstance(arrival, OfferArrival) and arrival.option not in options:
+        if (
+            isinstance(arrival, OfferArrival)
+            and arrival.option not in options
+            and arrival.option not in PLAIN_OFFER_OPTIONS
+        ):
             errors[message.id] = [
                 f"arrival.option: {arrival.option!r} has no open option in options/"
             ]

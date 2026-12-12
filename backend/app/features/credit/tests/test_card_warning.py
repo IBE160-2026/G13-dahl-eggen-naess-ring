@@ -32,6 +32,7 @@ from app.features.credit.tests.test_credit_engine import (
     _book,
     _continue,
     _credit,
+    _pay,
     _refused,
     _started,
     _view,
@@ -52,7 +53,15 @@ def _kr(amount: str) -> str:
     return amount.replace(" ", NBSP)
 
 
-def _bill(month: int, balance: int, interest: int, paid: int, due: int | None = None) -> CardBill:
+def _bill(
+    month: int,
+    balance: int,
+    interest: int,
+    paid: int,
+    due: int | None = None,
+    *,
+    fresh: bool = False,
+) -> CardBill:
     return CardBill(
         month=month,
         balance=balance,
@@ -61,6 +70,7 @@ def _bill(month: int, balance: int, interest: int, paid: int, due: int | None = 
         due=balance + interest if due is None else due,
         paid=paid,
         missed=False,
+        fresh=fresh,
     )
 
 
@@ -125,6 +135,8 @@ def test_the_due_rule_reads_this_months_and_last_months_bills() -> None:
         ((_bill(40, 1000, 0, 1000), _bill(41, 1000, 19, 300)), True),  # last paid in full
         ((_bill(40, 1000, 19, 300), _bill(41, 719, 14, 300)), False),  # interest goes on
         ((_bill(39, 1000, 19, 300), _bill(41, 1000, 19, 300)), True),  # none in month 40
+        # #414: paid to 0 outside the bill since month 40's.
+        ((_bill(40, 1000, 19, 300), _bill(41, 900, 17, 300, fresh=True)), True),
     ]
     for bills, due in cases:
         prepared = with_section(state, _credit(state).model_copy(update={"bills": bills}))
@@ -145,6 +157,42 @@ def test_interest_that_starts_again_brings_it_again() -> None:
     after = with_section(after, credit.model_copy(update={"card": card}))
     after = _continue(after)  # month 40: the minimum again
     assert open_warning(after) is not None
+
+
+def _paid_extra(extra: int) -> Any:
+    """Worked example 7b answered, then «Betal ekstra» of `extra` kroner in month 38; the
+    bill stays the minimum."""
+    return _apply(_apply(_example_7b(), _answer("nothing")), _pay(extra))
+
+
+def test_a_payoff_to_0_between_two_bills_brings_the_warning_again() -> None:
+    # A-21, #414: month 38's bill left 2 757 kr owed; «Betal ekstra» pays it to 0, so
+    # interest stops; new purchases and month 39's minimum start it again.
+    paid = _paid_extra(2757)
+    card = _credit(paid).card
+    assert card is not None and card.paid_down is True
+    assert _book(paid).card.amount == 0
+    bought = with_section(paid, _book(paid).model_copy(update={"card": _balance(3000)}))
+    after = _continue(bought)
+    bill = _credit(after).bills[-1]
+    assert (bill.month, bill.fresh) == (39, True)
+    assert left_after(bill) > 0
+    assert open_warning(after) is not None
+    # The bill read the mark once: the card's is cleared.
+    card = _credit(after).card
+    assert card is not None and card.paid_down is False
+
+
+def test_a_payment_that_leaves_something_owed_brings_no_warning() -> None:
+    # No payoff to 0 between the two bills: interest went on, so none (as before).
+    paid = _paid_extra(2000)
+    card = _credit(paid).card
+    assert card is not None and card.paid_down is False
+    after = _continue(paid)
+    bill = _credit(after).bills[-1]
+    assert (bill.month, bill.fresh) == (39, False)
+    assert left_after(bill) > 0
+    assert open_warning(after) is None
 
 
 def test_a_fixed_amount_below_the_balance_is_chose() -> None:

@@ -104,10 +104,8 @@ from app.features.credit.engine.family import (
 from app.features.credit.engine.loan import (
     CONSUMER_LOAN,
     LoanQuote,
-    instalment_due,
-    is_last,
+    instalments_by_last,
     loan_cap,
-    loan_interest,
     loan_left,
     monthly_rate,
     next_instalment,
@@ -949,17 +947,14 @@ def _loan_month(state: BaseModel, month: int) -> tuple[int, int]:
 
 def _instalments_left(state: BaseModel, config: ConfigVersion, loan: ConsumerLoan) -> int:
     """How many instalments are left: the months until nothing is left, paying the payment
-    each month and the rest in the term's last."""
-    month = section(state, GameCore).current_month
-    rate = monthly_rate(config)
-    balance = loan_left(state)
-    count = 0
-    while balance > 0:
-        month += 1
-        count += 1
-        after = balance + loan_interest(balance, rate)
-        balance = after - instalment_due(after, loan.payment, is_last(loan, month))
-    return count
+    each month and the rest in the term's last, but none after month 60 (rule 13, #467)."""
+    return instalments_by_last(
+        section(state, GameCore).current_month,
+        loan_left(state),
+        monthly_rate(config),
+        loan.payment,
+        loan.taken_month + loan.term,
+    )
 
 
 def _loan_current(

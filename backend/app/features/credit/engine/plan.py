@@ -10,7 +10,8 @@ and makes no choice record, as every crisis step (Story 7.7).
 (`ledger.move_debt`, `internal/transfer` under `system:payment_plan`, entry `card →
 payment_plan`) with the card's cause parts, so FR-39's interest per choice still traces.
 The card's overdue amount and missed months go to 0 (rule 8: the missed-minimum trigger
-counts as solved once the balance moves into a plan), and card use goes off: the card is
+counts as solved once the balance moves into a plan), the card is marked `paid_down` (A-21,
+#414: it is at 0 outside a bill), and card use goes off: the card is
 blocked while the plan runs (`set_card_use{on: true}` is refused `card_blocked`). The plan
 is stored as a `PaymentPlan`, its payment rule 4's annuity over config's
 `payment_plan_term` at the card's yearly rate / 12 (worked example 12: 10 000 kr gives
@@ -38,8 +39,10 @@ once with no fee by row `payment_plan` (`system:payment_plan`); the payment stay
 plan ends sooner, and nothing left ends it.
 
 **What is left each month** (`left_each_month`, the option's note): the open month's
-`wage_after_tax` less the month's booked `out/costs`, never below 0. Spending is left out:
-it is a share of what is left (rule 16).
+`wage_after_tax` less the month's booked `out/costs` and the next instalments of the
+consumer loan (`loan.next_instalment`) and the family loan (its first stored instalment),
+as next month's debt step charges them (#468), never below 0. Spending is left out: it is
+a share of what is left (rule 16).
 
 **Fact:** `has_payment_plan` (order 107), the derived flag content reads.
 """
@@ -50,13 +53,21 @@ from typing import Literal
 
 from pydantic import BaseModel, StrictFloat, StrictInt
 
-from app.features.credit.engine.card import _whole, card_balance, credit_section
+from app.features.credit.engine.card import (
+    _whole,
+    card_balance,
+    credit_section,
+    marked_paid_down,
+)
 from app.features.credit.engine.loan import (
     MONTHS_PER_YEAR,
     annuity_payment,
     instalment_due,
+    instalments_by_last,
     loan_interest,
+    loan_left,
 )
+from app.features.credit.engine.loan import next_instalment as next_loan_instalment
 from app.features.credit.engine.section import PaymentPlan, PlanMonth
 from app.shared.engine import ledger
 from app.shared.engine.actions import ActionModel
@@ -133,24 +144,34 @@ def next_instalment(state: BaseModel, config: ConfigVersion, plan: PaymentPlan) 
 def instalments_left(state: BaseModel, config: ConfigVersion, plan: PaymentPlan) -> int:
     """How many instalments are left: the months until nothing is left, paying the payment
     each month and the rest in the term's last, but none after month 60 (rule 13: what is
-    left then is debt)."""
-    month = section(state, GameCore).current_month
-    rate = plan_rate(config)
-    balance = plan_left(state)
-    count = 0
-    while balance > 0 and month < LAST_MONTH:
-        month += 1
-        count += 1
-        after = balance + loan_interest(balance, rate)
-        balance = after - instalment_due(after, plan.payment, is_last(plan, month))
-    return count
+    left then is debt). The consumer loan's count is the same function (#467)."""
+    return instalments_by_last(
+        section(state, GameCore).current_month,
+        plan_left(state),
+        plan_rate(config),
+        plan.payment,
+        plan.taken_month + plan.term,
+    )
 
 
-def left_each_month(state: BaseModel, facts: Mapping[str, object]) -> int:
+def loan_instalments(state: BaseModel, config: ConfigVersion) -> int:
+    """The consumer loan's and the family loan's next instalments, as next month's debt
+    step charges them (0 for a loan not running)."""
+    credit = credit_section(state)
+    total = 0
+    if credit.loan is not None and loan_left(state) > 0:
+        total += next_loan_instalment(state, config, credit.loan)
+    if credit.family_loan is not None and credit.family_loan.instalments:
+        total += credit.family_loan.instalments[0]
+    return total
+
+
+def left_each_month(state: BaseModel, facts: Mapping[str, object], config: ConfigVersion) -> int:
     """What the player has left each month (see the module's «What is left each month»)."""
     wage = facts.get("wage_after_tax")
     costs = section(state, LedgerSection).totals.get("out", {}).get("costs", 0)
-    return max((wage if isinstance(wage, int) else 0) - costs, 0)
+    paid = (wage if isinstance(wage, int) else 0) - costs - loan_instalments(state, config)
+    return max(paid, 0)
 
 
 # --- the crisis option -------------------------------------------------------------------------
@@ -178,9 +199,8 @@ def start_plan[S: BaseModel](state: S, ctx: KernelContext, month: int) -> S:
         )
     }
     if credit.card is not None:
-        update["card"] = credit.card.model_copy(
-            update={"overdue": 0, "missed_months": 0, "use_on": False}
-        )
+        card = credit.card.model_copy(update={"overdue": 0, "missed_months": 0, "use_on": False})
+        update["card"] = marked_paid_down(state, card)
     return with_section(state, credit.model_copy(update=update))
 
 

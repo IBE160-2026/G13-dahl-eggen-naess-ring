@@ -48,10 +48,11 @@ record (an AD-9 deviation, recorded in the spine): the underlying actions keep t
 first time; then, while the run is open, rule 8's money-in order (FR-32b): money arriving
 has already filled a negative current account (the ledger fills a deficit first), so what
 the current account holds above 0 pays the card's overdue minimums (`min(current,
-overdue)`, `internal/transfer` under `system:card_payment`, as `pay_card`); then the
-recheck: no trigger true ends it `solved`, else three steps taken end it `used_up`
-(FR-32c). Continue is refused while it is open by `life`'s `choice_guard` (`pending`
-isn't `none`): `409 cannot_continue` with the reason `crisis_step`.
+overdue)`, `internal/transfer` under `system:card_payment`, as `pay_card`, marking the card
+`paid_down` when it leaves nothing owed, A-21, #414); then the recheck: no trigger true
+ends it `solved`, else three steps taken end it `used_up` (FR-32c). Continue is refused
+while it is open by `life`'s `choice_guard` (`pending` isn't `none`): `409 cannot_continue`
+with the reason `crisis_step`.
 
 An ended run (solved, ignored, used up) is left alone: an ignored crisis never pays the card.
 
@@ -68,7 +69,7 @@ from typing import Literal, cast
 
 from pydantic import BaseModel
 
-from app.features.credit.engine.card import CARD_PAYMENT_CAUSE, credit_section
+from app.features.credit.engine.card import CARD_PAYMENT_CAUSE, credit_section, marked_paid_down
 from app.features.credit.engine.crisis import net_debt_excl_family
 from app.features.credit.engine.facts import card_minimum_missed_months
 from app.features.credit.engine.family import FAMILY_CAUSE, ask, stored_answer, take_money
@@ -324,6 +325,7 @@ def _pay_overdue[S: BaseModel](state: S) -> S:
     overdue = card.overdue - amount
     missed = card.missed_months if overdue else 0
     card = card.model_copy(update={"overdue": overdue, "missed_months": missed})
+    card = marked_paid_down(state, card)
     return with_section(state, credit_section(state).model_copy(update={"card": card}))
 
 
