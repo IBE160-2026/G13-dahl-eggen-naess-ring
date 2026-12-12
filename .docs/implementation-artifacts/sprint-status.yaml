@@ -136,7 +136,7 @@ development_status:
   10-2-export-the-records-by-tester-code: done
   10-3-freeze-and-tune-the-content-before-the-playtest: backlog
   10-4-check-devices-accessibility-and-speed-by-hand-before-the-pla: backlog
-  10-5-log-in-as-a-test-player-close-to-each-ending: backlog
+  10-5-log-in-as-a-test-player-close-to-each-ending: review
   10-6-clean-up-after-the-playtest: backlog
   epic-10-retrospective: optional
 action_items:

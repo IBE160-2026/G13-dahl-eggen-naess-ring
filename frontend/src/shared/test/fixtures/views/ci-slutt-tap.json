@@ -1,0 +1,1614 @@
+{
+  "avatar": null,
+  "bank": {
+    "accounts": [
+      {
+        "amount": -48195,
+        "amount_text": "−48 195 kr",
+        "key": "current",
+        "sub": "Til hverdagen",
+        "title": "Brukskonto"
+      },
+      {
+        "amount": 0,
+        "amount_text": "0 kr",
+        "key": "savings",
+        "sub": "Gir 2,87 % rente i året",
+        "title": "Sparekonto"
+      }
+    ],
+    "bsu_note": null,
+    "bsu_withdraw": null,
+    "directions": [
+      {
+        "cap_left": null,
+        "id": "to_savings",
+        "kind": "transfer",
+        "locked_reason": "Du har ingen penger å flytte herfra.",
+        "max": 0,
+        "max_text": "0 kr",
+        "min": 1,
+        "min_text": "1 kr",
+        "range_error": "Velg et beløp fra 1 kr til 0 kr.",
+        "range_hint": "Fra 1 kr til 0 kr",
+        "source": "current",
+        "step": 1,
+        "step_text": "1 kr",
+        "target": "savings"
+      },
+      {
+        "cap_left": null,
+        "id": "to_current",
+        "kind": "transfer",
+        "locked_reason": "Du har ingen penger å flytte herfra.",
+        "max": 0,
+        "max_text": "0 kr",
+        "min": 1,
+        "min_text": "1 kr",
+        "range_error": "Velg et beløp fra 1 kr til 0 kr.",
+        "range_hint": "Fra 1 kr til 0 kr",
+        "source": "savings",
+        "step": 1,
+        "step_text": "1 kr",
+        "target": "current"
+      },
+      {
+        "cap_left": 27500,
+        "id": "to_bsu",
+        "kind": "bsu_deposit",
+        "locked_reason": "Du har ingen penger å sette inn.",
+        "max": 0,
+        "max_text": "0 kr",
+        "min": 1,
+        "min_text": "1 kr",
+        "range_error": "Velg et beløp fra 1 kr til 0 kr.",
+        "range_hint": "Fra 1 kr til 0 kr. Igjen av årets BSU-tak: 27 500 kr.",
+        "source": "current",
+        "step": 1,
+        "step_text": "1 kr",
+        "target": "bsu"
+      }
+    ],
+    "entries": [
+      {
+        "amount": -139,
+        "amount_text": "−139 kr",
+        "id": "59-6",
+        "key": "out",
+        "kind": "out_costs",
+        "text": "Faste utgifter"
+      },
+      {
+        "amount": -637,
+        "amount_text": "−637 kr",
+        "id": "59-5",
+        "key": "out",
+        "kind": "out_costs",
+        "text": "Faste utgifter"
+      },
+      {
+        "amount": -119,
+        "amount_text": "−119 kr",
+        "id": "59-4",
+        "key": "out",
+        "kind": "out_costs",
+        "text": "Faste utgifter"
+      },
+      {
+        "amount": -349,
+        "amount_text": "−349 kr",
+        "id": "59-3",
+        "key": "out",
+        "kind": "out_costs",
+        "text": "Faste utgifter"
+      },
+      {
+        "amount": -238,
+        "amount_text": "−238 kr",
+        "id": "59-2",
+        "key": "out",
+        "kind": "cost_transport",
+        "text": "Månedskort"
+      },
+      {
+        "amount": -299,
+        "amount_text": "−299 kr",
+        "id": "59-1",
+        "key": "out",
+        "kind": "cost_mobile",
+        "text": "Mobilabonnement"
+      }
+    ],
+    "entries_empty": "Ingenting har skjedd på kontoene ennå denne måneden.",
+    "everyday_costs": [
+      {
+        "amount": 349,
+        "amount_text": "349 kr",
+        "id": "choice:5",
+        "stop_locked_reason": null,
+        "title": "Treningssenter med binding"
+      },
+      {
+        "amount": 119,
+        "amount_text": "119 kr",
+        "id": "choice:7",
+        "stop_locked_reason": null,
+        "title": "Seriekveld"
+      },
+      {
+        "amount": 637,
+        "amount_text": "637 kr",
+        "id": "choice:8",
+        "stop_locked_reason": null,
+        "title": "Kantina eller matpakke"
+      },
+      {
+        "amount": 139,
+        "amount_text": "139 kr",
+        "id": "choice:9",
+        "stop_locked_reason": null,
+        "title": "Musikk uten reklame"
+      }
+    ],
+    "life_goal": {
+      "after_plan": null,
+      "before_plan": null,
+      "goal": "save_big",
+      "heading": "Livsmål: Spare til noe stort",
+      "note": null,
+      "percent": 0,
+      "percent_text": "0 %",
+      "rows": [
+        {
+          "amount": -48195,
+          "amount_text": "−48 195 kr",
+          "label": "Spart"
+        },
+        {
+          "amount": 100000,
+          "amount_text": "100 000 kr",
+          "label": "Målet"
+        }
+      ]
+    },
+    "spending": {
+      "applies_from": null,
+      "levels": [
+        {
+          "amount": 0,
+          "amount_text": "0 kr",
+          "chosen": false,
+          "current": false,
+          "examples": "Mat du lager selv, handleliste i butikken og klær på salg.",
+          "level": "low",
+          "name": "Lite"
+        },
+        {
+          "amount": 0,
+          "amount_text": "0 kr",
+          "chosen": false,
+          "current": true,
+          "examples": "Dagligvarer, en kaffe ute av og til og litt nye klær.",
+          "level": "normal",
+          "name": "Vanlig"
+        },
+        {
+          "amount": 0,
+          "amount_text": "0 kr",
+          "chosen": false,
+          "current": false,
+          "examples": "Takeaway flere ganger i uka, nye klær og ting til rommet.",
+          "level": "high",
+          "name": "Mye"
+        }
+      ],
+      "locked_reason": null,
+      "note": "Du har ingen lønn ennå, så du bruker ingenting."
+    }
+  },
+  "belongings": {
+    "car": null,
+    "gift": null,
+    "moped": null,
+    "moped_offers": []
+  },
+  "calendar": {
+    "age": 19,
+    "calendar_month": 11,
+    "heading": "November · 19 år · 2030",
+    "meta": "19 år · 2030",
+    "month": 59,
+    "month_labels": [
+      "jan",
+      "feb",
+      "mar",
+      "apr",
+      "mai",
+      "jun",
+      "jul",
+      "aug",
+      "sep",
+      "okt",
+      "nov",
+      "des"
+    ],
+    "month_name": "November",
+    "next_month_name": "Desember",
+    "year": 2030
+  },
+  "continue_warning": "month_59",
+  "continue_warning_text": "Krise i desember hvis du fortsetter nå. Det er siste sjanse før slutten.",
+  "credit": {
+    "card": null,
+    "family": null,
+    "loan": {
+      "current": null,
+      "name": "Forbrukslån",
+      "offer": {
+        "locked_reason": "Du kan ikke ta opp lån de to siste månedene.",
+        "max": null,
+        "max_label": "Du kan låne opptil",
+        "max_text": null,
+        "quotes": [],
+        "range": null,
+        "rate_text": "15 %",
+        "teaching": "Et forbrukslån betaler du tilbake med like store betalinger hver måned. I starten går mest til renter, så lånet krymper sakte. Renta gjør at du betaler tilbake mer enn du lånte.",
+        "terms": [
+          {
+            "term": 12,
+            "text": "12 måneder"
+          },
+          {
+            "term": 24,
+            "text": "24 måneder"
+          },
+          {
+            "term": 36,
+            "text": "36 måneder"
+          }
+        ],
+        "tip": "Lån bare til noe du trenger, og velg kortest tid du klarer å betale. Jo lengre tid, jo mer koster lånet."
+      }
+    },
+    "offer": {
+      "action_label": "Kredittkort",
+      "choices": [
+        {
+          "current": false,
+          "figures": null,
+          "meaning": "Du betaler alt du skylder hver måned. Har du nok penger til det, blir det ingen renter.",
+          "mode": "full",
+          "title": "Hele regningen"
+        },
+        {
+          "current": false,
+          "figures": null,
+          "meaning": "Du betaler bare det minste banken krever. Da får du renter på alt du skylder.",
+          "mode": "minimum",
+          "title": "Det minste"
+        },
+        {
+          "current": false,
+          "figures": null,
+          "meaning": "Du betaler det samme hver måned, men aldri mindre enn det minste.",
+          "mode": "fixed",
+          "title": "Fast beløp"
+        }
+      ],
+      "cost_label": "Bruker du hele grensen og bare betaler det minste hver måned",
+      "cost_text": "51 måneder, 15 508 kr i alt, 5 508 kr i renter",
+      "description": null,
+      "fixed": {
+        "max": 10000,
+        "max_text": "10 000 kr",
+        "min": 100,
+        "min_text": "100 kr",
+        "range_error": "Velg et beløp fra 100 kr til 10 000 kr, i hele hundrelapper.",
+        "range_hint": "Fra 100 kr til 10 000 kr, i hele hundrelapper",
+        "step": 100
+      },
+      "limit": 10000,
+      "limit_label": "Grense",
+      "limit_text": "10 000 kr",
+      "locked_reason": "Du trenger fast lønn de siste tre månedene for å få kredittkort.",
+      "name": "Kredittkort",
+      "rate_label": "Rente per år",
+      "rate_text": "22,6 %",
+      "teaching": "Et kredittkort er et lån. Betaler du hele regningen hver måned, koster det ingenting. Betaler du mindre, får du renter på alt du skylder.",
+      "tip": null
+    }
+  },
+  "crisis": {
+    "check": {
+      "heading": "Krise i desember hvis du fortsetter nå",
+      "month": 60,
+      "sentence": "Brukskontoen er i minus. Krisen i desember er siste sjanse før slutten.",
+      "status": "now",
+      "tone": "bad",
+      "triggers": [
+        "below_zero"
+      ]
+    },
+    "ended": {
+      "button": "Fortsett",
+      "heading": "Du lot det være denne gangen. Minuset blir med videre, og neste penger går til å dekke det.",
+      "lines": [
+        {
+          "text": "Brukskontoen: −48 195 kr → −48 195 kr",
+          "tone": "same"
+        },
+        {
+          "text": "Du valgte: Ikke gjør noe nå",
+          "tone": "same"
+        }
+      ],
+      "marker": "Mak",
+      "month": 59,
+      "outcome": "ignored",
+      "scene_alt": "Speilet: Mak tenker seg om.",
+      "title": "Brukskontoen er i minus"
+    },
+    "skipped": null,
+    "step": null
+  },
+  "event": null,
+  "explain": {
+    "activity_spend": {
+      "empty": "Du har ikke betalt for noen aktiviteter i år ennå.",
+      "last_year": null,
+      "last_year_total": null,
+      "note": "Aktivitetene i en måned kommer med når måneden er over.",
+      "rows": [],
+      "total": null,
+      "total_label": "Sum i år",
+      "total_text": null
+    },
+    "disclosures": [
+      {
+        "id": "D17",
+        "label": "Forenklet",
+        "screen": "hub",
+        "seen": false,
+        "text": "I spillet har alle bursdag i januar. Skoleåret går fra august til juni, og juli er sommerferie.",
+        "title": "Kalenderen"
+      },
+      {
+        "id": "D23",
+        "label": "Forenklet",
+        "screen": "hub",
+        "seen": false,
+        "text": "I spillet betaler foreldrene mobilen og bussen din til du fyller 18. Da overtar du regningene. Lommepenger er ikke med i denne versjonen.",
+        "title": "Regninger før 18"
+      },
+      {
+        "id": "D16",
+        "label": "Forenklet",
+        "screen": "hub",
+        "seen": false,
+        "text": "Trivsel er mye mer enn tre tall. Spillet måler bare stress, fritid og sosialt liv, for å vise at et godt liv handler om mer enn penger. Tallet sier ikke noe om hvordan du har det i virkeligheten.",
+        "title": "Trivsel"
+      },
+      {
+        "id": "D26",
+        "label": "Forenklet",
+        "screen": "plan",
+        "seen": false,
+        "text": "En måned har noen få frie kvelder. Jo mer du jobber, jo færre blir de. Spillet følger ikke dager eller klokkeslett, og en aktivitet gjør bare den måneden bedre. Det sosiale livet ditt over tid følger valgene dine, hvor mye du bruker og hvor mye du jobber.",
+        "title": "Kveldene"
+      },
+      {
+        "id": "D6",
+        "label": "Forenklet",
+        "screen": "bank",
+        "seen": false,
+        "text": "Alle satser og beløp er 2026-tall. De holdes faste gjennom hele spillet, selv om spillet varer fra du er 15 til du er 20.",
+        "title": "Alle satser"
+      },
+      {
+        "id": "D19",
+        "label": "Forenklet",
+        "screen": "bank",
+        "seen": false,
+        "text": "Går du i minus i spillet, betaler du ikke renter eller gebyrer, men det starter en krisemåned. I virkeligheten kan ubetalte regninger gi purregebyr og inkasso.",
+        "title": "Minus på kontoen"
+      },
+      {
+        "id": "D10",
+        "label": "Forenklet",
+        "screen": "bank",
+        "seen": false,
+        "text": "I spillet betaler du for lappen, og så har du den. I virkeligheten må du gjennom kurs og bestå prøver, og det tar tid. Prisen er et anslag, og trafikkskolene tar ulike priser.",
+        "title": "Lappen"
+      },
+      {
+        "id": "D11",
+        "label": "Forenklet",
+        "screen": "bank",
+        "seen": false,
+        "text": "Kortet ditt har én fast kredittgrense i spillet, og du betaler ingen gebyrer, verken for å gå over grensen eller for å betale for sent. I virkeligheten setter banken grensen ut fra inntekten og gjelden din, den kan endres senere, og det koster ofte gebyr.",
+        "title": "Kredittkortet"
+      },
+      {
+        "id": "D12",
+        "label": "Forenklet",
+        "screen": "job",
+        "seen": false,
+        "text": "Jobben har faste timer i uka. Du kan spørre sjefen om flere eller færre, eller ta enkeltvakter. Spillet gjør timene om til lønn for hele måneden, med 52 uker delt på 12 måneder. Skolen regnes som 30 timer i uka. Spillet følger arbeidstidsreglene for alderen din, men holder ikke oversikt over enkeltdager eller om du jobber kveld eller natt.",
+        "title": "Timer og lønn"
+      },
+      {
+        "id": "D2",
+        "label": "Forenklet",
+        "screen": "job",
+        "seen": false,
+        "text": "Timelønna i spillet er minstesatsen i tariffavtalen for varehandelen (Virke/HK) fra 1. april 2026. Norge har ingen lovbestemt minstelønn, så den ekte lønna di kan bli både høyere og lavere.",
+        "title": "Lønn"
+      },
+      {
+        "id": "D13",
+        "label": "Forenklet",
+        "screen": "job",
+        "seen": false,
+        "text": "I spillet kan du ikke begynne å studere etter videregående, så det finnes ikke studielån. I virkeligheten er studielån fra Lånekassen rentefritt så lenge du studerer på heltid, og det er noe helt annet enn kredittkortgjeld.",
+        "title": "Fulltidsjobb"
+      },
+      {
+        "id": "D14",
+        "label": "Forenklet",
+        "screen": "recap",
+        "seen": false,
+        "text": "Tiden i spillet går bare når du spiller. Mens du er borte, kommer det ingen renter, regninger eller hendelser, uansett hvor lenge du er borte.",
+        "title": "Pauser"
+      }
+    ],
+    "entries": [
+      {
+        "earlier": null,
+        "entry_id": "59-1",
+        "lines": [
+          {
+            "amount": null,
+            "amount_text": null,
+            "text": "Fra du fylte 18 år, betaler du mobilabonnementet selv. Det trekkes hver måned. Har ikke brukskontoen nok, dekker sparekontoen resten."
+          }
+        ]
+      },
+      {
+        "earlier": null,
+        "entry_id": "59-2",
+        "lines": [
+          {
+            "amount": null,
+            "amount_text": null,
+            "text": "Fra du fylte 18 år, betaler du månedskortet selv så lenge du ikke har moped. Det trekkes hver måned. Har ikke brukskontoen nok, dekker sparekontoen resten."
+          }
+        ]
+      },
+      {
+        "earlier": {
+          "label": "Tidligere valg",
+          "text": "Du valgte «Binde deg for et år og betale mindre hver måned» i januar 2027."
+        },
+        "entry_id": "59-3",
+        "lines": [
+          {
+            "amount": null,
+            "amount_text": null,
+            "text": "I januar 2027 valgte du «Binde deg for et år og betale mindre hver måned»."
+          }
+        ]
+      },
+      {
+        "earlier": {
+          "label": "Tidligere valg",
+          "text": "Du valgte «Skaffe deg et eget abonnement» i juli 2027."
+        },
+        "entry_id": "59-4",
+        "lines": [
+          {
+            "amount": null,
+            "amount_text": null,
+            "text": "I juli 2027 valgte du «Skaffe deg et eget abonnement»."
+          }
+        ]
+      },
+      {
+        "earlier": {
+          "label": "Tidligere valg",
+          "text": "Du valgte «Kjøpe lunsj i kantina tre dager i uka» i oktober 2027."
+        },
+        "entry_id": "59-5",
+        "lines": [
+          {
+            "amount": null,
+            "amount_text": null,
+            "text": "I oktober 2027 valgte du «Kjøpe lunsj i kantina tre dager i uka»."
+          }
+        ]
+      },
+      {
+        "earlier": {
+          "label": "Tidligere valg",
+          "text": "Du valgte «Ta Premium» i januar 2028."
+        },
+        "entry_id": "59-6",
+        "lines": [
+          {
+            "amount": null,
+            "amount_text": null,
+            "text": "I januar 2028 valgte du «Ta Premium»."
+          }
+        ]
+      }
+    ],
+    "event": null,
+    "results": [],
+    "savings_target": null,
+    "upcoming": {
+      "empty": null,
+      "note": null,
+      "rows": [
+        {
+          "amount": -299,
+          "amount_text": "−299 kr",
+          "balance": false,
+          "key": "money.cost_mobile",
+          "text": "Mobilabonnement"
+        },
+        {
+          "amount": -238,
+          "amount_text": "−238 kr",
+          "balance": false,
+          "key": "money.cost_transport",
+          "text": "Månedskort"
+        },
+        {
+          "amount": -349,
+          "amount_text": "−349 kr",
+          "balance": false,
+          "key": "money.cost.choice:5",
+          "text": "Treningssenter med binding"
+        },
+        {
+          "amount": -119,
+          "amount_text": "−119 kr",
+          "balance": false,
+          "key": "money.cost.choice:7",
+          "text": "Seriekveld"
+        },
+        {
+          "amount": -637,
+          "amount_text": "−637 kr",
+          "balance": false,
+          "key": "money.cost.choice:8",
+          "text": "Kantina eller matpakke"
+        },
+        {
+          "amount": -139,
+          "amount_text": "−139 kr",
+          "balance": false,
+          "key": "money.cost.choice:9",
+          "text": "Musikk uten reklame"
+        }
+      ],
+      "total": -1781,
+      "total_label": "Sum neste måned",
+      "total_text": "−1 781 kr"
+    }
+  },
+  "gift": null,
+  "hub": {
+    "chips": [],
+    "completed": null,
+    "continue_label": "Fortsett til desember",
+    "heading": "Hjem, november",
+    "month_summary": [
+      {
+        "amount": -1781,
+        "amount_text": "−1 781 kr",
+        "id": "money.costs",
+        "key": "out",
+        "meta": "Mobilabonnement, Månedskort, Treningssenter med binding, Seriekveld, Kantina eller matpakke, Musikk uten reklame",
+        "title": "Faste utgifter"
+      }
+    ],
+    "scene": {
+      "alt": "Speilet: Mak tar en speilselfie på rommet sitt.",
+      "marker": "Mak"
+    },
+    "summary": "Ingen lønn denne måneden."
+  },
+  "job": {
+    "current": null,
+    "dot": false,
+    "employer_offers": [],
+    "extra_shifts": null,
+    "hours": null,
+    "next_text": null,
+    "offers": [
+      {
+        "cut_text": null,
+        "locked_reason": null,
+        "option": "part_time_job",
+        "preview": {
+          "evenings": 4,
+          "evenings_text": "4 frie kvelder i desember",
+          "left": 2113,
+          "left_text": "2 113 kr igjen etter forbruk hver måned",
+          "warning": null
+        },
+        "replaces_text": null,
+        "role": "Butikkmedarbeider",
+        "starts_text": "Starter i desember",
+        "terms": "10 t i uka · 195,04 kr i timen · 8 452 kr i måneden",
+        "title": "Deltidsjobb",
+        "workplace": "Butikken"
+      },
+      {
+        "cut_text": null,
+        "locked_reason": null,
+        "option": "part_time_job_after_school",
+        "preview": {
+          "evenings": 4,
+          "evenings_text": "4 frie kvelder i desember",
+          "left": 2113,
+          "left_text": "2 113 kr igjen etter forbruk hver måned",
+          "warning": null
+        },
+        "replaces_text": null,
+        "role": "Kafémedarbeider",
+        "starts_text": "Starter i desember",
+        "terms": "10 t i uka · 195,04 kr i timen · 8 452 kr i måneden",
+        "title": "Mer deltidsjobb",
+        "workplace": "Kafeen"
+      },
+      {
+        "cut_text": null,
+        "locked_reason": null,
+        "option": "full_time_job",
+        "preview": {
+          "evenings": 4,
+          "evenings_text": "4 frie kvelder i desember",
+          "left": 7923,
+          "left_text": "7 923 kr igjen etter forbruk hver måned",
+          "warning": null
+        },
+        "replaces_text": null,
+        "role": "Lagermedarbeider",
+        "starts_text": "Starter i desember",
+        "terms": "37,5 t i uka · 195,04 kr i timen · 31 694 kr i måneden",
+        "title": "Fulltidsjobb",
+        "workplace": "Lageret"
+      }
+    ],
+    "shifts": null,
+    "sticker": null,
+    "summer": null
+  },
+  "last_action_at": null,
+  "life": {
+    "goal": {
+      "id": "save_big",
+      "name": "Spare til noe stort"
+    },
+    "look": "look-1"
+  },
+  "nickname": "Mak",
+  "no_effect_actions": [],
+  "payment_plan": null,
+  "pending": "none",
+  "phone": {
+    "earlier_heading": "Tidligere",
+    "new_heading": "Nye i november",
+    "options": [],
+    "rows": [
+      {
+        "activity": null,
+        "drawn_offer": null,
+        "key": "m37-6",
+        "kind": "info",
+        "month": 37,
+        "month_label": "jan",
+        "month_name": "januar",
+        "new": false,
+        "option": null,
+        "sender_colour": "family",
+        "sender_initial": "M",
+        "sender_name": "Mamma",
+        "text": "Nå som du er 18, skriver du under på avtaler selv. Spør meg hvis du lurer på noe."
+      },
+      {
+        "activity": null,
+        "drawn_offer": null,
+        "key": "e31-E-010",
+        "kind": "event",
+        "month": 31,
+        "month_label": "jul",
+        "month_name": "juli",
+        "new": false,
+        "option": null,
+        "sender_colour": "friend",
+        "sender_initial": "A",
+        "sender_name": "Amir",
+        "text": "Bowling på lørdag? Eller kino, hvis du heller vil det."
+      },
+      {
+        "activity": null,
+        "drawn_offer": null,
+        "key": "e28-E-009",
+        "kind": "event",
+        "month": 28,
+        "month_label": "apr",
+        "month_name": "april",
+        "new": false,
+        "option": null,
+        "sender_colour": "friend",
+        "sender_initial": "I",
+        "sender_name": "Ida",
+        "text": "Salg overalt i byen! Blir du med etter skolen?"
+      },
+      {
+        "activity": null,
+        "drawn_offer": null,
+        "key": "e19-E-002",
+        "kind": "event",
+        "month": 19,
+        "month_label": "jul",
+        "month_name": "juli",
+        "new": false,
+        "option": null,
+        "sender_colour": "friend",
+        "sender_initial": "I",
+        "sender_name": "Ida",
+        "text": "Har du sett siste episode? Vi må snakke om slutten!"
+      },
+      {
+        "activity": null,
+        "drawn_offer": null,
+        "key": "m18-5",
+        "kind": "info",
+        "month": 18,
+        "month_label": "jun",
+        "month_name": "juni",
+        "new": false,
+        "option": null,
+        "sender_colour": "friend",
+        "sender_initial": "I",
+        "sender_name": "Ida",
+        "text": "Jeg har fått sommerjobb på kafeen! Det er visst plass til flere."
+      },
+      {
+        "activity": null,
+        "drawn_offer": null,
+        "key": "e16-E-005",
+        "kind": "event",
+        "month": 16,
+        "month_label": "apr",
+        "month_name": "april",
+        "new": false,
+        "option": null,
+        "sender_colour": "emma",
+        "sender_initial": "E",
+        "sender_name": "Emma",
+        "text": "Festival? Alle skal! Dagspass eller alle dagene, du bestemmer."
+      },
+      {
+        "activity": null,
+        "drawn_offer": null,
+        "key": "e10-E-007",
+        "kind": "event",
+        "month": 10,
+        "month_label": "okt",
+        "month_name": "oktober",
+        "new": false,
+        "option": null,
+        "sender_colour": "friend",
+        "sender_initial": "J",
+        "sender_name": "Jonas",
+        "text": "Fikk lønn i dag! Jeg vippser deg det jeg skylder."
+      },
+      {
+        "activity": null,
+        "drawn_offer": null,
+        "key": "e7-E-006",
+        "kind": "event",
+        "month": 7,
+        "month_label": "jul",
+        "month_name": "juli",
+        "new": false,
+        "option": null,
+        "sender_colour": "friend",
+        "sender_initial": "J",
+        "sender_name": "Jonas",
+        "text": "Kan du låne meg til billetten? Du får det tilbake så fort jeg har fått lønn!"
+      },
+      {
+        "activity": null,
+        "drawn_offer": null,
+        "key": "m5-4",
+        "kind": "info",
+        "month": 5,
+        "month_label": "mai",
+        "month_name": "mai",
+        "new": false,
+        "option": null,
+        "sender_colour": "bank",
+        "sender_initial": "B",
+        "sender_name": "Banken",
+        "text": "Visste du at sparekontoen gir rente hver måned? Du ser den i banken."
+      },
+      {
+        "activity": null,
+        "drawn_offer": null,
+        "key": "m4-3",
+        "kind": "info",
+        "month": 4,
+        "month_label": "apr",
+        "month_name": "april",
+        "new": false,
+        "option": null,
+        "sender_colour": "family",
+        "sender_initial": "M",
+        "sender_name": "Mamma",
+        "text": "Vi betaler mobilen din til du fyller 18."
+      },
+      {
+        "activity": null,
+        "drawn_offer": null,
+        "key": "m3-1",
+        "kind": "info",
+        "month": 3,
+        "month_label": "mar",
+        "month_name": "mars",
+        "new": false,
+        "option": null,
+        "sender_colour": "bank",
+        "sender_initial": "B",
+        "sender_name": "Banken",
+        "text": "Sparingen din har gitt deg 91 kr i rente så langt. Rente er det banken betaler deg for å ha pengene dine."
+      },
+      {
+        "activity": null,
+        "drawn_offer": null,
+        "key": "m3-2",
+        "kind": "info",
+        "month": 3,
+        "month_label": "mar",
+        "month_name": "mars",
+        "new": false,
+        "option": null,
+        "sender_colour": "emma",
+        "sender_initial": "E",
+        "sender_name": "Emma",
+        "text": "Hei Mak! Så du at kantina har pizza på fredag?"
+      },
+      {
+        "activity": null,
+        "drawn_offer": null,
+        "key": "m2-0",
+        "kind": "info",
+        "month": 2,
+        "month_label": "feb",
+        "month_name": "februar",
+        "new": false,
+        "option": null,
+        "sender_colour": "friend",
+        "sender_initial": "A",
+        "sender_name": "Amir",
+        "text": "Har du testet det nye spillet? Det er gratis denne helgen."
+      }
+    ]
+  },
+  "plan": {
+    "activities": [
+      {
+        "cost": 0,
+        "description": "Dere er hjemme hos en av dere og prater, ser en serie eller lager mat sammen.",
+        "id": "A-001",
+        "invitation": null,
+        "kind": "friends",
+        "locked_reason": null,
+        "meta": "Gratis · Sosialt +4",
+        "placed": false,
+        "title": "Kveld med venner hjemme"
+      },
+      {
+        "cost": 0,
+        "description": "En tur i skogen eller en løpetur rundt i nabolaget.",
+        "id": "A-002",
+        "invitation": null,
+        "kind": "sport",
+        "locked_reason": null,
+        "meta": "Gratis · Sosialt +1 · Stress −3",
+        "placed": false,
+        "title": "Tur eller trening ute"
+      },
+      {
+        "cost": 0,
+        "description": "En rolig kveld hjemme uten planer.",
+        "id": "A-003",
+        "invitation": null,
+        "kind": "rest",
+        "locked_reason": null,
+        "meta": "Gratis · Stress −5",
+        "placed": false,
+        "title": "Slappe av hjemme"
+      },
+      {
+        "cost": 129,
+        "description": "En kaffe latte og en kanelbolle med en venn.",
+        "id": "A-005",
+        "invitation": null,
+        "kind": "friends",
+        "locked_reason": "Mangler 129 kr",
+        "meta": "−129 kr · Sosialt +4 · Stress −1",
+        "placed": false,
+        "title": "Kafé med en venn"
+      },
+      {
+        "cost": 349,
+        "description": "Et månedskort på treningssenteret, med binding.",
+        "id": "A-006",
+        "invitation": null,
+        "kind": "sport",
+        "locked_reason": "Mangler 349 kr",
+        "meta": "−349 kr · Sosialt +1 · Stress −4",
+        "placed": false,
+        "title": "Treningssenter, én måned"
+      },
+      {
+        "cost": 142,
+        "description": "Trening med laget i idrettslaget, betalt som en del av årsavgiften.",
+        "id": "A-007",
+        "invitation": null,
+        "kind": "sport",
+        "locked_reason": "Mangler 142 kr",
+        "meta": "−142 kr · Sosialt +3 · Stress −3",
+        "placed": false,
+        "title": "Fotballtrening i idrettslaget"
+      }
+    ],
+    "dropped": [],
+    "evenings": [
+      {
+        "activity": null,
+        "label": "Kveld 1",
+        "meta": null,
+        "shift": null,
+        "slot": 1,
+        "title": "Tom",
+        "warning": null
+      },
+      {
+        "activity": null,
+        "label": "Kveld 2",
+        "meta": null,
+        "shift": null,
+        "slot": 2,
+        "title": "Tom",
+        "warning": null
+      },
+      {
+        "activity": null,
+        "label": "Kveld 3",
+        "meta": null,
+        "shift": null,
+        "slot": 3,
+        "title": "Tom",
+        "warning": null
+      },
+      {
+        "activity": null,
+        "label": "Kveld 4",
+        "meta": null,
+        "shift": null,
+        "slot": 4,
+        "title": "Tom",
+        "warning": null
+      }
+    ],
+    "free": 4,
+    "locked_line": null,
+    "locked_reason": null,
+    "not_placed": [],
+    "repeat_text": null,
+    "shifts": [],
+    "summary": "4 frie kvelder · 0 planlagt",
+    "title": "Kveldene i november",
+    "total": 0,
+    "total_label": "Aktivitetene koster",
+    "total_text": "0 kr"
+  },
+  "plan_version": 0,
+  "playthrough_id": "3baacb47-363e-5a1f-a537-fdf6d45f6315",
+  "results": [],
+  "room": {
+    "alt": "Det står ingen moped utenfor vinduet. Ingen lapp henger på speilet. Mobilen er hel.",
+    "layers": [
+      {
+        "layer": "moped",
+        "picture": "none",
+        "state": "none"
+      },
+      {
+        "layer": "licence",
+        "picture": "none",
+        "state": "none"
+      },
+      {
+        "layer": "phone",
+        "picture": "phone",
+        "state": "whole"
+      }
+    ],
+    "results": []
+  },
+  "start": null,
+  "state_version": 81,
+  "status": "active",
+  "wellbeing": {
+    "average": {
+      "band": "good",
+      "usual_text": null,
+      "value": 91,
+      "word": "Det går bra"
+    },
+    "footer": "Snittet ditt er 91. Trivselsmålet er 50.",
+    "free_time": {
+      "band": "good",
+      "usual_text": null,
+      "value": 100,
+      "word": "bra"
+    },
+    "info_body": "Trivsel er stress, fritid og sosialt liv, fra 0 til 100. Trivselsmålet er 50. Har du minst 50 i snitt fra sommeren du er 16 til du fyller 20, har du klart deg både med penger og med livet.",
+    "info_label": "Hva er trivselsmålet?",
+    "info_title": "Trivselsmålet",
+    "label": "Trivsel",
+    "part_labels": {
+      "free_time": "Fritid",
+      "social": "Sosialt",
+      "stress": "Stress"
+    },
+    "score": {
+      "band": "good",
+      "usual_text": null,
+      "value": 86,
+      "word": "Det går bra"
+    },
+    "social": {
+      "band": "good",
+      "usual_text": null,
+      "value": 93,
+      "word": "bra"
+    },
+    "stress": {
+      "band": "good",
+      "usual_text": null,
+      "value": 30,
+      "word": "lavt"
+    }
+  },
+  "year": {
+    "end": null,
+    "ending": null,
+    "life": [
+      {
+        "age": 15,
+        "current": false,
+        "label": "15 år",
+        "months": 12,
+        "months_text": "12 av 12 måneder"
+      },
+      {
+        "age": 16,
+        "current": false,
+        "label": "16 år",
+        "months": 12,
+        "months_text": "12 av 12 måneder"
+      },
+      {
+        "age": 17,
+        "current": false,
+        "label": "17 år",
+        "months": 12,
+        "months_text": "12 av 12 måneder"
+      },
+      {
+        "age": 18,
+        "current": false,
+        "label": "18 år",
+        "months": 12,
+        "months_text": "12 av 12 måneder"
+      },
+      {
+        "age": 19,
+        "current": true,
+        "label": "19 år",
+        "months": 11,
+        "months_text": "11 av 12 måneder"
+      }
+    ],
+    "months": [
+      {
+        "figures": {
+          "interest_charged": {
+            "amount": 0,
+            "text": "0 kr"
+          },
+          "interest_earned": {
+            "amount": 0,
+            "text": "0 kr"
+          },
+          "money_in": {
+            "amount": 0,
+            "text": "0 kr"
+          },
+          "money_out": {
+            "amount": -1781,
+            "text": "−1 781 kr"
+          },
+          "tax": {
+            "amount": 0,
+            "text": "0 kr"
+          }
+        },
+        "label": "jan",
+        "month": 49,
+        "name": "Januar",
+        "open": false,
+        "unknown": false
+      },
+      {
+        "figures": {
+          "interest_charged": {
+            "amount": 0,
+            "text": "0 kr"
+          },
+          "interest_earned": {
+            "amount": 0,
+            "text": "0 kr"
+          },
+          "money_in": {
+            "amount": 0,
+            "text": "0 kr"
+          },
+          "money_out": {
+            "amount": -1781,
+            "text": "−1 781 kr"
+          },
+          "tax": {
+            "amount": 0,
+            "text": "0 kr"
+          }
+        },
+        "label": "feb",
+        "month": 50,
+        "name": "Februar",
+        "open": false,
+        "unknown": false
+      },
+      {
+        "figures": {
+          "interest_charged": {
+            "amount": 0,
+            "text": "0 kr"
+          },
+          "interest_earned": {
+            "amount": 0,
+            "text": "0 kr"
+          },
+          "money_in": {
+            "amount": 0,
+            "text": "0 kr"
+          },
+          "money_out": {
+            "amount": -1781,
+            "text": "−1 781 kr"
+          },
+          "tax": {
+            "amount": 0,
+            "text": "0 kr"
+          }
+        },
+        "label": "mar",
+        "month": 51,
+        "name": "Mars",
+        "open": false,
+        "unknown": false
+      },
+      {
+        "figures": {
+          "interest_charged": {
+            "amount": 0,
+            "text": "0 kr"
+          },
+          "interest_earned": {
+            "amount": 0,
+            "text": "0 kr"
+          },
+          "money_in": {
+            "amount": 0,
+            "text": "0 kr"
+          },
+          "money_out": {
+            "amount": -1781,
+            "text": "−1 781 kr"
+          },
+          "tax": {
+            "amount": 0,
+            "text": "0 kr"
+          }
+        },
+        "label": "apr",
+        "month": 52,
+        "name": "April",
+        "open": false,
+        "unknown": false
+      },
+      {
+        "figures": {
+          "interest_charged": {
+            "amount": 0,
+            "text": "0 kr"
+          },
+          "interest_earned": {
+            "amount": 0,
+            "text": "0 kr"
+          },
+          "money_in": {
+            "amount": 0,
+            "text": "0 kr"
+          },
+          "money_out": {
+            "amount": -1781,
+            "text": "−1 781 kr"
+          },
+          "tax": {
+            "amount": 0,
+            "text": "0 kr"
+          }
+        },
+        "label": "mai",
+        "month": 53,
+        "name": "Mai",
+        "open": false,
+        "unknown": false
+      },
+      {
+        "figures": {
+          "interest_charged": {
+            "amount": 0,
+            "text": "0 kr"
+          },
+          "interest_earned": {
+            "amount": 0,
+            "text": "0 kr"
+          },
+          "money_in": {
+            "amount": 0,
+            "text": "0 kr"
+          },
+          "money_out": {
+            "amount": -1781,
+            "text": "−1 781 kr"
+          },
+          "tax": {
+            "amount": 0,
+            "text": "0 kr"
+          }
+        },
+        "label": "jun",
+        "month": 54,
+        "name": "Juni",
+        "open": false,
+        "unknown": false
+      },
+      {
+        "figures": {
+          "interest_charged": {
+            "amount": 0,
+            "text": "0 kr"
+          },
+          "interest_earned": {
+            "amount": 0,
+            "text": "0 kr"
+          },
+          "money_in": {
+            "amount": 0,
+            "text": "0 kr"
+          },
+          "money_out": {
+            "amount": -1781,
+            "text": "−1 781 kr"
+          },
+          "tax": {
+            "amount": 0,
+            "text": "0 kr"
+          }
+        },
+        "label": "jul",
+        "month": 55,
+        "name": "Juli",
+        "open": false,
+        "unknown": false
+      },
+      {
+        "figures": {
+          "interest_charged": {
+            "amount": 0,
+            "text": "0 kr"
+          },
+          "interest_earned": {
+            "amount": 0,
+            "text": "0 kr"
+          },
+          "money_in": {
+            "amount": 0,
+            "text": "0 kr"
+          },
+          "money_out": {
+            "amount": -1781,
+            "text": "−1 781 kr"
+          },
+          "tax": {
+            "amount": 0,
+            "text": "0 kr"
+          }
+        },
+        "label": "aug",
+        "month": 56,
+        "name": "August",
+        "open": false,
+        "unknown": false
+      },
+      {
+        "figures": {
+          "interest_charged": {
+            "amount": 0,
+            "text": "0 kr"
+          },
+          "interest_earned": {
+            "amount": 0,
+            "text": "0 kr"
+          },
+          "money_in": {
+            "amount": 0,
+            "text": "0 kr"
+          },
+          "money_out": {
+            "amount": -1781,
+            "text": "−1 781 kr"
+          },
+          "tax": {
+            "amount": 0,
+            "text": "0 kr"
+          }
+        },
+        "label": "sep",
+        "month": 57,
+        "name": "September",
+        "open": false,
+        "unknown": false
+      },
+      {
+        "figures": {
+          "interest_charged": {
+            "amount": 0,
+            "text": "0 kr"
+          },
+          "interest_earned": {
+            "amount": 0,
+            "text": "0 kr"
+          },
+          "money_in": {
+            "amount": 0,
+            "text": "0 kr"
+          },
+          "money_out": {
+            "amount": -1781,
+            "text": "−1 781 kr"
+          },
+          "tax": {
+            "amount": 0,
+            "text": "0 kr"
+          }
+        },
+        "label": "okt",
+        "month": 58,
+        "name": "Oktober",
+        "open": false,
+        "unknown": false
+      },
+      {
+        "figures": {
+          "interest_charged": {
+            "amount": 0,
+            "text": "0 kr"
+          },
+          "interest_earned": {
+            "amount": 0,
+            "text": "0 kr"
+          },
+          "money_in": {
+            "amount": 0,
+            "text": "0 kr"
+          },
+          "money_out": {
+            "amount": -1781,
+            "text": "−1 781 kr"
+          },
+          "tax": {
+            "amount": 0,
+            "text": "0 kr"
+          }
+        },
+        "label": "nov",
+        "month": 59,
+        "name": "November",
+        "open": true,
+        "unknown": false
+      },
+      null
+    ],
+    "recap": {
+      "continue_label": "Fortsett i november",
+      "facts": [
+        {
+          "id": "year.where",
+          "label": "Du er her",
+          "text": "November · 19 år · 2030"
+        },
+        {
+          "id": "year.current",
+          "label": "Brukskonto",
+          "text": "−48 195 kr"
+        },
+        {
+          "id": "phone.messages",
+          "label": "Nye meldinger",
+          "text": "0"
+        },
+        {
+          "id": "work.plan",
+          "label": "Planlagt",
+          "text": "0 av 4 frie kvelder"
+        }
+      ],
+      "have": null,
+      "heading": "Hei igjen, Mak",
+      "lead": "Alt er som da du gikk.",
+      "scene": {
+        "alt": "Speilet slik du forlot det.",
+        "marker": "Mak"
+      },
+      "teaser": {
+        "age": null,
+        "age_text": null,
+        "kind": "ending",
+        "name": null,
+        "option": null,
+        "price": null,
+        "price_text": null,
+        "sentence": "Snart fyller du 20. Da ser du hvordan det gikk."
+      }
+    },
+    "so_far": {
+      "figures": {
+        "interest_charged": {
+          "amount": 0,
+          "text": "0 kr"
+        },
+        "interest_earned": {
+          "amount": 0,
+          "text": "0 kr"
+        },
+        "money_in": {
+          "amount": 0,
+          "text": "0 kr"
+        },
+        "money_out": {
+          "amount": -19591,
+          "text": "−19 591 kr"
+        },
+        "tax": {
+          "amount": 0,
+          "text": "0 kr"
+        }
+      },
+      "from_month_name": null
+    },
+    "unlocks": [
+      {
+        "age": 15,
+        "age_text": "fra 15 år",
+        "name": "Sparekonto og BSU",
+        "open": true,
+        "option": "savings_bsu",
+        "price": null,
+        "price_text": null
+      },
+      {
+        "age": 15,
+        "age_text": "fra 15 år",
+        "name": "Deltidsjobb",
+        "open": true,
+        "option": "part_time_job",
+        "price": null,
+        "price_text": null
+      },
+      {
+        "age": 16,
+        "age_text": "fra 16 år",
+        "name": "Mopedlappen",
+        "open": true,
+        "option": "moped_licence",
+        "price": 12000,
+        "price_text": "12 000 kr"
+      },
+      {
+        "age": 16,
+        "age_text": "fra 16 år",
+        "name": "Egen moped",
+        "open": true,
+        "option": "moped",
+        "price": null,
+        "price_text": null
+      },
+      {
+        "age": 16,
+        "age_text": "fra 16 år",
+        "name": "Sommerjobb",
+        "open": true,
+        "option": "summer_job",
+        "price": null,
+        "price_text": null
+      },
+      {
+        "age": 16,
+        "age_text": "fra 16 år",
+        "name": "Mer deltidsjobb",
+        "open": true,
+        "option": "part_time_job_after_school",
+        "price": null,
+        "price_text": null
+      },
+      {
+        "age": 18,
+        "age_text": "fra 18 år",
+        "name": "Billappen",
+        "open": true,
+        "option": "car_licence",
+        "price": 32500,
+        "price_text": "32 500 kr"
+      },
+      {
+        "age": 18,
+        "age_text": "fra 18 år",
+        "name": "Kredittkort",
+        "open": true,
+        "option": "credit_card",
+        "price": null,
+        "price_text": null
+      },
+      {
+        "age": 18,
+        "age_text": "fra 18 år",
+        "name": "Forbrukslån",
+        "open": true,
+        "option": "consumer_loan",
+        "price": null,
+        "price_text": null
+      },
+      {
+        "age": 19,
+        "age_text": "fra 19 år",
+        "name": "Fulltidsjobb",
+        "open": true,
+        "option": "full_time_job",
+        "price": null,
+        "price_text": null
+      }
+    ]
+  },
+  "year_end": false
+}

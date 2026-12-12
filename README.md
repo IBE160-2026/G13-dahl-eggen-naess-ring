@@ -66,6 +66,19 @@ For CI og Vitest (spiller faste valg på testinnholdet `config/test-v1` og `libr
 | `ci-siste@lifemode.test` | Måned 60, siste måned |
 | `ci-ferdig@lifemode.test` | Livet er ferdig |
 
+#### Ved hver slutt
+
+Åtte testspillere står i måned 59 (november, 19 år) uten noe som venter, én for hver av de fire sluttene i hvert sett (Story 10.5). Trykk «Fortsett til desember». Kommer det en krise, velger du å ignorere den; kommer det en hendelse, velger du det første valget du kan ta. Fortsett så, og du ser slutten uten å spille et helt liv. Det er slik testene spiller de siste månedene. Velger du noe annet i desember, kan slutten bli en annen (for eksempel kan hjelp fra familien redde «Tap»). Sensor-spillerne spiller det nyeste innholdet, så kronebeløpene kan endre seg, men testene sjekker at slutten er den samme. CI-spillerne spiller faste valg på testinnholdet (kallenavn `Mak`), og Playwright sjekker de fire sluttskjermene med dem.
+
+| Slutt | Sensor | CI | Slik er livet spilt |
+|---|---|---|---|
+| Ekte seier | `slutt-ekte-seier@lifemode.test` (Sofie) | `ci-slutt-ekte-seier@lifemode.test` | Mål «Ingen gjeld og en buffer», forsiktig spiller med deltidsjobb, og tar alle vaktene arbeidsgiveren tilbyr på ledige kvelder |
+| Hul seier | `slutt-hul-seier@lifemode.test` (Henrik) | `ci-slutt-hul-seier@lifemode.test` | Mål «Spare til noe stort», forsiktig spiller med deltidsjobb, lite forbruk, alle vaktene, ja til alle tilbud fra arbeidsgiveren og spør om flere timer: pengene er der, trivselen er under målet |
+| Målet ikke nådd | `slutt-ikke-naadd@lifemode.test` (Ida) | `ci-slutt-ikke-naadd@lifemode.test` | Mål «Spare til noe stort», forsiktig spiller med deltidsjobb og ikke noe mer |
+| Tap | `slutt-tap@lifemode.test` (Lars) | `ci-slutt-tap@lifemode.test` | Mål «Spare til noe stort», det første valget og ingen jobb: brukskontoen er under 0 i november og desember |
+
+Alle har passordet **`testspiller`**. CI-spillernes valg ligger i `backend/app/features/year/seed_actions/`, tatt opp fra regelen, aldri skrevet for hånd. Endrer motoren eller testinnholdet seg så en av dem ikke lenger treffer, tar du dem opp på nytt med `cd backend && uv run python -m tests.test_ending_players`, oppdaterer `CI_TARGETS` i `ending_players.py` og dumper fixturene på nytt (se under).
+
 Kommandoer (lokalt med `docker compose exec backend …`, eller fra `backend/` med `APP_ENV` og `DATABASE_URL` satt som for testene). En kjede med `&&` kjører du i containeren som `docker compose exec backend sh -c "python -m app.cli clear-game-data && python -m app.cli seed"`; ellers gjelder `exec` bare den første kommandoen:
 
 ```sh
