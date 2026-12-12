@@ -56,6 +56,34 @@ async function openSheet(user: ReturnType<typeof userEvent.setup>) {
   return opener;
 }
 
+/** Browsers fire `close` in a later task; the test polyfill fires it at once. This holds the
+ * event back until `fireLate()`; `restore()` puts the polyfill back. */
+function holdCloseEvents() {
+  const late: HTMLDialogElement[] = [];
+  const close = vi.spyOn(HTMLDialogElement.prototype, "close").mockImplementation(function (
+    this: HTMLDialogElement,
+  ) {
+    if (!this.hasAttribute("open")) return;
+    this.removeAttribute("open");
+    late.push(this);
+  });
+  return {
+    fireLate: () =>
+      act(() => {
+        for (const held of late.splice(0)) held.dispatchEvent(new Event("close"));
+      }),
+    restore: () => close.mockRestore(),
+  };
+}
+
+/** A `cancel` the page can't prevent, as Chromium sends without user activation since the
+ * last prevented one. */
+function uncancelableCancel() {
+  act(() => {
+    dialog().dispatchEvent(new Event("cancel", { cancelable: false }));
+  });
+}
+
 describe("Sheet", () => {
   it("opens as a modal dialog named by its title, with focus inside", async () => {
     const user = userEvent.setup();
@@ -141,20 +169,7 @@ describe("Sheet", () => {
   });
 
   it("closes itself at once, and a late close event after a reopen leaves it open (issue 314)", async () => {
-    // Browsers fire `close` in a later task; the test polyfill fires it at once, so this
-    // test holds the event back.
-    const late: HTMLDialogElement[] = [];
-    const close = vi.spyOn(HTMLDialogElement.prototype, "close").mockImplementation(function (
-      this: HTMLDialogElement,
-    ) {
-      if (!this.hasAttribute("open")) return;
-      this.removeAttribute("open");
-      late.push(this);
-    });
-    const fireLate = () =>
-      act(() => {
-        for (const held of late.splice(0)) held.dispatchEvent(new Event("close"));
-      });
+    const { fireLate, restore } = holdCloseEvents();
     try {
       const user = userEvent.setup();
       const onClose = vi.fn();
@@ -180,8 +195,123 @@ describe("Sheet", () => {
       expect(onClose).toHaveBeenCalledTimes(2);
       expect(opener).toHaveFocus();
     } finally {
-      close.mockRestore();
+      restore();
     }
+  });
+
+  it("closes at once on Esc too, so Enter right after reopens it (issue 343)", async () => {
+    const { fireLate, restore } = holdCloseEvents();
+    try {
+      const user = userEvent.setup();
+      const onClose = vi.fn();
+      render(<Harness onClose={onClose} />);
+      const opener = await openSheet(user);
+      await user.keyboard("{Escape}");
+      // Closed before the event: focus is back on the opener and onClose ran.
+      expect(dialog().open).toBe(false);
+      expect(onClose).toHaveBeenCalledOnce();
+      expect(opener).toHaveFocus();
+      // Enter on the opener before the event comes opens it again, and the event leaves it.
+      await user.keyboard("{Enter}");
+      expect(dialog().open).toBe(true);
+      fireLate();
+      expect(dialog().open).toBe(true);
+      expect(onClose).toHaveBeenCalledOnce();
+
+      // With no reopen, the late event does nothing more either.
+      await user.keyboard("{Escape}");
+      expect(dialog().open).toBe(false);
+      expect(onClose).toHaveBeenCalledTimes(2);
+      fireLate();
+      expect(dialog().open).toBe(false);
+      expect(onClose).toHaveBeenCalledTimes(2);
+      expect(opener).toHaveFocus();
+    } finally {
+      restore();
+    }
+  });
+
+  it.each([
+    ["Esc", "{Escape}"],
+    ["×", null],
+  ])(
+    "closes once per close on %s, Enter and the same again before either late event comes",
+    async (_name, key) => {
+      const { fireLate, restore } = holdCloseEvents();
+      try {
+        const user = userEvent.setup();
+        const onClose = vi.fn();
+        render(<Harness onClose={onClose} />);
+        const opener = await openSheet(user);
+        const closeOnce = async () => {
+          if (key) await user.keyboard(key);
+          else await user.click(screen.getByRole("button", { name: "Lukk" }));
+        };
+        await closeOnce();
+        expect(onClose).toHaveBeenCalledOnce();
+        expect(opener).toHaveFocus();
+        await user.keyboard("{Enter}");
+        expect(dialog().open).toBe(true);
+        await closeOnce();
+        expect(dialog().open).toBe(false);
+        expect(onClose).toHaveBeenCalledTimes(2);
+        expect(opener).toHaveFocus();
+        // Both late events come now: each belongs to a close whose work is done.
+        fireLate();
+        expect(dialog().open).toBe(false);
+        expect(onClose).toHaveBeenCalledTimes(2);
+        expect(opener).toHaveFocus();
+      } finally {
+        restore();
+      }
+    },
+  );
+
+  it("closes once on a `cancel` it can't prevent, before the browser's own close", async () => {
+    const { fireLate, restore } = holdCloseEvents();
+    try {
+      const user = userEvent.setup();
+      const onClose = vi.fn();
+      render(<Harness onClose={onClose} />);
+      const opener = await openSheet(user);
+      uncancelableCancel();
+      expect(dialog().open).toBe(false);
+      expect(onClose).toHaveBeenCalledOnce();
+      expect(opener).toHaveFocus();
+      // The browser goes on to close it: it is closed already, so that is a no-op. Then the
+      // late event of the sheet's own close comes, and does nothing more.
+      act(() => dialog().close());
+      fireLate();
+      expect(dialog().open).toBe(false);
+      expect(onClose).toHaveBeenCalledOnce();
+      expect(opener).toHaveFocus();
+
+      // That late event used up the sheet's own close: a close the browser starts itself
+      // after a reopen still does the close work.
+      await user.keyboard("{Enter}");
+      expect(dialog().open).toBe(true);
+      act(() => dialog().close());
+      fireLate();
+      expect(dialog().open).toBe(false);
+      expect(onClose).toHaveBeenCalledTimes(2);
+      expect(opener).toHaveFocus();
+    } finally {
+      restore();
+    }
+  });
+
+  it("stays open on a `cancel` that bubbles up from a control inside", async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    render(<Harness onClose={onClose} />);
+    await openSheet(user);
+    // An <input type="file"> fires a bubbling `cancel` when its picker is dismissed.
+    const inside = screen.getByRole("button", { name: "Skjønner" });
+    act(() => {
+      inside.dispatchEvent(new Event("cancel", { bubbles: true, cancelable: true }));
+    });
+    expect(dialog().open).toBe(true);
+    expect(onClose).not.toHaveBeenCalled();
   });
 
   it("closes when the parent sets open to false, and calls onClose once", () => {
@@ -222,6 +352,12 @@ describe("Sheet", () => {
     fireEvent.click(dialog());
     expect(dialog().open).toBe(true);
     // Closed by the browser anyway: it opens again.
+    act(() => dialog().close());
+    expect(dialog().open).toBe(true);
+    expect(onClose).not.toHaveBeenCalled();
+    // A `cancel` it can't prevent, then the browser's close: it stays open.
+    uncancelableCancel();
+    expect(dialog().open).toBe(true);
     act(() => dialog().close());
     expect(dialog().open).toBe(true);
     expect(onClose).not.toHaveBeenCalled();
