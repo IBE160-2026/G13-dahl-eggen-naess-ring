@@ -1,0 +1,7 @@
+# «Hvorfor?»: the short label of a share held by payment-plan interest. (Story 7.8.) A draft the group may polish.
+id: T-788
+version: 1
+kind: explain
+key: share.payment_plan_interest
+placeholders: []
+text: "Planrente"

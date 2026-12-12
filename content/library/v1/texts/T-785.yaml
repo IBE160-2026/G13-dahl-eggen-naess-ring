@@ -1,0 +1,7 @@
+# Surface 17: the card balance moved into a payment plan (rule 15). (Story 7.8.) A draft the group may polish.
+id: T-785
+version: 1
+kind: money
+key: entry.card_to_plan
+placeholders: []
+text: "Kortgjeld flyttet til nedbetalingsplan"

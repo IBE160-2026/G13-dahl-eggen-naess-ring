@@ -102,10 +102,15 @@ class GoalsSection(BaseModel):
 
 def debt(state: BaseModel) -> int:
     """The player's debt in kroner: card, consumer loans, payment plans and family loans;
-    this is the one definition. Story 7.1 adds the card, Story 7.4 the family loan and Story
-    7.3 the consumer loan; the plan joins with its story."""
+    this is the one definition. Story 7.1 adds the card, Story 7.4 the family loan, Story
+    7.3 the consumer loan and Story 7.8 the payment plan."""
     book = section(state, LedgerSection)
-    return book.card.amount + book.family_loan.amount + book.consumer_loan.amount
+    return (
+        book.card.amount
+        + book.family_loan.amount
+        + book.consumer_loan.amount
+        + book.payment_plan.amount
+    )
 
 
 def available_money(state: BaseModel) -> int:

@@ -1,0 +1,7 @@
+# Surface 17: the heading over the payment plan's early payoff (FR-45, rule 15). (Story 7.8.) A draft the group may polish.
+id: T-782
+version: 1
+kind: credit
+key: plan.payoff
+placeholders: []
+text: "Betal ned planen"

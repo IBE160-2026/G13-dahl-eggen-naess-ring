@@ -1,0 +1,7 @@
+# The crisis step: what the player has left each month after the month's costs, under the payment plan's option; the engine fills the amount (FR-32b). (Story 7.8.) A draft the group may polish.
+id: T-792
+version: 1
+kind: crisis
+key: plan.left
+placeholders: [amount]
+text: "Du har {amount} igjen hver måned etter de faste kostnadene."

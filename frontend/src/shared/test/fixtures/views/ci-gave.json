@@ -294,6 +294,7 @@
   },
   "nickname": "Mak",
   "no_effect_actions": [],
+  "payment_plan": null,
   "pending": "setup_gift",
   "phone": {
     "earlier_heading": "Tidligere",

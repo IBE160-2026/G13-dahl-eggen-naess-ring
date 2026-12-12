@@ -51,6 +51,12 @@ part) from `FLOW_PARTS`:
   `always`) and `consumer_loan` (its early payoff: covered from savings, never below 0,
   refused above what the accounts hold, as the family loan's row). Both are
   `internal/transfer`, entry `current → consumer_loan`.
+- Story 7.8 adds the payment plan, a fourth debt balance (rule 15, FR-32b): `move_debt`
+  moves the whole card balance into it with the card's cause parts (`internal/transfer`,
+  entry `card → payment_plan`: no money leaves or enters the accounts), `charge_interest`
+  raises it, and two rows pay it down as the consumer loan's do: `payment_plan_instalment`
+  (always charged, as `consumer_loan_instalment`) and `payment_plan` (its early payoff, as
+  `consumer_loan`), entry `current → payment_plan`.
 
 `pay` and `transfer` reduce the source's parts in proportion, rounded by largest
 remainder with ties to the earliest cause. `transfer` adds the amount to the target
@@ -117,8 +123,8 @@ Account = Literal["current", "savings", "bsu"]
 # Story 7.1: the balances the player owes. The card is the first; the loans and the
 # payment plan join with their stories. Its own type, so `Account` (the bank's rows and
 # the transfer's directions) doesn't change.
-# Story 7.4 adds the family loan, Story 7.3 the consumer loan.
-Debt = Literal["card", "family_loan", "consumer_loan"]
+# Story 7.4 adds the family loan, Story 7.3 the consumer loan, Story 7.8 the payment plan.
+Debt = Literal["card", "family_loan", "consumer_loan", "payment_plan"]
 # What a ledger entry's money left or reached.
 EntryAccount = Account | Debt
 
@@ -188,6 +194,10 @@ SYSTEM_CAUSES: frozenset[str] = frozenset(
         # payoff (rule 4, FR-25, FR-45). Its payout is the choice that took it.
         "consumer_loan_interest",
         "consumer_loan",
+        # Story 7.8: the payment plan's monthly interest, and the move of the card balance
+        # into it, its instalments and its early payoff (rule 15, FR-32b, FR-45).
+        "payment_plan_interest",
+        "payment_plan",
         # Story 8.5: the fuel for each month the player borrows the parents' car (FR-30),
         # charged by row `always`, on the card first while card use is on. Borrowing is no
         # choice record (it needs no item), so the fuel books under its own rule.
@@ -210,6 +220,8 @@ SYSTEM_CAUSES: frozenset[str] = frozenset(
 # `consumer_loan` (Story 7.3, the consumer loan's early payoff) is paid the same way onto the
 # consumer loan; `consumer_loan_instalment` (its monthly instalment) is always charged, as
 # `always`: covered from savings as far as they reach, then charged even below 0.
+# `payment_plan` and `payment_plan_instalment` (Story 7.8) pay the payment plan the same two
+# ways.
 PayRow = Literal[
     "current",
     "choice",
@@ -218,21 +230,36 @@ PayRow = Literal[
     "family_loan",
     "consumer_loan",
     "consumer_loan_instalment",
+    "payment_plan",
+    "payment_plan_instalment",
 ]
 _PAY_ROWS: frozenset[str] = frozenset(get_args(PayRow))
 # The rows savings cover (Story 3.4).
 _COVERED_ROWS: frozenset[str] = frozenset(
-    {"choice", "always", "card", "family_loan", "consumer_loan", "consumer_loan_instalment"}
+    {
+        "choice",
+        "always",
+        "card",
+        "family_loan",
+        "consumer_loan",
+        "consumer_loan_instalment",
+        "payment_plan",
+        "payment_plan_instalment",
+    }
 )
-# The rows charged even below 0 once savings are used up (Stories 3.3 and 7.3).
-_CHARGED_ROWS: frozenset[str] = frozenset({"always", "consumer_loan_instalment"})
-# The rows that pay a debt down, by the debt they pay (Stories 7.1, 7.4 and 7.3).
+# The rows charged even below 0 once savings are used up (Stories 3.3, 7.3 and 7.8).
+_CHARGED_ROWS: frozenset[str] = frozenset(
+    {"always", "consumer_loan_instalment", "payment_plan_instalment"}
+)
+# The rows that pay a debt down, by the debt they pay (Stories 7.1, 7.4, 7.3 and 7.8).
 _DEBT_ROWS: Mapping[str, Debt] = MappingProxyType(
     {
         "card": "card",
         "family_loan": "family_loan",
         "consumer_loan": "consumer_loan",
         "consumer_loan_instalment": "consumer_loan",
+        "payment_plan": "payment_plan",
+        "payment_plan_instalment": "payment_plan",
     }
 )
 SAVINGS_COVER = "savings_cover"
@@ -321,6 +348,9 @@ class LedgerSection(BaseModel):
     # What is left of the consumer loan (Story 7.3), 0 or more; a document from before it
     # has none.
     consumer_loan: Balance = Balance()
+    # What is left of the payment plan (Story 7.8), 0 or more; a document from before it
+    # has none.
+    payment_plan: Balance = Balance()
     # The open month; 0 before the start opens month 1.
     month: int = 0
     # The open month's running totals: flow class → part → kroner.
@@ -596,9 +626,10 @@ def pay[S: BaseModel](
     row with the entry marked `card_declined`; `current` puts what fits on the card and
     the rest on the current account, never marked.
 
-    `family_loan` and `consumer_loan` (Stories 7.4 and 7.3) pay their loan as `card` pays
-    the card; `consumer_loan_instalment` (Story 7.3) pays the consumer loan as `always`
-    pays: never more than it owes, but charged even below 0, never refused."""
+    `family_loan`, `consumer_loan` and `payment_plan` (Stories 7.4, 7.3 and 7.8) pay their
+    loan as `card` pays the card; `consumer_loan_instalment` and `payment_plan_instalment`
+    (Stories 7.3 and 7.8) pay theirs as `always` pays: never more than it owes, but charged
+    even below 0, never refused."""
     _checked(amount, flow_class, part)
     cause_order(cause)
     if row not in _PAY_ROWS:
@@ -775,6 +806,26 @@ def lend[S: BaseModel](state: S, amount: int, *, debt: Debt, cause: str) -> S:
         }
     )
     booked = _booked(ledger, amount, cause, "internal", "transfer", source=debt, target="current")
+    return with_section(state, booked)
+
+
+def move_debt[S: BaseModel](state: S, amount: int, *, source: Debt, target: Debt, cause: str) -> S:
+    """`amount` of what `source` owes moved to `target` (Story 7.8: the card balance into
+    the payment plan, rule 15), with its cause parts, so FR-39's interest per choice still
+    traces: `internal/transfer` under `cause`, entry `source → target`. No account moves,
+    and nothing counts in a choice's money total. Moving more than `source` owes raises."""
+    _checked(amount, "internal", "transfer")
+    cause_order(cause)
+    if source == target:
+        raise LedgerError("a debt move needs two different debts")
+    ledger = _ledger(state)
+    owed: Balance = getattr(ledger, source)
+    if amount > owed.amount:
+        raise LedgerError(f"can't move {amount} from a {source} that owes {owed.amount}")
+    reduced, taken = _taken(owed, amount)
+    added = _added_parts(getattr(ledger, target), taken)
+    ledger = ledger.model_copy(update={source: reduced, target: added})
+    booked = _booked(ledger, amount, cause, "internal", "transfer", source=source, target=target)
     return with_section(state, booked)
 
 

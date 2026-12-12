@@ -367,6 +367,9 @@ def test_valid_figures_load() -> None:
         ({"card_fixed_step": 0}, "card_fixed_step must be 100"),
         ({"card_fixed_step": 50}, "card_fixed_step must be 100"),
         ({"card_limit": 7550}, "whole number of card_fixed_step"),
+        # Story 7.8: the payment plan's term (rule 15).
+        ({"payment_plan_term": 0}, "payment_plan_term must be 1-36"),
+        ({"payment_plan_term": 37}, "payment_plan_term must be 1-36"),
         # Story 7.4: family's figures (FR-27, rule 4).
         (
             {"family_help_odds": {"lend_all": 25, "lend_part": 15, "gift": 10, "advice": 25}},

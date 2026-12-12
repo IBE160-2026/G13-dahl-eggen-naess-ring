@@ -74,6 +74,7 @@ import { CardPanel } from "@/features/credit/CardPanel";
 import { CrisisBand } from "@/features/credit/CrisisBand";
 import { FamilyLoanPanel } from "@/features/credit/FamilyLoanPanel";
 import { LoanPanel } from "@/features/credit/LoanPanel";
+import { PaymentPlanPanel } from "@/features/credit/PaymentPlanPanel";
 import { disclosuresFor } from "@/features/explain/disclosures";
 import { UpcomingCosts } from "@/features/explain/UpcomingCosts";
 import { earlierForEntry, whyForEntry } from "@/features/explain/why";
@@ -471,6 +472,13 @@ export function Bank({
           onSend={() => setMoveSent(false)}
         />
       )}
+
+      <PaymentPlanPanel
+        view={view}
+        pendingAction={pendingAction}
+        offline={offline}
+        onSend={() => setMoveSent(false)}
+      />
 
       {view.explain && <UpcomingCosts upcoming={view.explain.upcoming} />}
 

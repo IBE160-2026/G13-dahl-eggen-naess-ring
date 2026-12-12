@@ -418,6 +418,40 @@ def test_consumer_loan_money_is_listed_as_paid_out_and_paid_back() -> None:
     )
 
 
+def test_a_payment_plan_is_listed_as_moved_from_the_card_and_paid_back() -> None:
+    """Story 7.8: the card balance moved into a payment plan is a move off the card (not a
+    purchase on it), and an instalment goes from the current account to the plan; the bank
+    lists them as `card_to_plan` and `to_plan`."""
+    cause = ledger.system_cause("payment_plan")
+    state = _started(current=1000)
+    book = _book(state)
+    owed = ledger.Balance(amount=4000, parts={"system:card_interest": 4000})
+    state = with_section(state, book.model_copy(update={"card": owed}))
+    state = ledger.move_debt(state, 4000, source="card", target="payment_plan", cause=cause)
+    newest = _view(state).bank.entries[0]
+    assert (newest.key, newest.kind, newest.text, newest.amount) == (
+        "move",
+        "card_to_plan",
+        "Post card_to_plan",
+        4000,
+    )
+    state = ledger.pay(
+        state,
+        376,
+        cause=cause,
+        flow_class="internal",
+        part="transfer",
+        row="payment_plan_instalment",
+    )
+    newest = _view(state).bank.entries[0]
+    assert (newest.key, newest.kind, newest.text, newest.amount) == (
+        "move",
+        "to_plan",
+        "Post to_plan",
+        376,
+    )
+
+
 def test_every_ledger_part_has_an_entry_text() -> None:
     """A part without its `entry.<class>_<part>` text would break the bank for every
     player; a transfer gets its text from its direction instead."""
