@@ -5635,6 +5635,14 @@
             "type": "string",
             "title": "Month Name"
           },
+          "age": {
+            "type": "integer",
+            "title": "Age"
+          },
+          "age_label": {
+            "type": "string",
+            "title": "Age Label"
+          },
           "new": {
             "type": "boolean",
             "title": "New"
@@ -5684,6 +5692,8 @@
           "month",
           "month_label",
           "month_name",
+          "age",
+          "age_label",
           "new"
         ],
         "title": "MessageRowView",

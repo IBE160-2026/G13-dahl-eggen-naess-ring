@@ -36,9 +36,10 @@ import styles from "./Phone.module.css";
 
 export const INBOX_HREF = "/mobil";
 
-/** «I mars»: the month the message arrived, from the view's month name. */
+/** «I mars · 16 år»: the month the message arrived and the player's age then (issue 348),
+ *  from the view's month name and age label. */
 export function arrivedText(row: Row): string {
-  return `I ${row.month_name}`;
+  return `I ${row.month_name} · ${row.age_label}`;
 }
 
 type ThreadProps = {

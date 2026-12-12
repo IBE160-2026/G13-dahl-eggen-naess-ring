@@ -3,11 +3,13 @@
 // The hub's wellbeing tile (surface 08/18, FR-33, UX-DR13; DESIGN «Wellbeing tile», mockup
 // V.hjem; Story 2.7). From top to bottom: «Trivsel» with an (i) that opens a sheet on the
 // trivselsmål, the score out of 100 with a status pill (dot and word), three bars (Stress,
-// Fritid, Sosialt), each with a dot, its value and a word, and the footer. Every word,
-// figure and band comes from the view: the frontend never computes or bands a figure
-// (AD-13). The dots are hidden from screen readers and the word is always there, so
-// nothing rests on colour alone; the bar track is decorative. The tile is not a link, so
-// it has no hover outline. Until Epic 3's bank tile sits beside it, it is full width.
+// Fritid, Sosialt), each with a dot, its value and a word, and the footer. The pill and
+// the dots are the shared `StatusPill` and `StatusDot` (#383, AD-21), which the ending
+// uses too. Every word, figure and band comes from the view: the frontend never computes
+// or bands a figure (AD-13). The dots are hidden from screen readers and the word is
+// always there, so nothing rests on colour alone; the bar track is decorative. The tile
+// is not a link, so it has no hover outline. Until Epic 3's bank tile sits beside it, it
+// is full width.
 //
 // Story 6.2 (UX-DR13): the figures are the month's with the planned activities in them, so
 // when the plan moves stress or social life from the usual value, the engine's «Vanligvis
@@ -17,19 +19,15 @@ import type { PlayerView } from "@/shared/api/client";
 import { Button } from "@/shared/ui/Button/Button";
 import { Icon } from "@/shared/ui/Icon/Icon";
 import { Sheet } from "@/shared/ui/Sheet/Sheet";
+import { StatusDot, StatusPill } from "@/shared/ui/StatusPill/StatusPill";
 import styles from "./WellbeingTile.module.css";
 
 /** The sheet's close button (mockup «Skjønner»). */
 export const SHEET_OK = "Skjønner";
 
 type WellbeingPart = NonNullable<PlayerView["wellbeing"]>;
-type Figure = WellbeingPart["score"];
 
 const PARTS = ["stress", "free_time", "social"] as const;
-
-function Dot({ band }: { band: Figure["band"] }) {
-  return <span className={styles.dot} data-band={band} aria-hidden="true" />;
-}
 
 export function WellbeingTile({ wellbeing }: { wellbeing: WellbeingPart }) {
   const [infoOpen, setInfoOpen] = useState(false);
@@ -57,10 +55,9 @@ export function WellbeingTile({ wellbeing }: { wellbeing: WellbeingPart }) {
           {score.value}
           <span className={styles.outOf}>/100</span>
         </span>{" "}
-        <span className={styles.pill} data-band={score.band}>
-          <Dot band={score.band} />
+        <StatusPill band={score.band} className={styles.pill}>
           {score.word}
-        </span>
+        </StatusPill>
       </p>
       <ul className={styles.bars}>
         {PARTS.map((part) => {
@@ -69,7 +66,7 @@ export function WellbeingTile({ wellbeing }: { wellbeing: WellbeingPart }) {
             <li key={part} className={styles.bar}>
               <span>{wellbeing.part_labels[part]}</span>{" "}
               <b className={styles.reading}>
-                <Dot band={figure.band} />
+                <StatusDot band={figure.band} />
                 {figure.value} <span className={styles.word}>{figure.word}</span>
               </b>
               <span className={styles.track} aria-hidden="true">

@@ -304,6 +304,7 @@ The review rested on three lenses (adversarial, edge-case, verification-gap). Th
 - source_spec: `.docs/implementation-artifacts/spec-5-1-read-my-messages-on-the-phone.md`
   summary: A row shows only its month («mar», «I mars»), with no year or age, so under «Tidligere» March in year 1 and March in year 3 look and sound the same. It matters once 5.2 fills the inbox and 5.5's follow-ups refer to earlier months.
   evidence: PR review of #341, 2026-12-09. Settled by adding an age marker to `MessageRowView` (for example «16 år», never a four-digit year), shown in the thread and the earlier rows.
+  resolved: 2026-12-12 by `fiks/meldingsalder` (#348, `spec-fiks-meldingsalder.md`). `MessageRowView` has `age` (`age_in_months(month) // 12`) and `age_label` («16 år», from the shared `format_age`, which the calendar's meta uses too), for stored messages and event copies alike. An earlier row shows the age under its month (screen readers hear «mars» and «16 år»); a row new this month never shows the age (its dot shows until it is opened; its age is the calendar heading's); the thread reads «I mars · 16 år». Never a four-digit year.
 
 ## Deferred from: spec-9-1-ask-why-something-changed.md (2026-12-09)
 

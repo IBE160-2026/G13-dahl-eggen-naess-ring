@@ -1,0 +1,48 @@
+/* DESIGN `status-pill` (mockup `.pill`, `.sdot`): the band's soft fill behind muted ink text
+   in the pill font, and the 8px dot in the band's colour. */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px 3px 8px;
+  border-radius: var(--radius-full);
+  color: var(--color-ink-muted);
+  font-family: var(--font-pill-family);
+  font-size: var(--font-pill-size);
+  font-weight: var(--font-pill-weight);
+  white-space: nowrap;
+}
+
+.pill[data-band="good"] {
+  background: var(--color-status-good-soft);
+}
+
+.pill[data-band="warn"] {
+  background: var(--color-status-warn-soft);
+}
+
+.pill[data-band="bad"] {
+  background: var(--color-status-bad-soft);
+}
+
+.dot {
+  display: inline-block;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-full);
+}
+
+.dot[data-band="good"] {
+  background: var(--color-status-good);
+}
+
+/* status-warn is weak on white (2.45:1): its dot keeps a thin ink ring (DESIGN). */
+.dot[data-band="warn"] {
+  background: var(--color-status-warn);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-ink) 35%, transparent);
+}
+
+.dot[data-band="bad"] {
+  background: var(--color-status-bad);
+}

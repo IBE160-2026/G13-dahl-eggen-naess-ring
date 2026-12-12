@@ -2061,6 +2061,10 @@ export interface components {
             month_label: string;
             /** Month Name */
             month_name: string;
+            /** Age */
+            age: number;
+            /** Age Label */
+            age_label: string;
             /** New */
             new: boolean;
             option?: components["schemas"]["OptionView"] | null;

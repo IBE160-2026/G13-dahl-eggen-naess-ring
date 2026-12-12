@@ -153,7 +153,9 @@
   margin-top: 2px;
 }
 
-.rowMonth {
+/* The month, and under an earlier row's month the age (issue 348). */
+.rowMonth,
+.rowAge {
   color: var(--color-ink-muted);
   font-family: var(--font-caption-family);
   font-size: var(--font-caption-size);

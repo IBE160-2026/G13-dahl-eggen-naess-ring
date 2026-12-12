@@ -1563,6 +1563,8 @@
     "rows": [
       {
         "activity": null,
+        "age": 19,
+        "age_label": "19 år",
         "drawn_offer": null,
         "key": "m59-69",
         "kind": "offer",
@@ -1578,6 +1580,8 @@
       },
       {
         "activity": null,
+        "age": 19,
+        "age_label": "19 år",
         "drawn_offer": null,
         "key": "m58-68",
         "kind": "offer",
@@ -1593,6 +1597,8 @@
       },
       {
         "activity": null,
+        "age": 19,
+        "age_label": "19 år",
         "drawn_offer": null,
         "key": "m57-67",
         "kind": "offer",
@@ -1608,6 +1614,8 @@
       },
       {
         "activity": null,
+        "age": 19,
+        "age_label": "19 år",
         "drawn_offer": null,
         "key": "m56-66",
         "kind": "offer",
@@ -1623,6 +1631,8 @@
       },
       {
         "activity": null,
+        "age": 19,
+        "age_label": "19 år",
         "drawn_offer": null,
         "key": "m55-65",
         "kind": "offer",
@@ -1638,6 +1648,8 @@
       },
       {
         "activity": null,
+        "age": 19,
+        "age_label": "19 år",
         "drawn_offer": null,
         "key": "m54-64",
         "kind": "offer",
@@ -1653,6 +1665,8 @@
       },
       {
         "activity": null,
+        "age": 19,
+        "age_label": "19 år",
         "drawn_offer": null,
         "key": "m53-63",
         "kind": "offer",
@@ -1668,6 +1682,8 @@
       },
       {
         "activity": null,
+        "age": 19,
+        "age_label": "19 år",
         "drawn_offer": null,
         "key": "m52-62",
         "kind": "offer",
@@ -1683,6 +1699,8 @@
       },
       {
         "activity": null,
+        "age": 19,
+        "age_label": "19 år",
         "drawn_offer": null,
         "key": "m51-61",
         "kind": "offer",
@@ -1698,6 +1716,8 @@
       },
       {
         "activity": null,
+        "age": 19,
+        "age_label": "19 år",
         "drawn_offer": null,
         "key": "m50-60",
         "kind": "offer",
@@ -1713,6 +1733,8 @@
       },
       {
         "activity": null,
+        "age": 19,
+        "age_label": "19 år",
         "drawn_offer": null,
         "key": "m49-59",
         "kind": "offer",
@@ -1728,6 +1750,8 @@
       },
       {
         "activity": null,
+        "age": 18,
+        "age_label": "18 år",
         "drawn_offer": null,
         "key": "m48-58",
         "kind": "offer",
@@ -1743,6 +1767,8 @@
       },
       {
         "activity": null,
+        "age": 18,
+        "age_label": "18 år",
         "drawn_offer": null,
         "key": "m47-57",
         "kind": "offer",
@@ -1758,6 +1784,8 @@
       },
       {
         "activity": null,
+        "age": 18,
+        "age_label": "18 år",
         "drawn_offer": null,
         "key": "m46-56",
         "kind": "offer",
@@ -1773,6 +1801,8 @@
       },
       {
         "activity": null,
+        "age": 18,
+        "age_label": "18 år",
         "drawn_offer": null,
         "key": "m45-55",
         "kind": "offer",
@@ -1788,6 +1818,8 @@
       },
       {
         "activity": null,
+        "age": 18,
+        "age_label": "18 år",
         "drawn_offer": null,
         "key": "m44-54",
         "kind": "offer",
@@ -1803,6 +1835,8 @@
       },
       {
         "activity": null,
+        "age": 18,
+        "age_label": "18 år",
         "drawn_offer": null,
         "key": "m43-53",
         "kind": "offer",
@@ -1818,6 +1852,8 @@
       },
       {
         "activity": null,
+        "age": 18,
+        "age_label": "18 år",
         "drawn_offer": null,
         "key": "m42-52",
         "kind": "offer",
@@ -1833,6 +1869,8 @@
       },
       {
         "activity": null,
+        "age": 18,
+        "age_label": "18 år",
         "drawn_offer": null,
         "key": "m41-51",
         "kind": "offer",
@@ -1848,6 +1886,8 @@
       },
       {
         "activity": null,
+        "age": 18,
+        "age_label": "18 år",
         "drawn_offer": null,
         "key": "m40-50",
         "kind": "offer",
@@ -1863,6 +1903,8 @@
       },
       {
         "activity": null,
+        "age": 18,
+        "age_label": "18 år",
         "drawn_offer": null,
         "key": "m39-49",
         "kind": "offer",
@@ -1878,6 +1920,8 @@
       },
       {
         "activity": null,
+        "age": 18,
+        "age_label": "18 år",
         "drawn_offer": null,
         "key": "m38-48",
         "kind": "offer",
@@ -1893,6 +1937,8 @@
       },
       {
         "activity": null,
+        "age": 18,
+        "age_label": "18 år",
         "drawn_offer": null,
         "key": "m37-46",
         "kind": "offer",
@@ -1908,6 +1954,8 @@
       },
       {
         "activity": null,
+        "age": 18,
+        "age_label": "18 år",
         "drawn_offer": null,
         "key": "m37-47",
         "kind": "info",
@@ -1923,6 +1971,8 @@
       },
       {
         "activity": null,
+        "age": 17,
+        "age_label": "17 år",
         "drawn_offer": null,
         "key": "m36-45",
         "kind": "offer",
@@ -1938,6 +1988,8 @@
       },
       {
         "activity": null,
+        "age": 17,
+        "age_label": "17 år",
         "drawn_offer": null,
         "key": "m35-44",
         "kind": "offer",
@@ -1953,6 +2005,8 @@
       },
       {
         "activity": null,
+        "age": 17,
+        "age_label": "17 år",
         "drawn_offer": null,
         "key": "m34-43",
         "kind": "offer",
@@ -1968,6 +2022,8 @@
       },
       {
         "activity": null,
+        "age": 17,
+        "age_label": "17 år",
         "drawn_offer": null,
         "key": "m33-42",
         "kind": "offer",
@@ -1983,6 +2039,8 @@
       },
       {
         "activity": null,
+        "age": 17,
+        "age_label": "17 år",
         "drawn_offer": null,
         "key": "m32-41",
         "kind": "offer",
@@ -1998,6 +2056,8 @@
       },
       {
         "activity": null,
+        "age": 17,
+        "age_label": "17 år",
         "drawn_offer": null,
         "key": "m31-40",
         "kind": "offer",
@@ -2013,6 +2073,8 @@
       },
       {
         "activity": null,
+        "age": 17,
+        "age_label": "17 år",
         "drawn_offer": null,
         "key": "e31-E-010",
         "kind": "event",
@@ -2028,6 +2090,8 @@
       },
       {
         "activity": null,
+        "age": 17,
+        "age_label": "17 år",
         "drawn_offer": null,
         "key": "m30-39",
         "kind": "offer",
@@ -2043,6 +2107,8 @@
       },
       {
         "activity": null,
+        "age": 17,
+        "age_label": "17 år",
         "drawn_offer": null,
         "key": "m29-38",
         "kind": "offer",
@@ -2058,6 +2124,8 @@
       },
       {
         "activity": null,
+        "age": 17,
+        "age_label": "17 år",
         "drawn_offer": null,
         "key": "m28-37",
         "kind": "offer",
@@ -2073,6 +2141,8 @@
       },
       {
         "activity": null,
+        "age": 17,
+        "age_label": "17 år",
         "drawn_offer": null,
         "key": "e28-E-009",
         "kind": "event",
@@ -2088,6 +2158,8 @@
       },
       {
         "activity": null,
+        "age": 17,
+        "age_label": "17 år",
         "drawn_offer": null,
         "key": "m27-34",
         "kind": "offer",
@@ -2103,6 +2175,8 @@
       },
       {
         "activity": null,
+        "age": 17,
+        "age_label": "17 år",
         "drawn_offer": null,
         "key": "m27-35",
         "kind": "offer",
@@ -2118,6 +2192,8 @@
       },
       {
         "activity": null,
+        "age": 17,
+        "age_label": "17 år",
         "drawn_offer": null,
         "key": "m27-36",
         "kind": "info",
@@ -2133,6 +2209,8 @@
       },
       {
         "activity": null,
+        "age": 17,
+        "age_label": "17 år",
         "drawn_offer": null,
         "key": "m26-33",
         "kind": "offer",
@@ -2148,6 +2226,8 @@
       },
       {
         "activity": null,
+        "age": 17,
+        "age_label": "17 år",
         "drawn_offer": null,
         "key": "m25-32",
         "kind": "offer",
@@ -2163,6 +2243,8 @@
       },
       {
         "activity": null,
+        "age": 16,
+        "age_label": "16 år",
         "drawn_offer": null,
         "key": "m24-31",
         "kind": "offer",
@@ -2178,6 +2260,8 @@
       },
       {
         "activity": null,
+        "age": 16,
+        "age_label": "16 år",
         "drawn_offer": null,
         "key": "m23-30",
         "kind": "offer",
@@ -2193,6 +2277,8 @@
       },
       {
         "activity": null,
+        "age": 16,
+        "age_label": "16 år",
         "drawn_offer": null,
         "key": "m22-28",
         "kind": "offer",
@@ -2208,6 +2294,8 @@
       },
       {
         "activity": null,
+        "age": 16,
+        "age_label": "16 år",
         "drawn_offer": null,
         "key": "m22-29",
         "kind": "info",
@@ -2223,6 +2311,8 @@
       },
       {
         "activity": null,
+        "age": 16,
+        "age_label": "16 år",
         "drawn_offer": null,
         "key": "m21-27",
         "kind": "offer",
@@ -2238,6 +2328,8 @@
       },
       {
         "activity": null,
+        "age": 16,
+        "age_label": "16 år",
         "drawn_offer": null,
         "key": "m20-25",
         "kind": "offer",
@@ -2253,6 +2345,8 @@
       },
       {
         "activity": null,
+        "age": 16,
+        "age_label": "16 år",
         "drawn_offer": null,
         "key": "m20-26",
         "kind": "offer",
@@ -2268,6 +2362,8 @@
       },
       {
         "activity": null,
+        "age": 16,
+        "age_label": "16 år",
         "drawn_offer": null,
         "key": "m19-24",
         "kind": "offer",
@@ -2283,6 +2379,8 @@
       },
       {
         "activity": null,
+        "age": 16,
+        "age_label": "16 år",
         "drawn_offer": null,
         "key": "e19-E-002",
         "kind": "event",
@@ -2298,6 +2396,8 @@
       },
       {
         "activity": null,
+        "age": 16,
+        "age_label": "16 år",
         "drawn_offer": null,
         "key": "m18-22",
         "kind": "offer",
@@ -2313,6 +2413,8 @@
       },
       {
         "activity": null,
+        "age": 16,
+        "age_label": "16 år",
         "drawn_offer": null,
         "key": "m18-23",
         "kind": "info",
@@ -2328,6 +2430,8 @@
       },
       {
         "activity": null,
+        "age": 16,
+        "age_label": "16 år",
         "drawn_offer": null,
         "key": "m17-21",
         "kind": "offer",
@@ -2343,6 +2447,8 @@
       },
       {
         "activity": null,
+        "age": 16,
+        "age_label": "16 år",
         "drawn_offer": null,
         "key": "m16-20",
         "kind": "offer",
@@ -2358,6 +2464,8 @@
       },
       {
         "activity": null,
+        "age": 16,
+        "age_label": "16 år",
         "drawn_offer": null,
         "key": "e16-E-005",
         "kind": "event",
@@ -2373,6 +2481,8 @@
       },
       {
         "activity": null,
+        "age": 16,
+        "age_label": "16 år",
         "drawn_offer": null,
         "key": "m15-19",
         "kind": "offer",
@@ -2388,6 +2498,8 @@
       },
       {
         "activity": null,
+        "age": 16,
+        "age_label": "16 år",
         "drawn_offer": null,
         "key": "m14-17",
         "kind": "offer",
@@ -2403,6 +2515,8 @@
       },
       {
         "activity": null,
+        "age": 16,
+        "age_label": "16 år",
         "drawn_offer": null,
         "key": "m14-18",
         "kind": "info",
@@ -2418,6 +2532,8 @@
       },
       {
         "activity": null,
+        "age": 16,
+        "age_label": "16 år",
         "drawn_offer": null,
         "key": "m13-16",
         "kind": "offer",
@@ -2433,6 +2549,8 @@
       },
       {
         "activity": null,
+        "age": 15,
+        "age_label": "15 år",
         "drawn_offer": null,
         "key": "m12-15",
         "kind": "offer",
@@ -2448,6 +2566,8 @@
       },
       {
         "activity": null,
+        "age": 15,
+        "age_label": "15 år",
         "drawn_offer": null,
         "key": "m11-14",
         "kind": "offer",
@@ -2463,6 +2583,8 @@
       },
       {
         "activity": null,
+        "age": 15,
+        "age_label": "15 år",
         "drawn_offer": null,
         "key": "m10-13",
         "kind": "offer",
@@ -2478,6 +2600,8 @@
       },
       {
         "activity": null,
+        "age": 15,
+        "age_label": "15 år",
         "drawn_offer": null,
         "key": "e10-E-007",
         "kind": "event",
@@ -2493,6 +2617,8 @@
       },
       {
         "activity": null,
+        "age": 15,
+        "age_label": "15 år",
         "drawn_offer": null,
         "key": "m9-12",
         "kind": "offer",
@@ -2508,6 +2634,8 @@
       },
       {
         "activity": null,
+        "age": 15,
+        "age_label": "15 år",
         "drawn_offer": null,
         "key": "m8-11",
         "kind": "offer",
@@ -2523,6 +2651,8 @@
       },
       {
         "activity": null,
+        "age": 15,
+        "age_label": "15 år",
         "drawn_offer": null,
         "key": "m7-10",
         "kind": "offer",
@@ -2538,6 +2668,8 @@
       },
       {
         "activity": null,
+        "age": 15,
+        "age_label": "15 år",
         "drawn_offer": null,
         "key": "e7-E-006",
         "kind": "event",
@@ -2553,6 +2685,8 @@
       },
       {
         "activity": null,
+        "age": 15,
+        "age_label": "15 år",
         "drawn_offer": null,
         "key": "m6-8",
         "kind": "offer",
@@ -2568,6 +2702,8 @@
       },
       {
         "activity": null,
+        "age": 15,
+        "age_label": "15 år",
         "drawn_offer": null,
         "key": "m6-9",
         "kind": "info",
@@ -2583,6 +2719,8 @@
       },
       {
         "activity": null,
+        "age": 15,
+        "age_label": "15 år",
         "drawn_offer": null,
         "key": "m5-6",
         "kind": "offer",
@@ -2598,6 +2736,8 @@
       },
       {
         "activity": null,
+        "age": 15,
+        "age_label": "15 år",
         "drawn_offer": null,
         "key": "m5-7",
         "kind": "info",
@@ -2613,6 +2753,8 @@
       },
       {
         "activity": null,
+        "age": 15,
+        "age_label": "15 år",
         "drawn_offer": null,
         "key": "m4-3",
         "kind": "offer",
@@ -2628,6 +2770,8 @@
       },
       {
         "activity": null,
+        "age": 15,
+        "age_label": "15 år",
         "drawn_offer": null,
         "key": "m4-4",
         "kind": "offer",
@@ -2643,6 +2787,8 @@
       },
       {
         "activity": null,
+        "age": 15,
+        "age_label": "15 år",
         "drawn_offer": null,
         "key": "m4-5",
         "kind": "info",
@@ -2658,6 +2804,8 @@
       },
       {
         "activity": null,
+        "age": 15,
+        "age_label": "15 år",
         "drawn_offer": null,
         "key": "m3-1",
         "kind": "info",
@@ -2673,6 +2821,8 @@
       },
       {
         "activity": null,
+        "age": 15,
+        "age_label": "15 år",
         "drawn_offer": null,
         "key": "m3-2",
         "kind": "info",
@@ -2688,6 +2838,8 @@
       },
       {
         "activity": null,
+        "age": 15,
+        "age_label": "15 år",
         "drawn_offer": null,
         "key": "m2-0",
         "kind": "info",
