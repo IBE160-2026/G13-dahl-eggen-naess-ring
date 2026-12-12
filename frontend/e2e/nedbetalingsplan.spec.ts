@@ -27,6 +27,10 @@ import {
 /** January at 18: the card's row opens (FR-18, rule 6). */
 const CARD_MONTH = 37;
 const PLAN_OPTION = "payment_plan";
+// The plan's term (`payment_plan_term`) and the last month: a plan offered late is cut to
+// the months left by month 60 (rule 13, `months_by_last`).
+const PLAN_TERM = 12;
+const LAST_MONTH = 60;
 
 // The view's fields the path reads, loosely typed: the API's own types are the app's.
 type Shown = {
@@ -194,8 +198,10 @@ test("a crisis month's payment plan: the option, the blocked card and the plan i
   await page.goto("/hjem");
   const heading = page.getByRole("heading", { level: 1, name: before.crisis!.step!.title });
   await expect(heading).toBeVisible();
-  expect(option.note).toContain("i måneden i 12 måneder");
-  await expect(page.getByText("i måneden i 12 måneder").first()).toBeVisible();
+  const months = Math.min(PLAN_TERM, LAST_MONTH - (before.calendar?.month ?? 0));
+  const term = `i måneden i ${months} måneder`;
+  expect(option.note).toContain(term);
+  await expect(page.getByText(term).first()).toBeVisible();
   await checkEveryWidth(page);
 
   // Choosing it moves the whole card balance into the plan.
