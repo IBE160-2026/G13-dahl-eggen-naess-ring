@@ -8,6 +8,11 @@ then «Sum i år». A kind the list no longer has comes after, by its id. Each a
 field beside its text (`format_kroner`), never a placeholder in it. With no paid activity it
 holds one line; a note says a month's activities count once the month is over. It names no
 free activity and never frames free time as money (NFR-8).
+
+December's activities are booked as January opens, so they never show in their own year's
+figure in years 1-4. January therefore carries last year's whole spend, December included,
+as one line (`activities.last_year`, from `work`'s fact `activity_spend_last_year`) with
+its raw figure; null in any other month, in year 1, and when nothing was spent last year.
 """
 
 from collections.abc import Mapping
@@ -45,16 +50,22 @@ class ExplainActivitySpend(BaseModel):
     empty: str | None
     # That a month's activities count once it is over.
     note: str
+    # In January of years 2-5, «I fjor brukte du 1 234 kr på aktiviteter.» and its kroner,
+    # for comparisons only; both null otherwise, or with nothing spent last year.
+    last_year: str | None = None
+    last_year_total: int | None = None
 
     @model_validator(mode="after")
     def _total_has_its_text(self) -> "ExplainActivitySpend":
         if (self.total is None) != (self.total_text is None):
             raise ValueError("the total has an amount and its text, or neither")
+        if (self.last_year is None) != (self.last_year_total is None):
+            raise ValueError("last year's line has its amount, or neither is set")
         return self
 
 
-def _text(library: LibraryVersion, key: str) -> str:
-    return render(library.text(EXPLAIN_TEXTS, key).text, {})
+def _text(library: LibraryVersion, key: str, params: Mapping[str, str] | None = None) -> str:
+    return render(library.text(EXPLAIN_TEXTS, key).text, params or {})
 
 
 def build_activity_spend(
@@ -76,6 +87,12 @@ def build_activity_spend(
         if spent[kind] > 0
     ]
     total = sum(row.amount for row in rows) if rows else None
+    last_year = cast("int | None", facts.get("activity_spend_last_year"))
+    last_year_text = (
+        _text(library, "activities.last_year", {"amount": format_kroner(last_year)})
+        if last_year
+        else None
+    )
     return ExplainActivitySpend(
         rows=rows,
         total=total,
@@ -83,4 +100,6 @@ def build_activity_spend(
         total_label=_text(library, "activities.total"),
         empty=None if rows else _text(library, "activities.empty"),
         note=_text(library, "activities.note"),
+        last_year=last_year_text,
+        last_year_total=last_year or None,
     )

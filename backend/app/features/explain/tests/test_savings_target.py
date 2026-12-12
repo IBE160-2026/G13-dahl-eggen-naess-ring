@@ -69,6 +69,7 @@ class FakeSection(BaseModel):
     gift_done: bool = True
     held: tuple[str, ...] = ()
     spend: tuple[tuple[str, int], ...] = ()
+    last_year: int | None = None
 
 
 class FakeTakeAction(ActionModel):
@@ -110,6 +111,9 @@ def _kernel() -> Kernel:
         builder.add_fact(flag, order, _flag(flag))
     builder.add_fact(
         "activity_spend_this_year", 20, lambda state: section(state, FakeSection).spend
+    )
+    builder.add_fact(
+        "activity_spend_last_year", 21, lambda state: section(state, FakeSection).last_year
     )
     builder.add_action(FakeTakeAction, _take, starts_next_month=False)
     builder.add_slice("explain")
@@ -551,8 +555,27 @@ def test_activity_spend_is_empty_with_no_paid_activity() -> None:
     assert shown.empty == "Du har ikke betalt for noen aktiviteter i år ennå."
 
 
+def test_last_years_line_is_carried_in_january_and_null_otherwise() -> None:
+    facts = {"activity_spend_this_year": (), "activity_spend_last_year": 919}
+    shown = build_activity_spend(LIBRARY, facts)
+    assert shown.last_year == f"I fjor brukte du {kr(919)} på aktiviteter."
+    assert shown.last_year_total == 919
+    for last_year in (None, 0):
+        facts = {"activity_spend_this_year": (), "activity_spend_last_year": last_year}
+        shown = build_activity_spend(LIBRARY, facts)
+        assert (shown.last_year, shown.last_year_total) == (None, None)
+
+
 def test_the_view_reads_the_activity_spend_fact() -> None:
     state = _started()
     state = with_section(state, FakeSection(spend=(("friends", 169),)))
     shown = _explain(state).activity_spend
     assert [(row.kind, row.amount) for row in shown.rows] == [("friends", 169)]
+    assert (shown.last_year, shown.last_year_total) == (None, None)
+
+
+def test_the_view_carries_last_years_line_from_the_fact() -> None:
+    state = with_section(_started(), FakeSection(last_year=919))
+    shown = _explain(state).activity_spend
+    assert shown.last_year == f"I fjor brukte du {kr(919)} på aktiviteter."
+    assert shown.last_year_total == 919

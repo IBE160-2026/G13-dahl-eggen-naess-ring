@@ -21,7 +21,8 @@
 //
 // «Aktiviteter i år» is the shared closed row (`aria-expanded`, focus stays on its button):
 // each kind with its spend this year, then «Sum i år» under a full-strength hairline, or the
-// engine's one line with none, and the engine's note under them.
+// engine's one line with none, and the engine's note under them. In January the engine's
+// line with last year's whole spend (December included) shows under the row, outside it.
 import { useRouter } from "next/navigation";
 import { useId, useRef, useState } from "react";
 import type { GameAction, PlayerView } from "@/shared/api/client";
@@ -223,32 +224,36 @@ function TargetCard({ view, target, pendingAction, offline }: TargetCardProps) {
 
 function ActivitySpend({ spend }: { spend: Spend }) {
   return (
-    <ClosedRow label={ACTIVITIES_LABEL}>
-      {spend.empty !== null ? (
-        <p className={line.text}>{spend.empty}</p>
-      ) : (
-        <ul className={line.list}>
-          {spend.rows.map((row) => (
-            <li key={row.kind} className={line.item}>
-              <div className={line.line}>
-                <span className={line.key} data-key="out" aria-hidden="true" />
-                <span className={line.title}>{row.name}</span>
-                <span className={line.amount}>{row.amount_text}</span>
-              </div>
-            </li>
-          ))}
-          {spend.total_text !== null && (
-            <li className={`${line.item} ${line.total}`}>
-              <div className={line.line}>
-                <span className={line.key} data-key="none" aria-hidden="true" />
-                <span className={line.title}>{spend.total_label}</span>
-                <span className={line.amount}>{spend.total_text}</span>
-              </div>
-            </li>
-          )}
-        </ul>
-      )}
-      <p className={styles.spendNote}>{spend.note}</p>
-    </ClosedRow>
+    <>
+      <ClosedRow label={ACTIVITIES_LABEL}>
+        {spend.empty !== null ? (
+          <p className={line.text}>{spend.empty}</p>
+        ) : (
+          <ul className={line.list}>
+            {spend.rows.map((row) => (
+              <li key={row.kind} className={line.item}>
+                <div className={line.line}>
+                  <span className={line.key} data-key="out" aria-hidden="true" />
+                  <span className={line.title}>{row.name}</span>
+                  <span className={line.amount}>{row.amount_text}</span>
+                </div>
+              </li>
+            ))}
+            {spend.total_text !== null && (
+              <li className={`${line.item} ${line.total}`}>
+                <div className={line.line}>
+                  <span className={line.key} data-key="none" aria-hidden="true" />
+                  <span className={line.title}>{spend.total_label}</span>
+                  <span className={line.amount}>{spend.total_text}</span>
+                </div>
+              </li>
+            )}
+          </ul>
+        )}
+        <p className={styles.spendNote}>{spend.note}</p>
+      </ClosedRow>
+      {/* In January, last year's whole spend (December included), the engine's line. */}
+      {spend.last_year !== null && <p className={styles.lastYear}>{spend.last_year}</p>}
+    </>
   );
 }

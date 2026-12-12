@@ -1332,6 +1332,10 @@ export interface components {
             empty: string | null;
             /** Note */
             note: string;
+            /** Last Year */
+            last_year?: string | null;
+            /** Last Year Total */
+            last_year_total?: number | null;
         };
         /**
          * ExplainDisclosure

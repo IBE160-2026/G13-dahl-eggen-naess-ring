@@ -1,0 +1,8 @@
+# The bank's «Aktiviteter i år» (Story 9.5, FR-57, UX-DR23): in January, last year's whole activity spend, December included; `{amount}` is the engine's kroner, also a view field.
+# A draft the group may polish.
+id: T-819
+version: 1
+kind: explain
+key: activities.last_year
+placeholders: [amount]
+text: "I fjor brukte du {amount} på aktiviteter."

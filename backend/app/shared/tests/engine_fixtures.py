@@ -525,6 +525,7 @@ EXPLAIN_TEXTS: list[tuple[str, str, str]] = [
     ("explain", "activities.total", "Sum i år"),
     ("explain", "activities.empty", "Du har ikke betalt for noen aktiviteter i år ennå."),
     ("explain", "activities.note", "Aktivitetene i en måned kommer med når måneden er over."),
+    ("explain", "activities.last_year", "I fjor brukte du {amount} på aktiviteter."),
     *(
         ("explain", key, "Regel {rate}." if key == "system.savings_interest" else f"Regel {key}.")
         for key in EXPLAIN_SYSTEM_KEYS

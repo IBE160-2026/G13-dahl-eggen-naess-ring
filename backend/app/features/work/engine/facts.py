@@ -35,6 +35,11 @@ Rule 8's facts (`average_wage_3m`, `steady_monthly_wage`) stay gross.
   continuing books its plan and completes the life on month 60, so the figure then
   includes December. `(kind, kroner)` pairs, sorted by kind. One-off shifts aren't
   activities.
+- `activity_spend_last_year` (FR-57, Story 9.5): since December's plan never shows in its
+  own year's figure in years 1-4 (it is booked as January opens), January shows last
+  year's whole spend: the same sum over the previous game year's plans, December
+  included. Only in January of years 2-5 (months 13, 25, 37, 49); None in any other
+  month, and None in January when nothing was spent last year, so no line shows.
 """
 
 from fractions import Fraction
@@ -51,6 +56,8 @@ from app.shared.engine.content_model import FULL_TIME_JOB
 from app.shared.engine.ledger import year_of
 from app.shared.engine.state import GameCore, section
 
+# A game year's months: January is month 1, 13, 25, …
+MONTHS_A_YEAR = 12
 # Rule 8 reads the open month and the two before.
 WAGE_MONTHS = 3
 
@@ -118,12 +125,8 @@ def steady_monthly_wage(state: BaseModel) -> int | None:
     return wages[-1] if all(amount > 0 for amount in wages) else None
 
 
-def activity_spend_this_year(state: BaseModel) -> tuple[tuple[str, int], ...]:
-    """`activity_spend_this_year`: the applied activities' cost in the open month's game
-    year, by activity kind, for each kind above 0, sorted by kind. Each plan counts in its
-    own month's year (`year_of(plan.month)`), not the year it was booked in: December's is
-    out of January's figure, and month 60's is in once the life completes on month 60."""
-    year = year_of(_open_month(state))
+def _activity_spend_in(state: BaseModel, year: int) -> dict[str, int]:
+    """The applied activities' cost in game year `year`, by activity kind (each above 0)."""
     kinds = {
         record.seq: record.activity_kind
         for record in section(state, ChoicesSection).records
@@ -137,4 +140,22 @@ def activity_spend_this_year(state: BaseModel) -> tuple[tuple[str, int], ...]:
             kind = kinds.get(applied.choice_seq)
             if applied.cost > 0 and kind is not None:
                 spent[kind] = spent.get(kind, 0) + applied.cost
-    return tuple(sorted(spent.items()))
+    return spent
+
+
+def activity_spend_this_year(state: BaseModel) -> tuple[tuple[str, int], ...]:
+    """`activity_spend_this_year`: the applied activities' cost in the open month's game
+    year, by activity kind, for each kind above 0, sorted by kind. Each plan counts in its
+    own month's year (`year_of(plan.month)`), not the year it was booked in: December's is
+    out of January's figure, and month 60's is in once the life completes on month 60."""
+    return tuple(sorted(_activity_spend_in(state, year_of(_open_month(state))).items()))
+
+
+def activity_spend_last_year(state: BaseModel) -> int | None:
+    """`activity_spend_last_year`: in January of years 2-5, last game year's whole applied
+    activity spend, December included; None in any other month, or with none spent."""
+    month = _open_month(state)
+    if month <= MONTHS_A_YEAR or (month - 1) % MONTHS_A_YEAR != 0:
+        return None
+    total = sum(_activity_spend_in(state, year_of(month) - 1).values())
+    return total or None

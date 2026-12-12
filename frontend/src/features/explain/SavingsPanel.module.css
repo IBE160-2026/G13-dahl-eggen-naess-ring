@@ -95,3 +95,14 @@
   font-weight: var(--font-meta-weight);
   line-height: var(--font-meta-line-height);
 }
+
+/* January's line under «Aktiviteter i år» (last year's spend), in meta type, always shown. */
+.lastYear {
+  max-width: 62ch;
+  padding-inline: var(--space-4);
+  color: var(--color-ink-muted);
+  font-family: var(--font-meta-family);
+  font-size: var(--font-meta-size);
+  font-weight: var(--font-meta-weight);
+  line-height: var(--font-meta-line-height);
+}

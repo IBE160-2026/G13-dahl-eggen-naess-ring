@@ -2465,6 +2465,7 @@ EXPLAIN_TARGET_PLACEHOLDERS: dict[str, frozenset[str]] = {
     "activities.total": frozenset(),
     "activities.empty": frozenset(),
     "activities.note": frozenset(),
+    "activities.last_year": frozenset({"amount"}),
 }
 EXPLAIN_TARGET_KEYS: tuple[str, ...] = tuple(EXPLAIN_TARGET_PLACEHOLDERS)
 EXPLAIN_TEXT_KEYS: tuple[str, ...] = (

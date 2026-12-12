@@ -45,11 +45,13 @@ Story 9.4 adds next month's tax as an upcoming cost (order 10, before `money`'s 
 charged.
 
 Story 9.5 adds the fact `activity_spend_this_year` (140): this game year's applied activity
-cost by kind, which `explain`'s «Aktiviteter i år» in the bank reads.
+cost by kind, which `explain`'s «Aktiviteter i år» in the bank reads, and
+`activity_spend_last_year` (141): last year's total, shown in January.
 """
 
 from app.features.work.engine.crisis import register_crisis_options
 from app.features.work.engine.facts import (
+    activity_spend_last_year,
     activity_spend_this_year,
     average_wage_3m,
     has_full_time_job,
@@ -149,6 +151,8 @@ ONE_OFF_SHIFTS_ORDER = 30
 UPCOMING_TAX_ORDER = 10
 # Story 9.5: this year's activity spend, read by `explain` (FR-57).
 ACTIVITY_SPEND_FACT_ORDER = 140
+# Story 9.5: last year's activity spend, shown in January (a fact has one name per order).
+ACTIVITY_SPEND_LAST_YEAR_FACT_ORDER = 141
 
 
 def contribute(builder: KernelBuilder) -> None:
@@ -190,6 +194,9 @@ def contribute(builder: KernelBuilder) -> None:
     builder.add_fact("has_summer_job", HAS_SUMMER_JOB_FACT_ORDER, has_summer_job)
     builder.add_fact(
         "activity_spend_this_year", ACTIVITY_SPEND_FACT_ORDER, activity_spend_this_year
+    )
+    builder.add_fact(
+        "activity_spend_last_year", ACTIVITY_SPEND_LAST_YEAR_FACT_ORDER, activity_spend_last_year
     )
     builder.add_view_part("job", JobPart, build_job)
     builder.add_view_part("plan", PlanPart, build_plan)

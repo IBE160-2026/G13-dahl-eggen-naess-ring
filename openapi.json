@@ -3508,6 +3508,28 @@
           "note": {
             "type": "string",
             "title": "Note"
+          },
+          "last_year": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Year"
+          },
+          "last_year_total": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Year Total"
           }
         },
         "type": "object",

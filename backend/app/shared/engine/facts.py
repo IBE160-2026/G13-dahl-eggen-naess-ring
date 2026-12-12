@@ -134,6 +134,10 @@ FACTS: Mapping[str, FactDeclaration] = MappingProxyType(
         "activity_spend_this_year": FactDeclaration(
             "activity_spend_this_year", "tuple[tuple[str, int], ...]", ()
         ),
+        # What the applied activities of last game year cost in all, December included
+        # (FR-57, Story 9.5), provided by `work`: only in January of years 2-5 (months 13,
+        # 25, 37, 49), and None then too when nothing was spent last year.
+        "activity_spend_last_year": FactDeclaration("activity_spend_last_year", "int | None", None),
         # The content flags that are set (`flag_set` and `flag_clear` effects), provided
         # by `life` from its `flags`; the selection step reads them for `requires_flags`
         # and `blocks_flags` beside the derived flags (Story 2.6).

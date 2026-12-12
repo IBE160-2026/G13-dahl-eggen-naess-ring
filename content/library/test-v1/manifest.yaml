@@ -14,7 +14,7 @@
 # The Epic 4 retro (D1, D3) copied in the ending texts the engine now requires (T-418's
 # new key, T-880, T-881) and the year end's chips without their «+» (T-082, T-084) on
 # 2026-12-11.
-# Story 9.5 added the savings target's texts (T-800-T-818), its bank messages (M-170-M-173)
+# Story 9.5 added the savings target's texts (T-800-T-819), its bank messages (M-170-M-173)
 # and the placeholder `target`, as in library v1, on 2026-12-11.
 # Unfrozen until the engine's text kinds settle; the size gates warn meanwhile.
 config: test-v1

@@ -300,6 +300,29 @@ def test_the_last_decembers_activity_spend_counts_once_the_life_is_complete() ->
     assert merged_facts(done, KERNEL)["activity_spend_this_year"] == (("concerts", 750),)
 
 
+def test_january_has_last_years_whole_activity_spend_with_december() -> None:
+    """Story 9.5 (decided 2026-12-12): December never shows in its own year's figure, so
+    January carries last year's whole spend, December's 750 kr and November's 169 kr; the
+    next month has none."""
+    november = _planned(_invited(_started(current=5000), PIZZA), (PIZZA, 169))
+    assert merged_facts(november, KERNEL)["activity_spend_last_year"] is None
+    december = _planned(_invited(_continue(november), ARENA), (ARENA, 750))
+    assert merged_facts(december, KERNEL)["activity_spend_last_year"] is None
+    january = _continue(december)
+    assert section(january, GameCore).current_month == 37
+    assert merged_facts(january, KERNEL)["activity_spend_last_year"] == 750 + 169
+    february = _continue(january)
+    assert merged_facts(february, KERNEL)["activity_spend_last_year"] is None
+
+
+def test_january_with_no_spend_last_year_and_the_first_month_have_no_line() -> None:
+    assert merged_facts(_started(month=1), KERNEL)["activity_spend_last_year"] is None
+    december = _planned(_started(month=36, current=1000), (REST, 0))
+    january = _continue(december)
+    assert section(january, GameCore).current_month == 37
+    assert merged_facts(january, KERNEL)["activity_spend_last_year"] is None
+
+
 def test_each_payment_is_booked_under_its_records_cause_on_the_choice_row() -> None:
     state = _invited(_started(current=200, savings=1000), ARENA)
     state = _planned(state, (ARENA, 750), (REST, 0))

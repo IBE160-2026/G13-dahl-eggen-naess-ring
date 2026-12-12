@@ -902,7 +902,7 @@ The money view shows progress towards one savings target the player picks, the c
 - **Cleared:** when the pinned option is taken, given as a gift, or closes, the target is cleared with a short note.
 - **Life goal:** progress towards the life goal is shown as in FR-9.
 - **Upcoming costs:** next month's known fixed and everyday costs, plus loan, payment-plan, and family-loan instalments. The card is shown as its current balance, not a forecast. In month 60 there's nothing to show (FR-49).
-- **Activity spend:** the total cost of applied activities this in-game year, by kind, so small purchases that add up become visible (worked example 25). A month's activities count in that month's year once the month is over, so December's belong to the year that just ended and a new year starts empty.
+- **Activity spend:** the total cost of applied activities this in-game year, by kind, so small purchases that add up become visible (worked example 25). A month's activities count in that month's year once the month is over, so December's belong to the year that just ended and a new year starts empty. In January the money view also shows last year's whole total, December included.
 
 ### 5.9 Money
 

@@ -102,6 +102,8 @@ const SPEND: Spend = {
   total_label: "Sum i år",
   empty: null,
   note: "Aktivitetene i en måned kommer med når måneden er over.",
+  last_year: null,
+  last_year_total: null,
 };
 
 const BASE = ciStille as PlayerView;
@@ -282,6 +284,21 @@ describe("«Aktiviteter i år»", () => {
       `Sum i år${kr("919")}`,
     ]);
     expect(screen.getByText(SPEND.note)).toBeInTheDocument();
+  });
+
+  it("shows last year's line under the row, without opening it, when the view has one", () => {
+    const line = `I fjor brukte du ${kr(`1${NBSP}234`)} på aktiviteter.`;
+    show(null, { ...SPEND, last_year: line, last_year_total: 1234 });
+    const toggle = screen.getByRole("button", { name: ACTIVITIES_LABEL });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    const shown = screen.getByText(line);
+    expect(shown).toBeVisible();
+    expect(toggle.parentElement!.nextElementSibling).toBe(shown);
+  });
+
+  it("shows no last year's line when the view has none", () => {
+    show(null);
+    expect(screen.queryByText(/I fjor/)).toBeNull();
   });
 
   it("holds the engine's one line with no paid activity", async () => {

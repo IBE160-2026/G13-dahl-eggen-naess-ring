@@ -101,6 +101,7 @@ fact has_consumer_loan order=106 owner=credit
 fact net_debt_excl_family order=120 owner=credit
 fact crisis_open order=121 owner=credit
 fact activity_spend_this_year order=140 owner=work
+fact activity_spend_last_year order=141 owner=work
 view_part avatar owner=life AvatarPart
 view_part bank owner=money BankPart
 view_part belongings owner=belongings BelongingsPart
