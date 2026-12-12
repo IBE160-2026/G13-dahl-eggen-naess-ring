@@ -65,7 +65,7 @@ describe("ResultView", () => {
   });
 
   it("without a room shows only the engine's outcomes and the scene's own alt", () => {
-    render(<ResultView result={RESULT} calendar={null} onContinue={() => {}} />);
+    render(<ResultView result={RESULT} calendar={null} room={null} onContinue={() => {}} />);
     expect(screen.getByRole("img")).toHaveAccessibleName(RESULT.scene.alt);
     expect(
       within(screen.getByRole("list", { name: "Hva endret seg" })).getAllByRole("listitem"),
@@ -75,7 +75,15 @@ describe("ResultView", () => {
   it("puts «Hvorfor?» between the chips and the outcomes, closed, with the engine's lines", async () => {
     const user = userEvent.setup();
     const why = HUB_VIEW.explain!.results.find((entry) => entry.result_id === RESULT.id)!.lines;
-    render(<ResultView result={RESULT} calendar={CALENDAR} why={why} onContinue={() => {}} />);
+    render(
+      <ResultView
+        result={RESULT}
+        calendar={CALENDAR}
+        room={null}
+        why={why}
+        onContinue={() => {}}
+      />,
+    );
     const button = screen.getByRole("button", { name: "Hvorfor?" });
     const outcomes = screen.getByRole("list", { name: "Hva endret seg" });
     const chip = screen.getByText(RESULT.chips[0].text, { normalizer: (text) => text });
@@ -101,7 +109,14 @@ describe("ResultView", () => {
   it("puts «Tidligere valg» between the chips and «Hvorfor?», read as one sentence", () => {
     const why = HUB_VIEW.explain!.results[0].lines;
     const { container } = render(
-      <ResultView result={RESULT} calendar={null} why={why} earlier={NOTE} onContinue={() => {}} />,
+      <ResultView
+        result={RESULT}
+        calendar={null}
+        room={null}
+        why={why}
+        earlier={NOTE}
+        onContinue={() => {}}
+      />,
     );
     const note = container.querySelector("[data-note='past-choice']")!;
     expect(note.textContent).toBe(NOTE_READ);
@@ -117,33 +132,47 @@ describe("ResultView", () => {
 
   it("shows no «Tidligere valg» when the engine sent none", () => {
     const { container } = render(
-      <ResultView result={RESULT} calendar={null} earlier={null} onContinue={() => {}} />,
+      <ResultView
+        result={RESULT}
+        calendar={null}
+        room={null}
+        earlier={null}
+        onContinue={() => {}}
+      />,
     );
     expect(container.querySelector("[data-note='past-choice']")).toBeNull();
     expect(screen.queryByText("Tidligere valg")).toBeNull();
   });
 
   it("shows no «Hvorfor?» without an explanation", () => {
-    render(<ResultView result={RESULT} calendar={null} why={[]} onContinue={() => {}} />);
+    render(
+      <ResultView result={RESULT} calendar={null} room={null} why={[]} onContinue={() => {}} />,
+    );
     expect(screen.queryByRole("button", { name: "Hvorfor?" })).toBeNull();
   });
 
   it("«Fortsett» calls onContinue", async () => {
     const onContinue = vi.fn();
-    render(<ResultView result={RESULT} calendar={null} onContinue={onContinue} />);
+    render(<ResultView result={RESULT} calendar={null} room={null} onContinue={onContinue} />);
     await userEvent.setup().click(screen.getByRole("button", { name: "Fortsett" }));
     expect(onContinue).toHaveBeenCalledOnce();
   });
 
   it("dresses the mirror figure in the view's look, and in look-1 without one", () => {
     const { unmount } = render(
-      <ResultView result={RESULT} calendar={null} look="look-4" onContinue={() => {}} />,
+      <ResultView
+        result={RESULT}
+        calendar={null}
+        room={null}
+        look="look-4"
+        onContinue={() => {}}
+      />,
     );
     expect(screen.getByTestId("scene").style.getPropertyValue("--sc-hoodie")).toBe(
       "var(--sc-look-4-hoodie)",
     );
     unmount();
-    render(<ResultView result={RESULT} calendar={null} onContinue={() => {}} />);
+    render(<ResultView result={RESULT} calendar={null} room={null} onContinue={() => {}} />);
     expect(screen.getByTestId("scene").style.getPropertyValue("--sc-hoodie")).toBe(
       "var(--sc-look-1-hoodie)",
     );
@@ -154,7 +183,7 @@ describe("ResultView", () => {
       ...RESULT,
       chips: [{ kind: "received" as const, amount: 750, text: "750 kr inn på brukskontoen" }],
     };
-    render(<ResultView result={received} calendar={CALENDAR} onContinue={() => {}} />);
+    render(<ResultView result={received} calendar={CALENDAR} room={null} onContinue={() => {}} />);
     const chip = screen.getByText("750 kr inn på brukskontoen");
     expect(chip.querySelector("[data-key]")).toHaveAttribute("data-key", "in");
   });
@@ -170,7 +199,7 @@ describe("ResultView", () => {
     };
     const errors: unknown[] = [];
     const spy = vi.spyOn(console, "error").mockImplementation((...args) => errors.push(args));
-    render(<ResultView result={both} calendar={CALENDAR} onContinue={() => {}} />);
+    render(<ResultView result={both} calendar={CALENDAR} room={null} onContinue={() => {}} />);
     spy.mockRestore();
     expect(errors).toEqual([]);
     const keys = Array.from(document.querySelectorAll("[data-key]"));

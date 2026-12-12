@@ -211,18 +211,22 @@ The review rested on three lenses (adversarial, edge-case, verification-gap). Th
 - source_spec: `.docs/implementation-artifacts/spec-8-1-room-in-test-v1.md`
   summary: The room exists in three hand-kept copies: `library/v1/room/`, `library/test-v1/room/` and `ROOM_STATES` in `backend/app/shared/tests/engine_fixtures.py`. No test checks that they match, so a change to v1's room leaves Vitest and the engine tests on a stale room.
   evidence: Low today (the copies match). A test that compares the non-text fields of the three would close it.
+  resolved: 2026-12-12 by `spec-fiks-rom-og-sjekk.md` (#289): `test_the_rooms_three_copies_agree_outside_their_texts` in `backend/tests/test_content_check.py`.
 
 - source_spec: `.docs/implementation-artifacts/spec-8-1-see-my-belongings-in-the-room.md`
   summary: `frontend/e2e/room.spec.ts` swaps only `room.layers` and leaves `room.alt` on the default room, so no browser test checks that the alt matches the drawing. It also hard-codes the RGB values of `--sc-phone`, `--sc-phone-used` and `--sc-phone-used-shade`, so a token change turns it red.
   evidence: Low. Scene.test.tsx checks the alt in Vitest.
+  resolved: 2026-12-12 by `spec-fiks-rom-og-sjekk.md` (#289): the e2e swaps `room.alt` with the layers and checks the image's name ends with it (and the server's alt before the swap); the colours are read from the tokens on the page.
 
 - source_spec: `.docs/implementation-artifacts/spec-8-1-see-my-belongings-in-the-room.md`
   summary: `room` is an optional prop on `AvatarScreen`, `GiftScreen`, `EventScreen` and `ResultView`, though they already get `view.room`. A new surface that forgets it shows an empty room with no room alt and no type error.
   evidence: Low. Make it required (`SceneRoom | null`) or read it from `view` when the next surface (crisis, month summary) is built.
+  resolved: 2026-12-12 by `spec-fiks-rom-og-sjekk.md` (#289): required (`X | null`) on those four and on `CardWarning`, `CrisisStep` and `CrisisEnd`, which came later with the same optional prop; `YearEndScreen`, which drew no room at all, now gets it too. `Scene` keeps it optional for the start page, which has no life.
 
 - source_spec: `.docs/implementation-artifacts/spec-8-1-see-my-belongings-in-the-room.md`
   summary: Smaller content-check slips: a room state that parses but fails `check_item` (a typo'd flag) still feeds `room_errors`, so one typo gives many coverage errors (`backend/app/shared/content/loader.py:288-292`); a file named `room` instead of a folder is skipped silently (`loader.py:268`); an unlisted placeholder in a room text gives two errors; and `sceneAlt` in `Scene.tsx:94-98` adds a full stop after an alt that ends in `»` or `)`.
   evidence: Low. Each shows a confusing message or odd punctuation, never a wrong room.
+  resolved: 2026-12-12 by `spec-fiks-rom-og-sjekk.md` (#289): `room_errors` takes only the states that passed `check_item`; a file in place of any item folder is named as a file, and its folder's library rule doesn't also report every item missing; the written-as-is kinds (room, expense, activity, open option) name an unlisted placeholder once; `sceneAlt` adds no full stop after a closing quote or bracket with a sentence end inside it (a full stop after «Kino» or (sprukket) with none inside is right and stays).
 
 ## Deferred from: spec-4-1-close-the-year-in-december.md (2026-12-08)
 

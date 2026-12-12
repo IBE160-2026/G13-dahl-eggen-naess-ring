@@ -1,6 +1,7 @@
 """The content loader on temporary content trees (AD-6, AD-7, AD-16; Story 2.1 I/O matrix)."""
 
 import logging
+import shutil
 from collections.abc import Callable
 from copy import deepcopy
 from datetime import date
@@ -1439,6 +1440,62 @@ def test_a_room_state_change_changes_the_fingerprint_and_a_text_change_doesnt(
     assert load_content(tree.write(), EFFECTS).libraries["v1"].fingerprint == before
     tree.library["room"]["R-002"]["picture"] = "moped_red"
     assert load_content(tree.write(), EFFECTS).libraries["v1"].fingerprint != before
+
+
+def test_a_typod_flag_in_a_room_state_is_one_error_not_a_gap_in_every_combination(
+    tree: Tree,
+) -> None:
+    """#289: a state that fails its own check doesn't feed the coverage rule, so the typo
+    isn't also «none of its states match» for each combination it adds."""
+    tree.library["room"]["R-002"]["requires"] = ["owns_mopde"]
+    assert errors_of(tree) == [
+        "library/v1/room/R-002.yaml: requires: 'owns_mopde' isn't a flag in lists.yaml"
+    ]
+
+
+def test_a_file_in_place_of_the_room_folder_fails(tree: Tree) -> None:
+    """#289: `room/` may be left out, but a file named `room` isn't skipped silently, and
+    it isn't also every layer with no states."""
+    tree.library["room"] = {}
+    (tree.write() / "library" / "v1" / "room").write_text("R-001: none\n", encoding="utf-8")
+    errors = collect_content(tree.root, EFFECTS).errors
+    assert errors == ["library/v1/room: is a file; it must be a folder of <id>.yaml files"]
+
+
+@pytest.mark.parametrize("folder", ["events", "messages", "activities", "expenses", "options"])
+def test_a_file_in_place_of_an_item_folder_is_named_as_a_file(tree: Tree, folder: str) -> None:
+    """#289: a required folder (`events/`) or an optional one that is a file says so, not
+    «missing», isn't skipped, and isn't also every item the folder's library rule wants."""
+    tree.library["expenses"] = expenses()
+    tree.library["options"] = open_options("experience")
+    path = tree.write() / "library" / "v1" / folder
+    shutil.rmtree(path)
+    path.write_text("", encoding="utf-8")
+    assert collect_content(tree.root, EFFECTS).errors == [
+        f"library/v1/{folder}: is a file; it must be a folder of <id>.yaml files"
+    ]
+
+
+@pytest.mark.parametrize(
+    ("kind", "id", "field", "message"),
+    [
+        ("room", "R-002", "text", "the room's texts are shown as written"),
+        ("expenses", "U-001", "text", "an expense's name is shown as written"),
+        ("activities", "A-001", "name", "an activity's texts are shown as written"),
+        ("options", "experience", "description", "an open option's texts are shown as written"),
+    ],
+)
+def test_an_unlisted_placeholder_in_a_text_shown_as_written_is_one_error(
+    tree: Tree, kind: str, id: str, field: str, message: str
+) -> None:
+    """#289: the kind's own rule names every placeholder; «isn't in lists.yaml» would only
+    say the same thing twice."""
+    tree.library["expenses"] = expenses()
+    tree.library["options"] = open_options("experience")
+    tree.library[kind][id][field] = "Noe med {ukjent} i."
+    assert errors_of(tree) == [
+        f"library/v1/{kind}/{id}.yaml: {field}: {message}, so it can't use {{ukjent}}"
+    ]
 
 
 # --- messages (Story 5.1; PRD addendum «Message schema») ------------------------------------

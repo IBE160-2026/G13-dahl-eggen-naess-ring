@@ -28,6 +28,7 @@ function show(props: { pendingAction?: PendingAction | null; offline?: boolean }
       <p id={OFFLINE_BAR_ID}>Ingen nett.</p>
       <GiftScreen
         view={SETUP_VIEW}
+        room={null}
         gift={SETUP_VIEW.gift!}
         pendingAction={props.pendingAction ?? null}
         offline={props.offline ?? false}
