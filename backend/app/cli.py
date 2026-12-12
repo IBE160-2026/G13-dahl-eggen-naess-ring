@@ -357,8 +357,9 @@ def target_misses(scenario: SeedScenario, facts: Mapping[str, Any]) -> list[str]
 
 
 class SeedStepLimitError(RuntimeError):
-    """A seed user's life took `SEED_MAX_ACTIONS` actions without stopping (#496). Never a
-    full life, so the user always stays unfinished."""
+    """A seed user's life took `SEED_MAX_ACTIONS` actions without stopping (#496). It stops
+    the same place every run, so `seed_users` treats it as a refusal: reported, and the
+    user finished all the same."""
 
 
 @dataclass
@@ -502,9 +503,9 @@ async def seed_users(
     (a replay stopped midway is finished by the next run, with `testspiller`). The whole
     run holds an advisory lock, so two runs never play the same user at once. A run
     stopped short of its targets by an error other than a refusal (`AppError`) gets no
-    password: the user stays unfinished, and the next run plays its life again. So does
-    one stopped by `SEED_MAX_ACTIONS` (`SeedStepLimitError`), even with its targets met:
-    that is never a full life (#496)."""
+    password: the user stays unfinished, and the next run plays its life again. A run
+    stopped by `SEED_MAX_ACTIONS` (`SeedStepLimitError`) counts as a refusal: it stops the
+    same place every run, so it is reported and the user is finished (#496)."""
     outcome = SeedOutcome()
     if settings.app_env not in SEED_ENVIRONMENTS:
         outcome.failed = True
@@ -593,20 +594,16 @@ async def seed_users(
                 say(f"{email} exists")
                 continue
             error = None
-            # Only a refusal (`AppError`) is sure to stop the same place again; any other
-            # error (a dropped connection, a timeout, a deadlock) may be gone next time. The
-            # step limit stops the same place too, but the user stays unfinished all the
-            # same: its life was cut short, not played to an end (#496).
+            # Only a refusal (`AppError`) or the step limit (`SeedStepLimitError`, #496) is
+            # sure to stop the same place again; any other error (a dropped connection, a
+            # timeout, a deadlock) may be gone next time.
             refused = True
-            # A life cut short by the step limit is never a full one (#496).
-            cut_short = False
             if scenario.starts_a_life:
                 try:
                     await _play_seed(engine, scenario, user_id, settings, content, kernel)
                 except Exception as exc:  # any error in the run is a miss (AD-7)
                     error = f"the run stopped: {type(exc).__name__} {_seed_error(exc)}"
-                    refused = isinstance(exc, AppError)
-                    cut_short = isinstance(exc, SeedStepLimitError)
+                    refused = isinstance(exc, (AppError, SeedStepLimitError))
             async with sessionmaker() as db:
                 facts = await read_seed_facts(
                     db, user_id, scenario.nickname, settings, content, kernel
@@ -621,15 +618,14 @@ async def seed_users(
                     say(f"FAILED {scenario.name}: {miss}")
                 else:
                     say(f"WARNING {scenario.name}: {miss} (the newest library is unfrozen)")
-            if cut_short or (error is not None and not refused and target_misses(scenario, facts)):
-                # Stopped short by an error that may not come back, or by the step limit
-                # (targets met or not): the user stays unfinished (no password), so the
-                # next run plays its life again.
+            if error is not None and not refused and target_misses(scenario, facts):
+                # Stopped short by an error that may not come back: the user stays
+                # unfinished (no password), so the next run plays its life again.
                 say(f"{email} stays unfinished: the next run plays its life again")
                 continue
-            # The run is over (a miss or a refusal is reported, not retried): the user is
-            # finished and can log in. A stop before this line leaves it unfinished. A
-            # password set meanwhile (a reset link) is kept.
+            # The run is over (a miss, a refusal or the step limit is reported, not
+            # retried): the user is finished and can log in. A stop before this line leaves
+            # it unfinished. A password set meanwhile (a reset link) is kept.
             if final_hash is None:
                 final_hash = hash_password(SEED_PASSWORD)
             async with sessionmaker() as db, db.begin():
