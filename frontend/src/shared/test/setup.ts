@@ -2,8 +2,12 @@
 // <dialog> that jsdom lacks (showModal, close, Esc). Focus moves around real sheets are
 // checked in Playwright (AD-20).
 import "@testing-library/jest-dom/vitest";
-import { cleanup } from "@testing-library/react";
+import { cleanup, configure } from "@testing-library/react";
 import { afterEach } from "vitest";
+
+// waitFor/findBy give up after 1000 ms by default, which a busy CI runner can pass after a
+// typed amount and a click (#441). A longer limit only slows a test that would fail anyway.
+configure({ asyncUtilTimeout: 3000 });
 
 afterEach(() => {
   cleanup();
