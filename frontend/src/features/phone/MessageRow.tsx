@@ -1,8 +1,10 @@
 // One row of the inbox (surface 10; DESIGN «Message», «Senders»; mockup `.item.msg`). A
 // link to the thread at /mobil/[key]: the sender's initial in a round avatar in the
 // sender's colour, the name, one line of the text, and the month on the right (its short
-// «mar» hidden from screen readers, which hear «mars»). A new row
-// not opened in this page (UX-DR40) has the coral dot with an ink ring and bold text;
+// «mar» hidden from screen readers, which hear «mars»). An earlier month's row has the
+// player's age that month under the month, «16 år» (issue 348), so March of year 1 and
+// March of year 3 differ. A row new this month never shows the age: it is this month, so
+// its age is the calendar heading's. A new row not opened in this page (UX-DR40) has the coral dot with an ink ring and bold text;
 // the dot is hidden from screen readers, which hear «Ny» after the text instead, so the
 // mark never rests on colour. Every word but «Ny» comes from the view (AD-13).
 import Link from "next/link";
@@ -52,6 +54,11 @@ export function MessageRow({ row, unread }: MessageRowProps) {
             {row.month_label}
           </span>
           <span className={styles.hidden}>{row.month_name}</span>
+          {!row.new && (
+            <span className={styles.rowAge} data-testid="message-age">
+              {row.age_label}
+            </span>
+          )}
           {unread && (
             <>
               <span className={styles.dot} data-testid="unread-dot" aria-hidden="true" />

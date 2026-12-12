@@ -427,6 +427,8 @@
     "rows": [
       {
         "activity": null,
+        "age": 15,
+        "age_label": "15 år",
         "drawn_offer": null,
         "key": "m4-2",
         "kind": "info",
@@ -442,6 +444,8 @@
       },
       {
         "activity": null,
+        "age": 15,
+        "age_label": "15 år",
         "drawn_offer": null,
         "key": "m4-3",
         "kind": "info",
@@ -457,6 +461,8 @@
       },
       {
         "activity": null,
+        "age": 15,
+        "age_label": "15 år",
         "drawn_offer": null,
         "key": "m3-1",
         "kind": "info",
@@ -472,6 +478,8 @@
       },
       {
         "activity": null,
+        "age": 15,
+        "age_label": "15 år",
         "drawn_offer": null,
         "key": "m2-0",
         "kind": "info",

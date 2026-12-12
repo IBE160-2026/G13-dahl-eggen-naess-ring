@@ -3,7 +3,8 @@
 Money text comes only from `format_kroner`: U+00A0 between groups of three, U+2212 for
 minus, and «kr» after the number; `format_signed_kroner` adds «+» to a flow that isn't
 negative («+12 kr rente», Story 3.1). Wellbeing points come from `format_points` («+4»,
-«−2», Story 2.7), and a yearly rate from `format_percent` («2,87 %», Story 3.1).
+«−2», Story 2.7), a yearly rate from `format_percent` («2,87 %», Story 3.1), and the
+player's age from `format_age` («16 år»: the calendar's meta and a message row, #348).
 `render` fills a content template's placeholders from named, already formatted
 parameters. Month names are engine constants too: content never writes a month name or a
 year (AD-7, AD-13).
@@ -46,6 +47,13 @@ MONTH_LABELS: tuple[str, ...] = (
     "nov",
     "des",
 )
+
+
+def format_age(years: int) -> str:
+    """The player's age in whole years: `16` → «16 år»."""
+    if isinstance(years, bool) or not isinstance(years, int):
+        raise TypeError("an age is a whole number of years (int)")
+    return f"{years} år"
 
 
 def format_kroner(amount: int) -> str:

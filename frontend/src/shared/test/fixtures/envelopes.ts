@@ -335,6 +335,8 @@ export function withGift(view: PlayerView, gift: GiftMopedView | null): PlayerVi
     month: 17,
     month_label: "mai",
     month_name: "mai",
+    age: 16,
+    age_label: "16 år",
     option: null,
     drawn_offer: "gift_moped",
   };

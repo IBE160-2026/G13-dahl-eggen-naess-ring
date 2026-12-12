@@ -728,6 +728,8 @@
     "rows": [
       {
         "activity": null,
+        "age": 18,
+        "age_label": "18 år",
         "drawn_offer": null,
         "key": "m37-6",
         "kind": "info",
@@ -743,6 +745,8 @@
       },
       {
         "activity": null,
+        "age": 17,
+        "age_label": "17 år",
         "drawn_offer": null,
         "key": "e31-E-010",
         "kind": "event",
@@ -758,6 +762,8 @@
       },
       {
         "activity": null,
+        "age": 17,
+        "age_label": "17 år",
         "drawn_offer": null,
         "key": "e28-E-009",
         "kind": "event",
@@ -773,6 +779,8 @@
       },
       {
         "activity": null,
+        "age": 16,
+        "age_label": "16 år",
         "drawn_offer": null,
         "key": "e19-E-002",
         "kind": "event",
@@ -788,6 +796,8 @@
       },
       {
         "activity": null,
+        "age": 16,
+        "age_label": "16 år",
         "drawn_offer": null,
         "key": "m18-5",
         "kind": "info",
@@ -803,6 +813,8 @@
       },
       {
         "activity": null,
+        "age": 16,
+        "age_label": "16 år",
         "drawn_offer": null,
         "key": "e16-E-005",
         "kind": "event",
@@ -818,6 +830,8 @@
       },
       {
         "activity": null,
+        "age": 15,
+        "age_label": "15 år",
         "drawn_offer": null,
         "key": "e10-E-007",
         "kind": "event",
@@ -833,6 +847,8 @@
       },
       {
         "activity": null,
+        "age": 15,
+        "age_label": "15 år",
         "drawn_offer": null,
         "key": "e7-E-006",
         "kind": "event",
@@ -848,6 +864,8 @@
       },
       {
         "activity": null,
+        "age": 15,
+        "age_label": "15 år",
         "drawn_offer": null,
         "key": "m5-4",
         "kind": "info",
@@ -863,6 +881,8 @@
       },
       {
         "activity": null,
+        "age": 15,
+        "age_label": "15 år",
         "drawn_offer": null,
         "key": "m4-3",
         "kind": "info",
@@ -878,6 +898,8 @@
       },
       {
         "activity": null,
+        "age": 15,
+        "age_label": "15 år",
         "drawn_offer": null,
         "key": "m3-1",
         "kind": "info",
@@ -893,6 +915,8 @@
       },
       {
         "activity": null,
+        "age": 15,
+        "age_label": "15 år",
         "drawn_offer": null,
         "key": "m3-2",
         "kind": "info",
@@ -908,6 +932,8 @@
       },
       {
         "activity": null,
+        "age": 15,
+        "age_label": "15 år",
         "drawn_offer": null,
         "key": "m2-0",
         "kind": "info",

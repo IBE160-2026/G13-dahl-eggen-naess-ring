@@ -31,6 +31,7 @@ describe("Inbox (surface 10)", () => {
     expect(rows[0]).toHaveTextContent(EARLIER_COPY.sender_name);
     expect(rows[0]).toHaveTextContent(EARLIER_COPY.text);
     expect(rows[0]).toHaveTextContent(EARLIER_COPY.month_label);
+    expect(rows[0]).toHaveTextContent(EARLIER_COPY.age_label);
     expect(screen.queryByTestId("unread-dot")).toBeNull();
     for (const row of screen.getAllByTestId("message-row")) {
       expect(row).not.toHaveAttribute("data-unread");
@@ -63,14 +64,44 @@ describe("Inbox (surface 10)", () => {
     expect(avatar).toHaveAttribute("data-colour", EARLIER_COPY.sender_colour);
   });
 
-  it("a row's name says the month in full; the short «jan» is hidden from screen readers", () => {
+  it("an earlier row's name says the month in full and the age; the short «jan» is hidden", () => {
     render(<Inbox phone={PHONE_LATE} session={SESSION} />);
     const row = screen.getAllByTestId("message-row")[0];
     // jsdom joins the spans with no space; a browser lays them out as blocks and adds one.
     expect(row).toHaveAccessibleName(
-      `${EARLIER_COPY.sender_name}${EARLIER_COPY.text}${EARLIER_COPY.month_name}`,
+      `${EARLIER_COPY.sender_name}${EARLIER_COPY.text}${EARLIER_COPY.month_name}${EARLIER_COPY.age_label}`,
     );
     expect(within(row).getByText(EARLIER_COPY.month_label)).toHaveAttribute("aria-hidden", "true");
+    expect(within(row).getByTestId("message-age")).not.toHaveAttribute("aria-hidden");
+  });
+
+  it("March of year 1 and March of year 3 differ by the age, never a year (issue 348)", () => {
+    const year1 = {
+      ...EARLIER_COPY,
+      key: "m3-0",
+      month: 3,
+      month_label: "mar",
+      month_name: "mars",
+      age: 15,
+      age_label: "15 år",
+    };
+    const year3 = { ...year1, key: "m27-0", month: 27, age: 17, age_label: "17 år" };
+    render(<Inbox phone={{ ...PHONE_LATE, rows: [year3, year1] }} session={SESSION} />);
+    const [first, second] = screen.getAllByTestId("message-row");
+    expect(within(first).getByTestId("message-age")).toHaveTextContent("17 år");
+    expect(within(second).getByTestId("message-age")).toHaveTextContent("15 år");
+    for (const row of [first, second]) {
+      expect(row).toHaveAccessibleName(expect.stringMatching(/mars\s*\d+ år$/));
+      expect(row).not.toHaveTextContent(/\d{4}/);
+    }
+  });
+
+  it("a new row has its dot and no age", () => {
+    render(<Inbox phone={{ ...PHONE_LATE, rows: [NEW_COPY] }} session={SESSION} />);
+    const row = screen.getByTestId("message-row");
+    expect(within(row).getByTestId("unread-dot")).toBeInTheDocument();
+    expect(within(row).queryByTestId("message-age")).toBeNull();
+    expect(row).not.toHaveTextContent(NEW_COPY.age_label);
   });
 
   it("the screen has the round back link to Hjem; the pane has none", () => {

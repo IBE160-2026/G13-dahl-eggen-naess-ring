@@ -334,6 +334,8 @@
     "rows": [
       {
         "activity": null,
+        "age": 15,
+        "age_label": "15 år",
         "drawn_offer": null,
         "key": "m2-0",
         "kind": "info",

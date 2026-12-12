@@ -20,6 +20,7 @@ from app.shared.engine.context import KernelContext
 from app.shared.engine.draws import Draws
 from app.shared.engine.effects import apply_effects
 from app.shared.engine.format import (
+    format_age,
     format_kroner,
     format_month,
     format_percent,
@@ -35,12 +36,13 @@ from app.shared.engine.selection import SelectionSection, StoredItem, open_event
 from app.shared.engine.state import (
     STATE_SCHEMA,
     GameCore,
+    age_in_months,
     new_state,
     section,
     upgrade,
     with_section,
 )
-from app.shared.engine.view import ChipView, HubChipView, pending_for, view
+from app.shared.engine.view import ChipView, HubChipView, calendar_for, pending_for, view
 from app.shared.tests.engine_fixtures import content_set
 
 
@@ -637,6 +639,25 @@ def test_format_points(points: int, text: str) -> None:
 def test_format_points_takes_only_whole_numbers(points: Any) -> None:
     with pytest.raises(TypeError):
         format_points(points)
+
+
+@pytest.mark.parametrize(("years", "text"), [(15, "15 år"), (16, "16 år"), (19, "19 år")])
+def test_format_age(years: int, text: str) -> None:
+    """#348: the one «{age} år», the calendar's meta and a message row's age."""
+    assert format_age(years) == text
+
+
+@pytest.mark.parametrize("years", [True, 16.0, "16", None])
+def test_format_age_takes_only_whole_numbers(years: Any) -> None:
+    with pytest.raises(TypeError):
+        format_age(years)
+
+
+def test_the_calendars_age_is_a_message_rows_age_every_month() -> None:
+    """#348: the calendar's age and a row's `age_in_months(month) // 12` never disagree."""
+    config = content_set().configs["v1"]
+    for month in range(1, 61):
+        assert calendar_for(month, config).age == age_in_months(month) // 12, month
 
 
 # --- Story 3.1: signed kroner, rates, and rule 2's one rounding function ------------------
