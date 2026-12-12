@@ -1,0 +1,31 @@
+# Year 5 (age 19), Story 8.10: no tax is withheld until the year's income passes the
+# frikort (rule 3, T-433), so the text names no deduction, which a player with little
+# income never has (/code-review of PR #460). Approved by the content lead (SE, #249, 2026-12-11).
+id: E-371
+version: 1
+type: regular
+title: Lønnsslippen
+text: >-
+  Du ser på lønnsslippen din. Den har mange linjer og ord du ikke kjenner.
+mechanisms: [tax, wages_and_hours]
+age: {from: 19y0m, to: 19y11m}
+requires_flags: [has_job]
+teaching_point: Brutto er lønna før skatt, og netto er det du får utbetalt. Med frikort trekkes det ingen skatt før du har tjent over frikortgrensen.
+lk20: [SAF01-05]
+options:
+  - text: Lese lønnsslippen linje for linje
+    stress: -1
+    social: 0
+    result: Du leste lønnsslippen.
+    marker: Lest slippen
+    tip: Sjekk at timene på slippen stemmer med timene du har jobbet.
+  - text: Spørre sjefen hva ordene betyr
+    stress: -1
+    social: 1
+    result: Sjefen forklarte deg lønnsslippen.
+    marker: Spurte sjefen
+  - text: Ikke bry deg om det
+    stress: 1
+    social: 0
+    result: Du lot lønnsslippen ligge.
+    marker: Ikke lest

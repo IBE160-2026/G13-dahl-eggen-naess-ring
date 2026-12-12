@@ -1,0 +1,32 @@
+# Years 4-5 (ages 18-19), Story 8.10: a second crisis event for rule 8's missed_minimum trigger, beside
+# Story 7.7's starter E-131, so the selection (the one seen longest ago) can vary (FR-32b,
+# PRD addendum «Crisis event schema»). Approved by the content
+# lead (SE, #249, 2026-12-11).
+id: E-373
+version: 1
+type: crisis
+trigger: missed_minimum
+title: Kortregningen er ikke betalt
+text: >-
+  Du har ikke klart å betale det minste på kortregningen. Det som ligger igjen på kortet, får renter hver måned.
+mechanisms: [credit_card]
+age: {from: 18y0m, to: 19y11m}
+teaching_point: Betal minst det minste hver måned, så det ikke hoper seg opp. Betaler du hele regningen, slipper du renter.
+lk20: [MAT05-04]
+steps:
+  - "Det som må betales for å komme ut av krisen, er {owed}. Hva vil du gjøre?"
+  - "Det mangler fortsatt {owed}. Du har to valg igjen."
+  - "Det mangler {owed}. Dette er siste valg denne måneden."
+engine_options:
+  sell: Selg mopeden
+  extra_shifts: Spør sjefen om ekstravakter
+  take_job: Ta en deltidsjobb
+  lower_spending: Bruk mindre penger fra neste måned
+  withdraw_bsu: Ta ut pengene fra BSU-en
+  card_off: Skru av kortet
+  ask_family: Spør mamma om hjelp
+  ignore: Ikke gjør noe nå
+endings:
+  solved: Det minste på kortet er betalt.
+  ignored: Du lot det være denne gangen. Det som ikke er betalt, får renter, og det kan komme en ny krise senere.
+  used_up: Du har brukt de tre valgene denne måneden. Noe er fortsatt ikke betalt, men du har gjort det du kunne.
