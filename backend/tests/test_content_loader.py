@@ -16,8 +16,16 @@ from app.main import create_app
 from app.registry import build_kernel
 from app.settings import Settings
 from app.shared.api.errors import MESSAGES, ErrorCode
+from app.shared.content.fingerprint import canonical, placeholder_names
 from app.shared.content.loader import ContentLoadError, collect_content, load_content
-from app.shared.engine.content_model import ContentIdMissing, ContentSet, Event
+from app.shared.engine.content_model import (
+    ContentIdMissing,
+    ContentSet,
+    EffectParams,
+    Event,
+    LibraryManifest,
+    Text,
+)
 from app.shared.engine.ledger import SYSTEM_CAUSES
 from app.shared.tests.engine_fixtures import (
     ACTIVITY_KINDS,
@@ -39,6 +47,7 @@ from app.shared.tests.engine_fixtures import (
 from tests.content_fixtures import (
     EFFECTS,
     Tree,
+    crisis_events,
     expenses,
     message,
     open_options,
@@ -475,10 +484,9 @@ def test_startup_and_the_content_check_fail_on_an_unhandled_kind(
 
 
 def test_frozen_version_with_a_stale_fingerprint_fails(tree: Tree) -> None:
-    # The manifest's own fields count, so freeze first, then take the fingerprint.
-    tree.library["manifest"]["frozen"] = True
-    computed = collect_content(tree.write(), EFFECTS).fingerprints["library/v1"]
-    tree.library["manifest"]["fingerprint"] = computed
+    # The manifest's own fields count, so freeze first, then take the fingerprint; the
+    # config is frozen too, since a frozen library needs a frozen config (Story 10.3).
+    tree.freeze()
     assert errors_of(tree) == []
 
     tree.library["events"]["E-001"]["options"][0]["stress"] = 3
@@ -489,7 +497,9 @@ def test_frozen_version_with_a_stale_fingerprint_fails(tree: Tree) -> None:
     )
 
 
-def test_frozen_config_with_a_stale_fingerprint_fails(tree: Tree) -> None:
+def test_frozen_config_with_a_stale_fingerprint_fails(
+    tree: Tree, capsys: pytest.CaptureFixture[str]
+) -> None:
     tree.configs["v1"]["manifest"]["frozen"] = True
     tree.configs["v1"]["manifest"]["fingerprint"] = collect_content(
         tree.write(), EFFECTS
@@ -497,10 +507,19 @@ def test_frozen_config_with_a_stale_fingerprint_fails(tree: Tree) -> None:
     assert errors_of(tree) == []
 
     tree.configs["v1"]["figures"]["wellbeing_threshold"]["value"] = 55
-    errors = errors_of(tree)
-    assert len(errors) == 1
-    assert errors[0].startswith(
+    result = collect_content(tree.write(), EFFECTS)
+    assert len(result.errors) == 1
+    assert result.errors[0].startswith(
         "config/v1/manifest.yaml: fingerprint: the version is frozen and its fingerprint is"
+    )
+    # Story 10.3: the clean library is checked against the config, but stays out of the
+    # content set with it, and the check fails on the config's error alone.
+    assert "library/v1" in result.fingerprints
+    assert "v1" not in result.content.libraries
+    assert cli.main(["content", "check", "--root", str(tree.root), "--no-runs"]) == 1
+    assert (
+        "ERROR config/v1/manifest.yaml: fingerprint: the version is frozen"
+        in capsys.readouterr().out
     )
 
 
@@ -644,6 +663,107 @@ def test_fingerprint_ignores_text_and_changes_on_mechanics(tree: Tree) -> None:
     assert after["library/v1"] != before["library/v1"]
     assert after["config/v1"] != before["config/v1"]
     assert after["config/test-v1"] == before["config/test-v1"]
+
+
+def test_a_defaulted_field_keeps_the_canonical_form() -> None:
+    """#178: a field added with a default, to a content model, an effect's params or the
+    manifest, leaves the canonical form of the content written before it as it was."""
+    manifest = LibraryManifest(config="v1", frozen=True)
+
+    class LaterManifest(LibraryManifest):
+        notes: list[str] = []
+        level: int = 0
+
+    assert canonical(manifest) == {"config": "v1", "frozen": True}
+    assert canonical(LaterManifest(config="v1", frozen=True)) == canonical(manifest)
+    assert canonical(LaterManifest(config="v1", frozen=True, level=2)) != canonical(manifest)
+
+    class Params(EffectParams):
+        amount: int
+
+    class LaterParams(Params):
+        card_payable: bool = False
+        note: Text | None = None
+
+    assert canonical(LaterParams(amount=5)) == canonical(Params(amount=5)) == {"amount": 5}
+    assert canonical(LaterParams(amount=5, card_payable=True)) != canonical(Params(amount=5))
+    # A plain text is a text-only edit, a placeholder isn't.
+    assert canonical(LaterParams(amount=5, note="Hei")) == canonical(Params(amount=5))
+    assert canonical(LaterParams(amount=5, note="Hei {nickname}")) == {
+        "amount": 5,
+        "note": ["nickname"],
+    }
+
+
+def test_a_text_gives_its_placeholder_names() -> None:
+    """AD-13, #123: `{name}` and `{name:arg}` are `name`, sorted, once each."""
+    assert placeholder_names("I {month:+3}, {nickname}, og {month} igjen") == ["month", "nickname"]
+    assert placeholder_names("Ingen her") == []
+
+
+def test_a_crisis_events_steps_are_texts_in_the_fingerprint(tree: Tree) -> None:
+    """The steps are a list of texts: rewording keeps the fingerprint, while a step that
+    gains or loses `{owed}`, or one step fewer, changes it."""
+    tree.library["events"] |= crisis_events()
+    event = tree.library["events"]["E-130"]
+
+    def fingerprint() -> str:
+        return load_content(tree.write(), EFFECTS).libraries["v1"].fingerprint
+
+    before = fingerprint()
+    event["steps"][0] = "Nå mangler {owed}. Hva gjør du?"
+    assert fingerprint() == before
+    event["steps"][1] = "Det mangler fortsatt noe."
+    assert fingerprint() != before
+    event["steps"][1] = "Steg 2 {owed}"
+    assert fingerprint() == before
+    # The same placeholders in every step left, one step fewer.
+    event["steps"] = event["steps"][:2]
+    assert fingerprint() != before
+
+
+def test_fingerprint_command_prints_only_complete_versions(
+    tree: Tree, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Spec 2.1's deferred item: a version with a broken file gets no fingerprint; the
+    others do, and every error goes to stderr with exit 1."""
+    tree.library["events"]["E-001"]["colour"] = "red"
+    assert cli.main(["content", "fingerprint", "--root", str(tree.write())]) == 1
+    out, err = capsys.readouterr()
+    assert [line.split()[0] for line in out.splitlines()] == ["config/v1", "config/test-v1"]
+    assert err.splitlines() == [
+        "ERROR library/v1/events/E-001.yaml: colour: Extra inputs are not permitted"
+    ]
+    # A broken config: neither it nor the library built for it gets a fingerprint.
+    del tree.library["events"]["E-001"]["colour"]
+    root = tree.write()
+    (root / "config" / "v1" / "extra.yaml").write_text("a: 1\n", encoding="utf-8")
+    assert cli.main(["content", "fingerprint", "--root", str(root)]) == 1
+    out, err = capsys.readouterr()
+    assert [line.split()[0] for line in out.splitlines()] == ["config/test-v1"]
+    assert err.splitlines()[0].startswith("ERROR config/v1/extra.yaml: isn't expected here")
+
+
+def test_fingerprint_command_in_the_freeze_workflow(
+    tree: Tree, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """AD-7: set `frozen: true` on the config and the library, run the command, write the
+    values it prints into the manifests; the mismatch is the only error until then."""
+    tree.configs["v1"]["manifest"]["frozen"] = True
+    tree.library["manifest"]["frozen"] = True
+    root = tree.write()
+    assert cli.main(["content", "fingerprint", "--root", str(root)]) == 1
+    out, err = capsys.readouterr()
+    printed = dict(line.split() for line in out.splitlines())
+    assert set(printed) == {"config/v1", "config/test-v1", "library/v1"}
+    assert [line.split(": ")[0] for line in err.splitlines()] == [
+        "ERROR config/v1/manifest.yaml",
+        "ERROR library/v1/manifest.yaml",
+    ]
+    tree.configs["v1"]["manifest"]["fingerprint"] = printed["config/v1"]
+    tree.library["manifest"]["fingerprint"] = printed["library/v1"]
+    assert cli.main(["content", "fingerprint", "--root", str(tree.write())]) == 0
+    assert capsys.readouterr().out == out
 
 
 def test_fingerprint_ignores_a_citation_edit(tree: Tree) -> None:

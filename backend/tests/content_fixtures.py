@@ -12,7 +12,9 @@ and one info message from Emma (Story 5.1) with the bank messages every library 
 test-v1 it has no unexpected expenses; a test that needs v1's five adds `expenses()` (Story
 3.5), and no open options; a test that needs one adds `open_options(...)` (Story 5.4). Like
 v1 and test-v1 it has the seven basic activities with their kinds and prices (Story 6.1).
-Edit the dicts before `write()` to plant a problem.
+It has no crisis event; a test that needs them adds `crisis_events()` (Story 7.7, 10.3).
+Edit the dicts before `write()` to plant a problem; `freeze()` freezes library v1 and its
+config as the freeze PR does (Story 10.3).
 
 The loader needs the kernel's effect table; `EFFECTS` is the real kernel's.
 """
@@ -26,6 +28,7 @@ from typing import Any
 import yaml
 
 from app.registry import build_kernel
+from app.shared.content.loader import collect_content
 from app.shared.engine.content_model import OPTION_RULES, ConfigFigures
 from app.shared.tests.engine_fixtures import (
     ACTIVITIES,
@@ -34,6 +37,7 @@ from app.shared.tests.engine_fixtures import (
     AVATAR_TEXTS,
     BELONGINGS_TEXTS,
     CREDIT_TEXTS,
+    CRISIS_EVENTS,
     CRISIS_TEXTS,
     DISCLOSURE_GROUPS,
     DISCLOSURE_TEXTS,
@@ -394,6 +398,12 @@ def expenses() -> dict[str, dict[str, Any]]:
     return deepcopy(EXPENSES)
 
 
+def crisis_events() -> dict[str, dict[str, Any]]:
+    """A crisis event for each rule 8 trigger and the `general` one (Story 7.7), each over
+    every age its trigger can occur at, so the crisis gate passes (Story 10.3)."""
+    return deepcopy(CRISIS_EVENTS)
+
+
 def activities() -> dict[str, dict[str, Any]]:
     """v1's seven basic activities (Story 6.1), test descriptions."""
     return deepcopy(ACTIVITIES)
@@ -430,6 +440,27 @@ class Tree:
     @property
     def library(self) -> dict[str, Any]:
         return self.libraries["v1"]
+
+    def freeze(self, *waived: str) -> None:
+        """Library v1 and its config frozen as the freeze PR does (AD-7, Story 10.3): the
+        config too, since a frozen library needs a frozen config, `waived` in the library's
+        `waived_gates`, and each manifest's fingerprint as the content then gives it."""
+        config = self.configs[self.library["manifest"]["config"]]["manifest"]
+        library = self.library["manifest"]
+        for manifest in (config, library):
+            manifest["frozen"] = True
+            manifest.pop("fingerprint", None)
+        library.pop("waived_gates", None)
+        if waived:
+            library["waived_gates"] = list(waived)
+        result = collect_content(self.write(), EFFECTS)
+        found = result.fingerprints
+        wanted = (f"config/{library['config']}", "library/v1")
+        assert all(name in found for name in wanted), (
+            f"the tree can't be frozen; it has errors: {result.errors}"
+        )
+        config["fingerprint"] = found[wanted[0]]
+        library["fingerprint"] = found["library/v1"]
 
     def write(self) -> Path:
         for name, config in self.configs.items():

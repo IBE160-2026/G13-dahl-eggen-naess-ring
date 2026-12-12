@@ -414,7 +414,7 @@ def _nested_texts(value: Any, path: str) -> Iterator[tuple[str, str]]:
             yield from _nested_texts(item, f"{path}.{key}")
 
 
-def _placeholder_name(token: str) -> str:
+def placeholder_name(token: str) -> str:
     """`{month}` or `{month:+3}`: the name before any argument."""
     return token.split(":", 1)[0].strip()
 
@@ -426,10 +426,10 @@ def _text_errors(model: BaseModel, lists: Lists | None) -> list[str]:
     errors = []
     for where, text in game_texts(model):
         for token in PLACEHOLDER.findall(text):
-            if lists is not None and _placeholder_name(token) not in listed:
+            if lists is not None and placeholder_name(token) not in listed:
                 errors.append(f"{where}: the placeholder {{{token}}} isn't in lists.yaml")
         stripped = PLACEHOLDER.sub(
-            lambda m: " " if _placeholder_name(m.group(1)) in listed else m.group(0), text
+            lambda m: " " if placeholder_name(m.group(1)) in listed else m.group(0), text
         )
         amount = AMOUNT.search(stripped)
         if amount:
@@ -627,7 +627,7 @@ def _gift_placeholder_errors(event: GiftEvent) -> list[str]:
         if text is None:
             continue
         for token in PLACEHOLDER.findall(text):
-            name = _placeholder_name(token)
+            name = placeholder_name(token)
             if name not in allowed:
                 errors.append(
                     f"{where}: the gift event can't use {{{name}}} here "
@@ -650,7 +650,7 @@ def _event_placeholder_errors(event: Event) -> list[str]:
     errors = []
     if event.sender is not None:
         for token in PLACEHOLDER.findall(event.sender.text):
-            name = _placeholder_name(token)
+            name = placeholder_name(token)
             if name not in _SENDER_TEXT_PLACEHOLDERS:
                 errors.append(
                     f"sender.text: the phone's copy can't use {{{name}}} "
@@ -662,7 +662,7 @@ def _event_placeholder_errors(event: Event) -> list[str]:
         for token in PLACEHOLDER.findall(text):
             errors.append(
                 f"{where}: the result screen shows this text as written, "
-                f"so it can't use {{{_placeholder_name(token)}}}"
+                f"so it can't use {{{placeholder_name(token)}}}"
             )
     return errors
 
@@ -807,7 +807,7 @@ def _text_item_errors(item: TextItem, texts: Mapping[str, TextItem]) -> list[str
     """A text's placeholders: declared = used, and only those its kind supplies (AD-13);
     and its (kind, key) is used once in the library."""
     errors = []
-    used = {_placeholder_name(token) for token in PLACEHOLDER.findall(item.text)}
+    used = {placeholder_name(token) for token in PLACEHOLDER.findall(item.text)}
     declared = set(item.placeholders)
     if used != declared:
         errors.append(f"placeholders: declares {sorted(declared)} but the text uses {sorted(used)}")
@@ -867,7 +867,7 @@ def _room_state_errors(item: RoomState, lists: Lists | None) -> list[str]:
         for token in PLACEHOLDER.findall(getattr(item, where)):
             errors.append(
                 f"{where}: the room's texts are shown as written, "
-                f"so it can't use {{{_placeholder_name(token)}}}"
+                f"so it can't use {{{placeholder_name(token)}}}"
             )
     return errors
 
@@ -934,7 +934,7 @@ def _message_errors(
     allowed = item.allowed_placeholders
     listed = set(lists.placeholders) if lists is not None else None
     for token in PLACEHOLDER.findall(item.text):
-        name = _placeholder_name(token)
+        name = placeholder_name(token)
         # An unlisted one is already `_text_errors`' error.
         if name not in allowed and (listed is None or name in listed):
             article = "an" if item.arrival.type[0] in "aeiou" else "a"
@@ -1093,7 +1093,7 @@ def _open_option_errors(item: OpenOption, ctx: CheckContext) -> list[str]:
         for token in PLACEHOLDER.findall(text):
             errors.append(
                 f"{where}: an open option's texts are shown as written, "
-                f"so it can't use {{{_placeholder_name(token)}}}"
+                f"so it can't use {{{placeholder_name(token)}}}"
             )
     return errors
 
@@ -1152,7 +1152,7 @@ def _expense_errors(item: Expense, ctx: CheckContext) -> list[str]:
     for token in PLACEHOLDER.findall(item.text):
         errors.append(
             f"text: an expense's name is shown as written, "
-            f"so it can't use {{{_placeholder_name(token)}}}"
+            f"so it can't use {{{placeholder_name(token)}}}"
         )
     return errors
 
@@ -1205,7 +1205,7 @@ def _activity_errors(item: Activity, ctx: CheckContext) -> list[str]:
         for token in PLACEHOLDER.findall(text):
             errors.append(
                 f"{where}: an activity's texts are shown as written, "
-                f"so it can't use {{{_placeholder_name(token)}}}"
+                f"so it can't use {{{placeholder_name(token)}}}"
             )
     return errors
 

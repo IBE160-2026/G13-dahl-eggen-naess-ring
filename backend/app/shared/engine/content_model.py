@@ -5,7 +5,8 @@ them and nothing else. Every model forbids unknown keys and validates strictly, 
 an amount is an `int` and never a float, a string or a bool. Rates and weights are
 `Decimal`, read only from quoted strings (AD-6). A field typed `Text` is Norwegian
 game text, and a `SourceText` names where a figure comes from; the fingerprint
-leaves both out, so a text-only correction keeps a version's fingerprint (NFR-4).
+counts each only by its placeholder names, so a wording-only correction keeps a
+version's fingerprint (NFR-4, AD-13).
 
 The schema covers regular events, the fixed pengegave event (`type: gift`, Story 2.3),
 `lists.yaml` with the six avatar looks (Story 2.4), the effect kinds (Story 2.5), the
