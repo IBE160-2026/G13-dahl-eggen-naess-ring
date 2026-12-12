@@ -101,13 +101,7 @@ export function EndingScreen({
                 </>
               )}
             </dt>
-            <dd>
-              {fact.band ? (
-                <StatusPill band={fact.band}>{fact.text}</StatusPill>
-              ) : (
-                fact.text
-              )}
-            </dd>
+            <dd>{fact.band ? <StatusPill band={fact.band}>{fact.text}</StatusPill> : fact.text}</dd>
           </div>
         ))}
       </dl>
