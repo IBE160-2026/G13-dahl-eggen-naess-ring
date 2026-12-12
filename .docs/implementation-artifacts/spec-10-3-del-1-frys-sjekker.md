@@ -13,7 +13,7 @@ context:
 warnings: ['oversized']
 deferred:
   - summary: >-
-      Changing an existing content-model field's default after a freeze changes frozen mechanics under an unchanged fingerprint, since the fingerprint leaves out fields at their default (#178).
+      (Resolved 2026-12-12 after the code review of PR #490: tests/test_content_defaults.py pins every default.) Changing an existing content-model field's default after a freeze changes frozen mechanics under an unchanged fingerprint, since the fingerprint leaves out fields at their default (#178).
     evidence: |-
       Blind, edge-case and verification layers (e.g. MoneyParams.card_payable: bool = False). The spine now states the rule (a default never changes once a version is frozen); a test pinning every content model's and effect params' defaults would enforce it. Before or with part 2.
     location: >-
@@ -108,6 +108,11 @@ Cites: FR-58, FR-32b (crisis events per trigger), FR-46b, FR-53, FR-33, FR-9b, F
 
 ## Spec Change Log
 
+### 2026-12-12 — Follow-up: code review of PR #490 (`/code-review high`)
+- Finding: `fingerprint._is_default` drops a field at its default, so changing a default after the freeze (e.g. `MoneyParams.card_payable` False → True) changes a frozen version's mechanics under an unchanged fingerprint (NFR-4). It was deferred in the review pass above; the coordinator asked for it now.
+- Amended: added `backend/tests/test_content_defaults.py` and `backend/tests/content_defaults.json`. Chosen over hashing defaults into the fingerprint, which would undo #178 (a new defaulted field would move every frozen fingerprint again). The test finds the models itself (every `ContentModel` subclass in `app` after `build_kernel()` imports the slices, plus every `param_model` in the effect table), records each defaulted field's default in `canonical` form, and fails on a changed or removed default with the reason (keep the default and add a field, or a new version folder; edit by hand only while nothing is frozen) and on a new one until `python -m tests.test_content_defaults` adds it. The writer is append-only, like AD-7's backfill entries. Spine AD-7 Loading and `deferred-work.md` updated.
+- KEEP: the default skipping in `canonical` (#178) and everything else in part 1.
+
 ## Review Triage Log
 
 ### 2026-12-12 — Review pass
@@ -185,5 +190,5 @@ Status: done (part 1 of Story 10.3; the story stays `in-progress` in sprint-stat
 - `content check`: exit 0, 0 failed gates, 16 warnings; v1's WARN lines as before (offer_messages 7/8, months_without_event 14, months_without_invitation 3, follow_ups_per_run 2.17); `crisis_events` 9 of 9 on v1 and test-v1.
 - `content fingerprint`: four lines, exit 0.
 
-**Residual risks.** Every version's fingerprint changed (nothing frozen, so nothing breaks; part 2 takes fresh values). Changing an existing field's default after the freeze is now a rule, not a test (deferred). Part 2 can't go green until `seeded_runs._record_month` counts crisis months.
+**Residual risks.** Every version's fingerprint changed (nothing frozen, so nothing breaks; part 2 takes fresh values). Changing an existing field's default after the freeze fails `tests/test_content_defaults.py` (added after the code review of PR #490). Part 2 can't go green until `seeded_runs._record_month` counts crisis months.
 
