@@ -7,7 +7,7 @@
 // past-tense status pill, the debt), the note naming a trigger first true in month 60, and
 // one «Spill på nytt». Every text, figure and band is the engine's `year.ending` (AD-13);
 // the pill's dot is hidden from screen readers and the word is always there, so the colour
-// is never the only signal.
+// is never the only signal. The pill is the hub's, `shared/ui/StatusPill` (#383, AD-21).
 //
 // Story 4.5: «Valgene som betydde mest», a section with its h2 and one native `<details>` per
 // choice (mockup `.choice-d`): the chevron, the title and the signed amount in the summary;
@@ -43,6 +43,7 @@ import { GateTop } from "@/shared/ui/GateTop/GateTop";
 import { Icon } from "@/shared/ui/Icon/Icon";
 import { NoteCards, droppedNotes } from "@/shared/ui/NoteCards/NoteCards";
 import { Scene } from "@/shared/ui/Scene/Scene";
+import { StatusPill } from "@/shared/ui/StatusPill/StatusPill";
 import styles from "./EndingScreen.module.css";
 
 export type Ending = NonNullable<NonNullable<PlayerView["year"]>["ending"]>;
@@ -102,10 +103,7 @@ export function EndingScreen({
             </dt>
             <dd>
               {fact.band ? (
-                <span className={styles.pill} data-band={fact.band}>
-                  <span className={styles.dot} data-band={fact.band} aria-hidden="true" />
-                  {fact.text}
-                </span>
+                <StatusPill band={fact.band}>{fact.text}</StatusPill>
               ) : (
                 fact.text
               )}
