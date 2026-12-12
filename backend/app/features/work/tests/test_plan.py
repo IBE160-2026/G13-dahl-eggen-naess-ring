@@ -531,3 +531,27 @@ def test_the_recap_says_what_is_planned() -> None:
     assert _recap(state) == [("Planlagt", "0 av 4 frie kvelder")]
     assert _recap(_place(state, CAFE)) == [("Planlagt", "1 av 4 frie kvelder")]
     assert _recap(_hours(_started(20), "35")) == [("Planlagt", "0 av 1 fri kveld")]
+
+
+def test_an_activity_before_its_age_is_refused() -> None:
+    """NFR-7 (Story 10.4): an activity that hasn't unlocked yet. The café is given a from-age
+    of 18y0m: in month 36 (17y11m) placing it is refused, and in month 37 (18y0m) it is
+    placed."""
+    from_18 = {
+        **content_set().libraries["v1"].activities[CAFE].model_dump(by_alias=True),
+        "age": {"from": "18y0m", "to": "19y11m"},
+    }
+    raws = {
+        id: activity.model_dump(by_alias=True)
+        for id, activity in content_set().libraries["v1"].activities.items()
+    }
+    content = ContentSet(
+        configs={"v1": CONFIG},
+        libraries={"v1": library(activities={**raws, CAFE: from_18})},
+    )
+    place = PlaceActivityAction(type="place_activity", activity=CAFE, plan_version=0)
+    with pytest.raises(ActionRefused) as refused:
+        _apply(_started(36), place, content)
+    assert refused.value.code == "invalid_option"
+    placed = _apply(_started(37), place, content)
+    assert [p.activity for p in _work(placed).plans[-1].placed] == [CAFE]

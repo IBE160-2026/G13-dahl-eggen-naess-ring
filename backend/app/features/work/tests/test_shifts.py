@@ -490,3 +490,15 @@ def test_the_shift_figures_are_checked() -> None:
         figures(one_off_shifts=[shift | {"hours": "0"}])
     with pytest.raises(ValidationError, match="one_off_shifts_per_month"):
         figures(one_off_shifts_per_month=0)
+
+
+def test_a_shift_offered_this_month_is_refused_with_no_job() -> None:
+    """NFR-7 (Story 10.4): a one-off shift with no job is refused even with an offer for it
+    stored this month, so the no-job check itself refuses it; with a job the same offer is
+    placed."""
+    offer = ShiftOffer(month=10, shift="evening_shift", hours=Decimal(4))
+    no_job = _with_work(_started(10), shift_offers=(offer,))
+    assert _refused(no_job, _place(no_job, "evening_shift")) == "invalid_option"
+    with_job = _with_work(no_job, jobs=(_job("10", 4),))
+    placed = _apply(with_job, _place(with_job, "evening_shift"))
+    assert [shift.shift for shift in _work(placed).plans[-1].shifts] == ["evening_shift"]
