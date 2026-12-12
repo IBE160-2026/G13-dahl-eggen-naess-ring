@@ -292,6 +292,38 @@ def test_d20_shows_on_the_crisis_screen_while_the_step_offers_the_plan() -> None
     assert d20(state) == []
 
 
+@pytest.mark.parametrize(
+    ("build", "step_open", "offered"),
+    [
+        (lambda: _opened(ADULT, card=4000), True, True),
+        # The card owes nothing.
+        (lambda: _opened(ADULT), True, False),
+        # A plan runs: below zero still holds, so the crisis stays open.
+        (lambda: _step(_opened(ADULT, card=4000), "payment_plan"), True, False),
+        # Month 60: the plan's first instalment would land in month 61.
+        (lambda: _opened(LAST_MONTH, card=4000), True, False),
+        # No crisis this month.
+        (lambda: _money(_at(_setup(), ADULT), current=1000, card=4000), False, False),
+        # The crisis ended (ignored).
+        (lambda: _step(_opened(ADULT, card=4000), "ignore"), False, False),
+    ],
+    ids=["offered", "card-0", "plan-runs", "month-60", "no-crisis", "ended"],
+)
+def test_the_fact_and_d20_agree_with_the_step_on_the_plan(
+    build: Any, step_open: bool, offered: bool
+) -> None:
+    """#498: `credit`'s fact `payment_plan_offered` is true exactly when the crisis step
+    offers «Del opp hele kortgjelden», and D20 is on `crisis` exactly then."""
+    state = build()
+    shown = _view(state)
+    assert (shown.crisis.step is not None) is step_open
+    step_offers = [option.id for option in shown.crisis.step.options] if step_open else []
+    assert ("payment_plan" in step_offers) is offered
+    assert merged_facts(state, KERNEL)["payment_plan_offered"] is offered
+    d20 = [item.screen for item in shown.explain.disclosures if item.id == "D20"]
+    assert d20 == (["crisis"] if offered else [])
+
+
 # --- a step ----------------------------------------------------------------------------------
 
 

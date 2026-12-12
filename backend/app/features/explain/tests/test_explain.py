@@ -679,11 +679,10 @@ def _disclosure_kernel(
     bsu_closed: bool = False,
     summary: bool = False,
     owns_moped: bool = False,
-    crisis_open: bool = False,
-    has_payment_plan: bool = False,
+    payment_plan_offered: bool = False,
 ):
-    """The stub kernel with the BSU facts, `owns_moped` and the crisis facts (`crisis_open`,
-    `has_payment_plan`) set and, when `summary`, one month-summary row."""
+    """The stub kernel with the BSU facts, `owns_moped` and `credit`'s fact
+    `payment_plan_offered` set and, when `summary`, one month-summary row."""
     builder = KernelBuilder()
     builder.add_slice("goal")
     builder.add_fact("life_goal", 10, lambda state: "save_big")
@@ -695,8 +694,7 @@ def _disclosure_kernel(
     builder.add_slice("belongings")
     builder.add_fact("owns_moped", 91, lambda state: owns_moped)
     builder.add_slice("credit")
-    builder.add_fact("crisis_open", 100, lambda state: crisis_open)
-    builder.add_fact("has_payment_plan", 107, lambda state: has_payment_plan)
+    builder.add_fact("payment_plan_offered", 122, lambda state: payment_plan_offered)
     if summary:
         builder.add_row(HUB_SUMMARY, 10, _summary_row)
     builder.add_slice("explain")
@@ -938,7 +936,7 @@ def test_a_gift_mopeds_running_costs_show_d9_too() -> None:
 # --- D20: the crisis step offers the payment plan (#426) --------------------------------------
 
 CRISIS = crisis_content_set()
-OFFERED = _disclosure_kernel(crisis_open=True)
+OFFERED = _disclosure_kernel(payment_plan_offered=True)
 
 
 def _crisis(month: int = 45, *, card: int = 4000, event: str = "E-131") -> Any:
@@ -964,23 +962,20 @@ def _without_plan_text() -> ContentSet:
     return crisis_content_set({**CRISIS_EVENTS, "E-131": raw})
 
 
+# #498: D20 reads `credit`'s fact for the engine's part (an open crisis, a card that owes, no
+# plan, the first instalment by month 60; `tests/test_crisis_month.py` checks it agrees with
+# the step) and the stored event's text for content's part.
 @pytest.mark.parametrize(
     ("state", "kernel", "content"),
     [
-        # The card owes nothing.
-        (lambda: _crisis(card=0), OFFERED, CRISIS),
-        # A plan runs already.
-        (lambda: _crisis(), _disclosure_kernel(crisis_open=True, has_payment_plan=True), CRISIS),
-        # Month 60: the plan's first instalment would land in month 61.
-        (lambda: _crisis(60), OFFERED, CRISIS),
+        # `credit` doesn't offer the plan (card 0, a plan runs, month 60 or no open crisis).
+        (lambda: _crisis(), _disclosure_kernel(), CRISIS),
         # The event has no text for the plan.
         (lambda: _crisis(), OFFERED, _without_plan_text()),
-        # No crisis is open.
-        (lambda: _crisis(), _disclosure_kernel(), CRISIS),
-        # A crisis open, but no event stored for this month.
+        # The fact says offered, but no event is stored for this month.
         (lambda: _at(_started(), 45), OFFERED, CRISIS),
     ],
-    ids=["card-0", "plan-runs", "month-60", "no-text", "no-crisis", "no-event"],
+    ids=["not-offered", "no-text", "no-event"],
 )
 def test_no_plan_offer_no_d20(state: Any, kernel: Kernel, content: ContentSet) -> None:
     assert "D20" not in _ids(_disclosures(state(), kernel, content=content))
