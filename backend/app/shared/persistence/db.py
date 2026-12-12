@@ -5,6 +5,7 @@ from typing import Annotated
 
 from fastapi import Depends, Request
 from sqlalchemy.ext.asyncio import (
+    AsyncConnection,
     AsyncEngine,
     AsyncSession,
     async_sessionmaker,
@@ -39,9 +40,10 @@ def create_null_pool_engine(database_url: str) -> AsyncEngine:
     return create_async_engine(database_url, poolclass=NullPool, hide_parameters=True)
 
 
-def create_sessionmaker(engine: AsyncEngine) -> async_sessionmaker[AsyncSession]:
-    """One `AsyncSession` per request, `expire_on_commit=False` (AD-4)."""
-    return async_sessionmaker(engine, expire_on_commit=False)
+def create_sessionmaker(bind: AsyncEngine | AsyncConnection) -> async_sessionmaker[AsyncSession]:
+    """One `AsyncSession` per request, `expire_on_commit=False` (AD-4). Bound to a
+    connection, each session still has its own transaction on it (the seed, #477)."""
+    return async_sessionmaker(bind, expire_on_commit=False)
 
 
 async def get_db(request: Request) -> AsyncIterator[AsyncSession]:
