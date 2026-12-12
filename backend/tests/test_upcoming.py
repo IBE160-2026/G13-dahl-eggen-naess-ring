@@ -42,7 +42,7 @@ from app.features.life.engine.event import EventChoiceAction
 from app.features.life.engine.gift import GiftChoiceAction
 from app.features.work.engine.jobs import TakeJobAction
 from app.registry import build_kernel
-from app.seeded_runs import Game, catalogue, play, reference_seed
+from app.seeded_runs import GOAL_1, NOK_0, Game, RunSpec, catalogue, gift_seed, play
 from app.shared.content.loader import load_content
 from app.shared.content.paths import CONTENT_ROOT
 from app.shared.engine.actions import ContinueAction, StartAction
@@ -225,18 +225,26 @@ class _Checked(Game):
         return after
 
 
+# A seed on which the NOK 0 run's careful crisis policy gets a family loan on test-v1: the
+# catalogue's one seed before each run got its own (#455). Family's answer is drawn from the
+# seed, and the NOK 0 run's own seed draws no loan, so this run keeps the family
+# instalments checked.
+FAMILY_LENDS_SEED = 20_261_283
+
+
 @cache
 def _test_content() -> ContentSet:
     return load_content(CONTENT_ROOT, KERNEL.effect_table)
 
 
 def test_in_every_seeded_run_the_listed_charges_are_what_the_next_month_charges() -> None:
-    """The matrix row «Seeded runs», and AC 2: every catalogue run on test-v1."""
+    """The matrix row «Seeded runs», and AC 2: every catalogue run on test-v1, and the
+    NOK 0 run on a seed whose family lends (`FAMILY_LENDS_SEED`)."""
     content = _test_content()
     game = _Checked(content, content.libraries["test-v1"], KERNEL, TypeAdapter(KERNEL.action_type))
-    seed = reference_seed(game)
     played = 0
-    for spec in catalogue(seed):
+    family_lends = RunSpec("NOK 0, family lends", GOAL_1, FAMILY_LENDS_SEED, NOK_0)
+    for spec in [*catalogue(cache(lambda name: gift_seed(game, name))), family_lends]:
         if spec.skipped is not None:
             continue
         record = play(game, spec)

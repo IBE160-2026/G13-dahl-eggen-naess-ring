@@ -31,8 +31,11 @@ from app.seeded_runs import (
     HOLLOW_WIN_KEY,
     MONEY_CHASER,
     MONEY_CHASER_SET,
+    RANDOM_PAIR_SEEDS,
     REFERENCE,
     RUN_21C,
+    RUN_21C_SET,
+    SAME_SEED_SEEDS,
     EventChoice,
     Game,
     GiftChoice,
@@ -47,12 +50,13 @@ from app.seeded_runs import (
     _takeable,
     catalogue,
     crisis_coverage,
+    gift_seed,
     goal_3,
     next_action,
     play,
-    reference_seed,
     run_gates,
     run_reports,
+    run_seed_from,
     seeded_runs,
     set_results,
     set_wellbeing,
@@ -81,13 +85,14 @@ def _game() -> Game:
 
 
 @cache
-def _seed() -> int:
-    return reference_seed(_game())
+def _seed(name: str = "reference") -> int:
+    """The run `name`'s own seed on test-v1 (#455)."""
+    return gift_seed(_game(), name)
 
 
 @cache
 def _played(name: str, goal: str) -> RunRecord:
-    spec = next(s for s in catalogue(_seed()) if s.name == name and s.goal == goal)
+    spec = next(s for s in catalogue(_seed) if s.name == name and s.goal == goal)
     return play(_game(), spec)
 
 
@@ -133,14 +138,51 @@ def test_no_runs_leaves_the_run_gates_out(
 # --- the policies on the test library ------------------------------------------------------------
 
 
-def test_the_reference_seed_draws_the_smallest_pengegave() -> None:
+def _gift_amount(seed: int) -> int:
     game = _game()
-    seed = _seed()
     state = game.start("check", GOAL_1, seed)
     shown = game.show(state)
     state = game.apply(state, {"type": "avatar_choice", "look": shown.avatar.looks[0].id}, seed)
-    figures = _content().configs[game.library.manifest.config].figures
-    assert game.show(state).gift.amount == figures.pengegave_min.value
+    return game.show(state).gift.amount
+
+
+def _pair_names() -> set[str]:
+    return {
+        *(f"random {i}{side}" for i in range(1, len(RANDOM_PAIR_SEEDS) + 1) for side in "ab"),
+        *(
+            f"same seed {i} {end}"
+            for i in range(1, len(SAME_SEED_SEEDS) + 1)
+            for end in ("first", "last")
+        ),
+    }
+
+
+def test_each_run_has_its_own_seed_with_the_smallest_pengegave() -> None:
+    """#455: each run but the pairs gets its own seed, searched from its name, whose
+    pengegave is `pengegave_min` (example 20's NOK 10,000); goal 1 and goal 3 of a run share
+    it, the pairs keep their fixed seeds, and the catalogue is the same built twice."""
+    specs = catalogue(_seed)
+    figures = _content().configs[_game().library.manifest.config].figures
+    by_name: dict[str, set[int]] = {}
+    for spec in specs:
+        by_name.setdefault(spec.name, set()).add(spec.seed)
+    assert all(len(seeds) == 1 for seeds in by_name.values())
+    own = {name: next(iter(seeds)) for name, seeds in by_name.items() if name not in _pair_names()}
+    assert len(own) == 17
+    assert len(set(own.values())) == len(own)
+    for name, seed in own.items():
+        assert seed >= run_seed_from(name), name
+        assert _gift_amount(seed) == figures.pengegave_min.value, name
+    pairs = {name: next(iter(by_name[name])) for name in _pair_names()}
+    assert {pairs[f"random {i}a"] for i in range(1, 5)} == {a for a, _ in RANDOM_PAIR_SEEDS}
+    assert {pairs[f"random {i}b"] for i in range(1, 5)} == {b for _, b in RANDOM_PAIR_SEEDS}
+    assert {pairs[f"same seed {i} first"] for i in range(1, 4)} == set(SAME_SEED_SEEDS)
+    assert {pairs[f"same seed {i} last"] for i in range(1, 4)} == set(SAME_SEED_SEEDS)
+    # Deterministic: the same seeds from a fresh search.
+    assert catalogue(lambda name: gift_seed(_game(), name)) == specs
+    assert run_seed_from("careless a") != run_seed_from("reference")
+    # Pinned: a change to the encoding, byte order or bound would move every run's seed.
+    assert run_seed_from("reference") == 733_514_056
 
 
 def test_the_reference_run_takes_worked_example_20s_actions() -> None:
@@ -233,7 +275,7 @@ def _hours_taken(record: RunRecord) -> list[tuple[int, str, str]]:
 def test_no_catalogue_run_is_skipped_since_story_6_6() -> None:
     """#406: the played money chaser and careless a2 play through Story 6.6's hours offers;
     a SKIP is left only for a run that needs an action the kernel lacks."""
-    specs = catalogue(_seed())
+    specs = catalogue(_seed)
     assert all(spec.skipped is None for spec in specs)
     assert HOLLOW_WIN_KEY in {spec.key for spec in specs}
 
@@ -286,6 +328,27 @@ def test_worked_example_26c_the_hollow_win_holds_at_the_activity_limits() -> Non
             for goal in ("save_big", "debt_free", "experience")
         )
         assert got == expected, fill
+
+
+def test_run_21c_as_a_set_state_gives_worked_example_21s_57() -> None:
+    """#440: careless run 21c (example 21) as a set state on test-v1's config (v1's
+    figures): 57 without activities with goal 1's weights, and the best free activities
+    between none and the limits with each goal's weights."""
+    library = _game().library
+    figures = {
+        fill: {
+            goal: set_wellbeing(RUN_21C_SET, goal, fill, _config(), library)
+            for goal in ("save_big", "debt_free", "experience")
+        }
+        for fill in ("none", "limits", "best_free")
+    }
+    # None and the limits read config only (test-v1's has v1's figures); the best free
+    # activities read the library, so only their order is checked.
+    assert tuple(figures["none"].values()) == (57, 59, 53)
+    assert tuple(figures["limits"].values()) == (68, 70, 63)
+    for goal in ("save_big", "debt_free", "experience"):
+        assert figures["none"][goal] <= figures["best_free"][goal] <= figures["limits"][goal]
+    assert set_results(_game()).get(RUN_21C_SET, "none") == figures["none"]
 
 
 def test_worked_example_26d_the_boundary_moves_with_activities() -> None:
@@ -667,7 +730,7 @@ def _arrived(*ids: str) -> list[ScheduledFollowUp]:
 def _records(**changes: dict[str, Any]) -> list[RunRecord]:
     """A record per catalogue run that passes every gate, with `changes` by run key."""
     records = []
-    for index, spec in enumerate(catalogue(1)):
+    for index, spec in enumerate(catalogue(lambda name: 1)):
         record = RunRecord(spec)
         if spec.skipped is None:
             reference = spec.name in ("reference", "second reference", "21c")
@@ -806,20 +869,36 @@ def test_a_stopped_run_never_fails_the_open_option_gate_and_is_named_in_it() -> 
     )
 
 
-def test_without_a_reference_seed_the_pairs_with_their_own_seeds_still_play(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """Item 3 of #407's second review: only the runs on the reference seed stop."""
+def test_a_failed_seed_search_stops_only_its_run(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Item 3 of #407's second review and #455: a run whose seed search fails is stopped
+    with the reason (both goals); the pairs and the other runs still play."""
+    searched: list[str] = []
+    played: list[str] = []
 
-    def no_seed(game: Game) -> int:
-        raise RunStopped("no seed draws the smallest pengegave")
+    def search(game: Game, name: str) -> int:
+        searched.append(name)
+        if name == "careless a":
+            raise RunStopped("no seed draws the smallest pengegave")
+        return 1
 
-    monkeypatch.setattr(seeded_runs_module, "reference_seed", no_seed)
+    def stub_play(game: Game, spec: RunSpec) -> RunRecord:
+        played.append(spec.key)
+        return RunRecord(spec, months=_months(), completed=True)
+
+    monkeypatch.setattr(seeded_runs_module, "gift_seed", search)
+    monkeypatch.setattr(seeded_runs_module, "play", stub_play)
     gates = {g.id: g for g in seeded_runs(_content(), _game().library, KERNEL).gates}
-    assert gates["goal_reachability"].stopped is not None
-    assert "the reference seed search" in gates["goal_reachability"].stopped
+    reason = "the seed search: RunStopped no seed draws the smallest pengegave"
+    assert gates["goal_reachability"].stopped == (
+        f"careless a (goal 1): {reason}; careless a (goal 3): {reason}"
+    )
     assert gates["random_pair_overlap"].stopped is None
     assert gates["same_seed_follow_up"].stopped is None
+    # Searched once per run name, never for the pairs; every other run played.
+    assert len(searched) == len(set(searched)) == 17
+    assert not set(searched) & _pair_names()
+    keys = {spec.key for spec in catalogue(lambda name: 1)}
+    assert set(played) == keys - {"careless a (goal 1)", "careless a (goal 3)"}
 
 
 def test_more_than_one_empty_active_month_in_a_run_fails_the_event_gate() -> None:
@@ -916,3 +995,16 @@ def test_the_reports_name_every_report_of_fr_58() -> None:
         "run 21c (low spending, the gift kept)",
         "worked example 17b's money chaser and boundary runs",
     ]
+    run_21c = next(r for r in reports if "run 21c" in r)
+    sets = set_results(_game())
+    fills = " / ".join(
+        "/".join(
+            str(sets.get(RUN_21C_SET, fill)[goal])
+            for goal in ("save_big", "debt_free", "experience")
+        )
+        for fill in ("none", "limits", "best_free")
+    )
+    assert run_21c.endswith(
+        "; as a set state (rule 12 alone, no events), goals 1/2/3 without activities / at the "
+        f"activity limits / with the best free activities: {fills}"
+    )
