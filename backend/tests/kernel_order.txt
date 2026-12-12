@@ -102,6 +102,7 @@ fact has_consumer_loan order=106 owner=credit
 fact has_payment_plan order=107 owner=credit
 fact net_debt_excl_family order=120 owner=credit
 fact crisis_open order=121 owner=credit
+fact payment_plan_offered order=122 owner=credit
 fact activity_spend_this_year order=140 owner=work
 fact activity_spend_last_year order=141 owner=work
 fact invitations_received order=142 owner=work

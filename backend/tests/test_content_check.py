@@ -5,6 +5,7 @@ read `content/config/v1` and `content/library/v1` (AD-7): the starter set's size
 is a property of library v1, so the content check, not a worked example, asserts it.
 """
 
+from collections.abc import Iterable
 from pathlib import Path
 from types import MappingProxyType
 
@@ -36,9 +37,11 @@ from app.shared.engine.content_model import (
     FamilyGiftArrival,
     OfferArrival,
     OptionCondition,
+    RoomState,
 )
 from app.shared.engine.kernel import EffectHandler
 from app.shared.tests.engine_fixtures import (
+    ROOM_LAYERS,
     UNLOCK_TABLE,
     WORK_VALUES,
     crisis_event,
@@ -46,12 +49,15 @@ from app.shared.tests.engine_fixtures import (
     flag_clear,
     flag_set,
     money,
+    room_states,
 )
 from tests.content_fixtures import (
     EFFECTS,
+    FAMILY_HELP_KIND,
     Tree,
     crisis_events,
     event,
+    family_event,
     message,
     open_options,
 )
@@ -446,6 +452,32 @@ def test_repo_room_has_v1s_three_layers_with_their_states() -> None:
     assert {"phone_cracked", "phone_used"} <= library.lists.flag_names - library.lists.derived_flags
 
 
+# What draws the room and decides its coverage; the texts are content (NFR-8) in v1 and
+# may be test wording elsewhere.
+_ROOM_FIELDS = ("id", "version", "layer", "state", "requires", "blocks", "picture")
+
+
+def test_the_rooms_three_copies_agree_outside_their_texts() -> None:
+    """#289: the room is kept by hand in v1, in test-v1 (which the seed users play, and
+    Vitest's view fixtures are dumped from them) and in the engine fixtures (`ROOM_LAYERS`,
+    `room_states()`, which the engine tests use), so a change to v1's room that misses a
+    copy fails here, naming the copy."""
+    content = load_content(CONTENT_ROOT, EFFECTS)
+
+    def shape(layers: list[str], states: Iterable[RoomState]) -> object:
+        rows = sorted(tuple(getattr(s, f) for f in _ROOM_FIELDS) for s in states)
+        return (list(layers), rows)
+
+    v1 = content.libraries["v1"]
+    expected = shape(v1.lists.room_layers, v1.room.values())
+    test_v1 = content.libraries["test-v1"]
+    copies = {
+        "test-v1": shape(test_v1.lists.room_layers, test_v1.room.values()),
+        "engine_fixtures": shape(ROOM_LAYERS, room_states().values()),
+    }
+    assert {name: copy for name, copy in copies.items() if copy != expected} == {}
+
+
 def test_repo_expenses_are_v1s_five_with_a_general_one_and_none_in_test_v1() -> None:
     """Spec 3.5: v1 has the phone screen for every age and the moped's four from 16 while
     the player owns one, each priced by a config figure; test-v1 has none, so the CI users
@@ -758,6 +790,24 @@ def test_an_open_options_effects_cant_pay_or_cost_money(tree: Tree) -> None:
             "library/v1/options/experience.yaml: effects[0]: an open option's effect can't pay "
             "or cost money; its price is the FR-18 row's",
         ]
+
+
+def test_an_open_options_effect_cant_be_answered_by_its_own_action(tree: Tree) -> None:
+    """#419: `family_help` is answered by `ask_family`, which only a regular event's option
+    has; `take_option` refuses such an item, so the check refuses it first. The same effect
+    on a regular event's option (the fixtures' E-090) still passes."""
+    tree.library["lists"]["effect_kinds"].append(FAMILY_HELP_KIND)
+    tree.library["events"]["E-090"] = family_event()
+    assert _option_errors(tree) == []
+    tree.library["options"] = open_options("experience")
+    tree.library["options"]["experience"]["effects"] = [
+        {"kind": "family_help", "amount": 2500, "months": 6}
+    ]
+    assert _option_errors(tree) == [
+        "library/v1/options/experience.yaml: effects[0]: 'family_help' is answered by its own "
+        "action ('ask_family'), which only a regular event's option has; an open option is "
+        "taken with take_option",
+    ]
 
 
 def test_an_open_options_texts_are_shown_as_written(tree: Tree) -> None:
@@ -1290,8 +1340,30 @@ def test_two_events_of_one_trigger_may_split_a_year(tree: Tree) -> None:
     assert (gate.actual, gate.detail) == (8, "missing: debt at 18")
 
 
-def test_the_crisis_gate_reads_the_same_table_as_the_report() -> None:
-    assert CRISIS_TRIGGER_AGES == seeded_runs.CRISIS_TRIGGER_AGES
+def test_the_crisis_report_reads_the_gate_s_table_and_rule(tree: Tree) -> None:
+    """#499: the report reads the gate's table and judges a cell by its rule, so a year two
+    events of the trigger split `fits`; one the trigger's own and a `general` event split
+    is `via fallback`; a month neither covers is a `gap`."""
+    assert seeded_runs.CRISIS_TRIGGER_AGES is CRISIS_TRIGGER_AGES
+    tree.library["events"] |= crisis_events()
+    # below_zero at 18 is split by its own two events.
+    tree.library["events"]["E-130"]["age"] = {"from": "15y0m", "to": "18y5m"}
+    tree.library["events"]["E-134"] = crisis_event(
+        "E-134", "below_zero", age={"from": "18y6m", "to": "19y11m"}
+    )
+    # debt at 18 is split by its own event and the general one; at 19 only general covers.
+    tree.library["events"]["E-132"]["age"] = {"from": "18y0m", "to": "18y5m"}
+    tree.library["events"]["E-133"]["age"] = {"from": "18y6m", "to": "19y11m"}
+    # missed_minimum's first half of 18 is in no event.
+    tree.library["events"]["E-131"]["age"] = {"from": "19y0m", "to": "19y11m"}
+    library = load_content(tree.write(), EFFECTS).libraries["v1"]
+    assert seeded_runs.crisis_coverage(library) == (
+        "crisis events per trigger and age (rule 8): below_zero: 15 fits, 16 fits, 17 fits, "
+        "18 fits, 19 fits; missed_minimum: 18 gap, 19 fits; debt: 18 via fallback, "
+        "19 via fallback"
+    )
+    gate = run_content_check(tree.write(), EFFECTS).gate("v1", CRISIS_GATE)
+    assert gate.detail == "missing: missed_minimum at 18, debt at 18, debt at 19"
 
 
 def test_a_frozen_library_needs_a_frozen_config(

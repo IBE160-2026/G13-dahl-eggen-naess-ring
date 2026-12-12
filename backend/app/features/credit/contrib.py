@@ -50,6 +50,9 @@ card bill at 10) and its instalment at order 40 (after the consumer loan's at 30
 `has_payment_plan` (107, the derived flag), the plan's next instalment as an upcoming cost
 (52), the view part `payment_plan` (the bank's plan row, `plan_view.py`) and the month
 summary's row «Avdrag på nedbetalingsplanen» (104).
+#498 adds the fact `payment_plan_offered` (122, in the crisis facts' range after
+`crisis_open`): the crisis step's own rule for offering the plan, which `explain`'s D20
+reads instead of mirroring it.
 """
 
 from app.features.credit.engine.bill import apply_card_bill
@@ -69,6 +72,7 @@ from app.features.credit.engine.crisis_month import (
     after_crisis_action,
     apply_crisis_choice,
     crisis_open,
+    payment_plan_offered,
     propose_crisis,
 )
 from app.features.credit.engine.crisis_view import CrisisPart, build_crisis
@@ -170,6 +174,8 @@ UPCOMING_CARD_ORDER = 59
 CRISIS_PROPOSER_ORDER = 100
 CRISIS_HOOK_ORDER = 10
 CRISIS_OPEN_FACT_ORDER = 121
+# #498: the crisis step may offer the payment plan, after `crisis_open` in the same range.
+PAYMENT_PLAN_OFFERED_FACT_ORDER = 122
 
 # Story 7.8's payment plan: its interest after the consumer loan's (5) and before the card
 # bill (10), its instalment after the consumer loan's (30), its fact after
@@ -226,6 +232,7 @@ def contribute(builder: KernelBuilder) -> None:
     builder.add_action(CrisisChoiceAction, apply_crisis_choice, starts_next_month=False)
     builder.add_after_action(CRISIS_HOOK_ORDER, after_crisis_action)
     builder.add_fact("crisis_open", CRISIS_OPEN_FACT_ORDER, crisis_open)
+    builder.add_fact("payment_plan_offered", PAYMENT_PLAN_OFFERED_FACT_ORDER, payment_plan_offered)
     builder.add_action(PayPaymentPlanAction, apply_pay_payment_plan, starts_next_month=False)
     builder.add_month_step("debt", PLAN_INTEREST_ORDER, apply_plan_interest)
     builder.add_month_step("debt", PLAN_INSTALMENT_ORDER, apply_plan_instalment)

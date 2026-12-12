@@ -24,7 +24,10 @@ plan runs; it lands the month after, so it is hidden in month 60), `card_off` (c
 on), `ask_family` and `ignore` (always, FR-32b; unlike the card warning, asking family is
 offered in month 60 too). A
 duplicate id from two providers is a `KernelError`. An option is offered when the event has
-its text, it is possible now, and it lands by month 60 (FR-32b), in the fixed list's order.
+its text, it is possible now, and it lands by month 60 (FR-32b), in the fixed list's order;
+the last two are one predicate (`offerable`). The fact `payment_plan_offered` (order 122,
+#498) is that predicate for `payment_plan` while a crisis is open, so `explain`'s D20 reads
+credit's rule instead of mirroring it; the event's text stays the reader's part.
 Taking one:
 
 - `ignore` ends the crisis `ignored` at once;
@@ -233,6 +236,13 @@ def all_options(state: BaseModel, ctx: object, month: int) -> list[CrisisOption]
     return sorted(found, key=lambda option: CRISIS_OPTION_IDS.index(option.id))
 
 
+def offerable(option: CrisisOption) -> bool:
+    """The engine's part of offering an option: possible now and lands by month 60 (FR-32b).
+    The event's text is the other part; `step_options` and `payment_plan_offered` share
+    this one predicate, so they cannot drift."""
+    return option.possible and option.lands_month <= LAST_MONTH
+
+
 def step_options(
     state: BaseModel, ctx: object, event: CrisisEvent, month: int
 ) -> list[CrisisOption]:
@@ -240,10 +250,17 @@ def step_options(
     return [
         option
         for option in all_options(state, ctx, month)
-        if event.engine_options.text(option.id) is not None
-        and option.possible
-        and option.lands_month <= LAST_MONTH
+        if event.engine_options.text(option.id) is not None and offerable(option)
     ]
+
+
+def payment_plan_offered(state: BaseModel) -> bool:
+    """The fact `payment_plan_offered` (#498): a crisis is open and its step may offer
+    «Del opp hele kortgjelden» (the card owes something, no plan runs, the first instalment
+    lands by month 60). Whether the stored event has the option's text is content, so the
+    reader checks that part (`explain`'s D20)."""
+    month = section(state, GameCore).current_month
+    return crisis_open(state) and offerable(plan_option(state, month))
 
 
 def family_answered(state: BaseModel, event_id: str, month: int) -> bool:

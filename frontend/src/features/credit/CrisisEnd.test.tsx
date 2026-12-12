@@ -23,7 +23,7 @@ const ENDED: CrisisEndPart = {
 
 describe("the crisis end screen", () => {
   it("shows the ending as the heading and a line for each change and step", () => {
-    render(<CrisisEnd view={QUIET_VIEW} ended={ENDED} onContinue={() => {}} />);
+    render(<CrisisEnd view={QUIET_VIEW} room={null} ended={ENDED} onContinue={() => {}} />);
     expect(screen.getByRole("heading", { level: 1, name: ENDED.heading })).toBeVisible();
     expect(screen.getByText(ENDED.title)).toBeVisible();
     const items = screen.getAllByRole("listitem").filter((item) => item.dataset.tone);
@@ -34,13 +34,20 @@ describe("the crisis end screen", () => {
 
   it("«Fortsett» closes it", async () => {
     const onContinue = vi.fn();
-    render(<CrisisEnd view={QUIET_VIEW} ended={ENDED} onContinue={onContinue} />);
+    render(<CrisisEnd view={QUIET_VIEW} room={null} ended={ENDED} onContinue={onContinue} />);
     await userEvent.setup().click(screen.getByRole("button", { name: "Fortsett" }));
     expect(onContinue).toHaveBeenCalledOnce();
   });
 
   it("with no lines it shows no list", () => {
-    render(<CrisisEnd view={QUIET_VIEW} ended={{ ...ENDED, lines: [] }} onContinue={() => {}} />);
+    render(
+      <CrisisEnd
+        view={QUIET_VIEW}
+        room={null}
+        ended={{ ...ENDED, lines: [] }}
+        onContinue={() => {}}
+      />,
+    );
     const tones = screen.queryAllByRole("listitem").filter((item) => item.dataset.tone);
     expect(tones).toEqual([]);
   });

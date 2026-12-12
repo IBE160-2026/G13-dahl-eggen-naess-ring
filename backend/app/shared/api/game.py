@@ -8,6 +8,8 @@ with `state: null`, its field paths without the union tag (`action.life_goal`). 
 pipeline's refusals (`409`, among them `wrong_step` while an earlier setup step is
 open, `422 request_id_reused`, `422 invalid_option`, the `422 amount_*` codes) carry
 the current view in `state`, so both routes declare `GameErrorEnvelope`. No `GET` writes game state.
+The action route puts the validated action's `type` and, once the pipeline answers, whether
+it was a replay on the request state; the access middleware copies both into its line (#485).
 """
 
 from datetime import UTC, datetime
@@ -164,6 +166,8 @@ def build_game_router(kernel: Kernel) -> APIRouter:
             body = request_adapter.validate_json(raw, strict=True)
         except ValidationError as exc:
             raise RequestValidationError(_validation_errors(exc, tags)) from None
+        # The access line names the action (#485): only the validated type literal.
+        request.state.action = body.action.type
         now = datetime.now(UTC)
         content: ContentSet = request.app.state.content
         answer = await run_game_request(
@@ -176,6 +180,8 @@ def build_game_router(kernel: Kernel) -> APIRouter:
             settings=settings,
             now=now,
         )
+        if answer.result is not None:
+            request.state.replayed = answer.result["replayed"]
         return envelope(answer, settings, now)
 
     return router

@@ -216,7 +216,9 @@ def _load_config(
 
 def _item_files(collector: _Collector, folder: Path, what: str) -> list[Path]:
     if not folder.is_dir():
-        collector.add(folder, ["missing"])
+        # A file in the folder's place is named as such, not as missing (#289).
+        found = "is a file; it must be a folder of <id>.yaml files"
+        collector.add(folder, [found if folder.exists() else "missing"])
         return []
     files = []
     for path in sorted(folder.iterdir()):
@@ -227,6 +229,12 @@ def _item_files(collector: _Collector, folder: Path, what: str) -> list[Path]:
         else:
             collector.add(path, [f"isn't {what} file (<id>.yaml)"])
     return files
+
+
+def _optional_item_files(collector: _Collector, folder: Path, what: str) -> list[Path]:
+    """`_item_files` for a folder a library may leave out: none when it isn't there, but a
+    file in its place is an error, never skipped (#289)."""
+    return _item_files(collector, folder, what) if folder.exists() else []
 
 
 def _checked_items(
@@ -311,32 +319,24 @@ def _load_library(
     # Optional: a library with no room layers needs no `room/` (room_errors still wants a
     # state for every layer `lists.yaml` names).
     room_folder = folder / "room"
-    room_files = _item_files(collector, room_folder, "a room state") if room_folder.is_dir() else []
+    room_files = _optional_item_files(collector, room_folder, "a room state")
     room_raws = {path: collector.read(path) for path in room_files}
     # Read when present (Story 5.1); a missing `messages/` still fails `message_errors`,
     # since every library needs the bank messages (Story 5.2).
     message_folder = folder / "messages"
-    message_files = (
-        _item_files(collector, message_folder, "a message") if message_folder.is_dir() else []
-    )
+    message_files = _optional_item_files(collector, message_folder, "a message")
     message_raws = {path: collector.read(path) for path in message_files}
     # Optional (Story 3.5): a library with no `expenses/` charges no unexpected expense.
     expense_folder = folder / "expenses"
-    expense_files = (
-        _item_files(collector, expense_folder, "an expense") if expense_folder.is_dir() else []
-    )
+    expense_files = _optional_item_files(collector, expense_folder, "an expense")
     expense_raws = {path: collector.read(path) for path in expense_files}
     # Optional (Story 5.4): a library with no `options/` has no open option to take.
     option_folder = folder / "options"
-    option_files = (
-        _item_files(collector, option_folder, "an open option") if option_folder.is_dir() else []
-    )
+    option_files = _optional_item_files(collector, option_folder, "an open option")
     option_raws = {path: collector.read(path) for path in option_files}
     # Optional (Story 6.1): a library with no `activities/` has nothing to plan.
     activity_folder = folder / "activities"
-    activity_files = (
-        _item_files(collector, activity_folder, "an activity") if activity_folder.is_dir() else []
-    )
+    activity_files = _optional_item_files(collector, activity_folder, "an activity")
     activity_raws = {path: collector.read(path) for path in activity_files}
     config = configs.get(manifest.config) if isinstance(manifest, LibraryManifest) else None
     figures = config.figures if config is not None else None
@@ -363,33 +363,34 @@ def _load_library(
     # Story 9.3: «Om tallene» lists every disclosure once.
     if lists is not None:
         collector.add(folder / "lists.yaml", disclosure_group_errors(lists))
-    # Checked only when every room state parsed, so a broken file isn't also a gap.
-    room_parsed = _parsed("room", room_raws, RoomState, effects)
-    if lists is not None and len(room_parsed) == len(room_raws):
-        collector.add(room_folder, room_errors(room_parsed, lists))
-    # Checked only when every message parsed, so a broken file isn't also a missing one.
+    # Checked only when every room state passed its own check, so a broken file or a
+    # typo'd flag isn't also a gap in every combination, and a file in the folder's place
+    # isn't also every layer without states (#289).
+    if lists is not None and len(room) == len(room_raws) and not room_folder.is_file():
+        collector.add(room_folder, room_errors({state.id: state for state in room}, lists))
+    # Each folder's library rule runs only when every file of it parsed, so a broken file
+    # isn't also a missing one, and not when a file stands in the folder's place, so that
+    # isn't also every item missing (#289).
     message_parsed = _parsed("message", message_raws, Message, effects)
-    if len(message_parsed) == len(message_raws):
+    messages_read = len(message_parsed) == len(message_raws) and not message_folder.is_file()
+    if messages_read:
         collector.add(message_folder, message_errors(message_parsed))
         # Story 8.5: a car licence gift the config can give has its family message.
         if figures is not None:
             collector.add(message_folder, family_gift_errors(message_parsed, figures))
-    # Checked only when every open option parsed, so a broken file isn't also a missing one.
     option_parsed = _parsed("option", option_raws, OpenOption, effects)
-    if len(option_parsed) == len(option_raws):
+    if len(option_parsed) == len(option_raws) and not option_folder.is_file():
         message_paths = {path.stem: path for path in message_files}
         for message_id, found in option_errors(option_parsed, message_parsed).items():
             collector.add(message_paths.get(message_id, message_folder), found)
-    # Checked only when every expense parsed, so a broken file isn't also a missing one.
     expense_parsed = _parsed("expense", expense_raws, Expense, effects)
-    if len(expense_parsed) == len(expense_raws):
+    if len(expense_parsed) == len(expense_raws) and not expense_folder.is_file():
         collector.add(expense_folder, expense_errors(expense_parsed))
-    # Checked only when every activity parsed, so a broken file isn't also a missing one.
     activity_parsed = _parsed("activity", activity_raws, Activity, effects)
-    if len(activity_parsed) == len(activity_raws):
+    if len(activity_parsed) == len(activity_raws) and not activity_folder.is_file():
         collector.add(activity_folder, activity_errors(activity_parsed))
         # Story 6.2: each invitation and its activity, once both folders parsed.
-        if len(message_parsed) == len(message_raws):
+        if messages_read:
             collector.add(message_folder, invitation_errors(activity_parsed, message_parsed))
 
     if (

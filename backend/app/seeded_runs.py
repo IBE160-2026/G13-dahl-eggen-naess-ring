@@ -88,7 +88,14 @@ from typing import Any, Literal
 from pydantic import BaseModel, TypeAdapter
 
 from app.shared.content.check import FOLLOW_UPS_PER_RUN_MIN
-from app.shared.content.check_runner import GAME_AGES, GateResult, RunResults, make_gate
+from app.shared.content.check_runner import (
+    CRISIS_TRIGGER_AGES,
+    GAME_AGES,
+    GateResult,
+    RunResults,
+    crisis_year_covered,
+    make_gate,
+)
 from app.shared.engine.choices import event_records
 from app.shared.engine.content_model import (
     GRUNNSKOLE_LAST,
@@ -1491,29 +1498,19 @@ def run_reports(
     return reports
 
 
-# Rule 8's triggers and the age years each can occur in (Story 7.7): below zero from 15, the
-# card's two triggers from 18 (the card opens at 18).
-CRISIS_TRIGGER_AGES: tuple[tuple[str, tuple[int, ...]], ...] = (
-    ("below_zero", tuple(range(15, 20))),
-    ("missed_minimum", (18, 19)),
-    ("debt", (18, 19)),
-)
-
-
 def crisis_coverage(library: LibraryVersion) -> str:
     """The report «crisis events per trigger and age (rule 8)» (Story 7.7): for each trigger
-    and age year, `fits` when a crisis event of the trigger covers the year, `via fallback`
-    when only a `general` one does, else `gap`."""
+    and age year of the gate's table (`CRISIS_TRIGGER_AGES`), `fits` when the trigger's own
+    crisis events cover every month of the year (the gate's rule), `via fallback` when they
+    do together with the `general` ones, else `gap` (#499)."""
     events = library.crisis_events
-    general = [event for event in events if event.trigger == "general"]
     parts = []
     for trigger, ages in CRISIS_TRIGGER_AGES:
-        own = [event for event in events if event.trigger == trigger]
         cells = []
         for age in ages:
-            if any(event.age.covers_year(age) for event in own):
+            if crisis_year_covered(events, trigger, age):
                 cells.append(f"{age} fits")
-            elif any(event.age.covers_year(age) for event in general):
+            elif crisis_year_covered(events, trigger, age, fallback=True):
                 cells.append(f"{age} via fallback")
             else:
                 cells.append(f"{age} gap")
