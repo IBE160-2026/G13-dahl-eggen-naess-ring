@@ -20,10 +20,11 @@
 //   heading. An amount refusal shows at the field; any other refusal closes the sheet for
 //   the chrome line.
 // - A loan running (`current`): the loan as an account row (what is left, signed), its rows,
-//   and the engine's «Betal ned forbrukslånet»: the amount field «Beløp å betale på
-//   forbrukslånet» (its own label beside the family loan's) and «Betal», which sends `pay_loan` (no
-//   fee; the current account first, then savings). With no money a locked «Betal» with the
-//   engine's reason.
+//   the engine's note that what is left at 20 becomes debt when the instalments by month 60
+//   don't pay it off (`rest_note`, T-795, rule 13, #493), and the engine's «Betal ned
+//   forbrukslånet»: the amount field «Beløp å betale på forbrukslånet» (its own label beside
+//   the family loan's) and «Betal», which sends `pay_loan` (no fee; the current account
+//   first, then savings). With no money a locked «Betal» with the engine's reason.
 //
 // Sends are money actions with the Saving state, locked offline (described by the offline
 // bar).
@@ -460,6 +461,7 @@ function RunningLoan({ view, name, current, pendingAction, offline, onSend }: Ru
           </li>
         ))}
       </ul>
+      {current.rest_note && <p className={styles.note}>{current.rest_note}</p>}
 
       <h3 className={styles.subheading}>{current.payoff_label}</h3>
       {current.payoff.locked_reason ? (

@@ -5295,6 +5295,17 @@
           },
           "payoff": {
             "$ref": "#/components/schemas/ExtraPaymentView"
+          },
+          "rest_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rest Note"
           }
         },
         "type": "object",
@@ -5304,7 +5315,8 @@
           "left_text",
           "rows",
           "payoff_label",
-          "payoff"
+          "payoff",
+          "rest_note"
         ],
         "title": "LoanCurrentView",
         "description": "The consumer loan running (FR-25, FR-45, rule 4)."

@@ -22,6 +22,7 @@ from app.features.credit.engine.loan import (
     monthly_rate,
     quote,
     schedule,
+    walk_to_last,
 )
 from app.features.credit.engine.section import (
     Card,
@@ -459,6 +460,71 @@ def test_a_late_loan_counts_no_instalment_past_month_60() -> None:
     assert instalments_by_last(56, 18445, rate, 1805, 67) == 4
     assert instalments_by_last(59, 18445, rate, 1805, 67) == 1
     assert instalments_by_last(60, 18445, rate, 1805, 67) == 0
+
+
+# --- the rest becomes debt at 20 (#493, rule 13) ------------------------------------------
+
+REST = "Krise plan.rest"
+
+
+def _rest(state: Any) -> str | None:
+    return _view(state).loan.current.rest_note
+
+
+def test_a_late_loan_says_the_rest_becomes_debt_at_20() -> None:
+    # The #467 loan: four instalments by month 60 don't pay 18 445 kr off.
+    state = _continue(_taken(55, 20000, 12, current=30000))
+    assert dict(_rows(state))["Kort loan.row_left"] == "4"
+    assert _rest(state) == REST
+    rate = monthly_rate(CONFIG)
+    count, rest = walk_to_last(56, 18445, rate, 1805, 67)
+    assert (count, rest > 0) == (4, True)
+    # The same walk as the counter: nothing left once the term ends by month 60.
+    assert walk_to_last(40, 20000, rate, 1805, 52) == (12, 0)
+
+
+@pytest.mark.parametrize("month", [37, 40, 48])
+def test_a_loan_paid_off_by_month_60_has_no_rest_line(month: int) -> None:
+    # Taken in month 48 over 12: its last instalment, the rest, comes in month 60.
+    assert _rest(_taken(month, 20000, 12, current=300)) is None
+
+
+def test_a_12_month_loan_taken_in_month_49_says_the_rest_becomes_debt() -> None:
+    assert _rest(_taken(49, 20000, 12, current=300)) == REST
+
+
+@pytest.mark.parametrize("term", [24, 36])
+def test_every_longer_loan_says_the_rest_becomes_debt(term: int) -> None:
+    # The loan opens in month 37, so a 24- or 36-month term always runs past month 60.
+    assert _rest(_taken(37, 20000, term, current=300)) == REST
+
+
+def test_a_36_month_loan_taken_at_18_says_the_rest_becomes_debt() -> None:
+    # Taken in month 40 over 36 months: instalments in 41-76, only 41-60 by 20.
+    assert _rest(_taken(40, 20000, 36, current=300)) == REST
+
+
+def test_paying_a_late_loan_down_far_enough_takes_the_rest_line_away() -> None:
+    state = _continue(_taken(55, 20000, 12, current=30000))
+    assert _rest(state) == REST
+    # 5 000 kr left: the four instalments by month 60 (1 805 kr each) pay it off.
+    paid = _apply(state, _payoff(13445))
+    assert _view(paid).loan.current.left == 5000
+    assert _rest(paid) is None
+
+
+def test_month_60_says_the_rest_becomes_debt() -> None:
+    state = _months(_taken(58, 50000, 12, average=AVERAGE_HIGH, current=20000), 2)
+    assert section(state, GameCore).current_month == 60
+    assert _rest(state) == REST
+
+
+@pytest.mark.parametrize("status", ["ended", "completed"])
+def test_a_life_that_is_over_has_no_rest_line(status: str) -> None:
+    state = _continue(_taken(55, 20000, 12, current=30000))
+    core = section(state, GameCore)
+    ended = with_section(state, core.model_copy(update={"status": status}))
+    assert _rest(ended) is None
 
 
 def test_a_loan_whose_term_ends_by_month_60_counts_its_whole_term() -> None:

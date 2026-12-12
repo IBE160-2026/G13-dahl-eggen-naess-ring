@@ -159,6 +159,22 @@ def instalment_due(after_interest: int, payment: int, last: bool) -> int:
     return after_interest if last or after_interest <= payment else payment
 
 
+def walk_to_last(
+    month: int, balance: int, rate: Decimal, payment: int, last_of_term: int
+) -> tuple[int, int]:
+    """The instalments after the open `month` on `balance` at the monthly `rate` up to month
+    60, as the debt step charges them (the payment each month, the rest in the term's last,
+    `last_of_term`): how many there are, and what is still owed after the last of them, 0
+    when they pay it off by month 60, else what becomes debt at 20 (rule 13, #467, #493)."""
+    count = 0
+    while balance > 0 and month < LAST_MONTH:
+        month += 1
+        count += 1
+        after = balance + loan_interest(balance, rate)
+        balance = after - instalment_due(after, payment, month >= last_of_term)
+    return count, balance
+
+
 def instalments_by_last(
     month: int, balance: int, rate: Decimal, payment: int, last_of_term: int
 ) -> int:
@@ -167,13 +183,7 @@ def instalments_by_last(
     the term's last (`last_of_term`), but none after month 60 (rule 13: what is left then is
     debt). The consumer loan's and the payment plan's «Avdrag igjen» both count with it
     (#467)."""
-    count = 0
-    while balance > 0 and month < LAST_MONTH:
-        month += 1
-        count += 1
-        after = balance + loan_interest(balance, rate)
-        balance = after - instalment_due(after, payment, month >= last_of_term)
-    return count
+    return walk_to_last(month, balance, rate, payment, last_of_term)[0]
 
 
 def schedule(config: ConfigVersion, amount: int, term: int) -> list[LoanStep]:

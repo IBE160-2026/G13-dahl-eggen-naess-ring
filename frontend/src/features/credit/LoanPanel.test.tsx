@@ -140,7 +140,9 @@ const CURRENT: Current = {
     },
     locked_reason: null,
   },
+  rest_note: null,
 };
+const REST_NOTE = "Det som er igjen når du fyller 20, blir gjeld.";
 
 function show(loan: Partial<LoanPart> = {}) {
   const part: LoanPart = { name: "Forbrukslån", offer: OFFER, current: null, ...loan };
@@ -462,6 +464,22 @@ describe("the running loan", () => {
     await waitFor(() =>
       expect(announce).toHaveBeenCalledWith(`Betalt på forbrukslånet: −1${NBSP}000${NBSP}kr`),
     );
+  });
+
+  it("shows no rest note when the view has none", () => {
+    show({ offer: null, current: CURRENT });
+    expect(screen.queryByText(REST_NOTE)).toBeNull();
+  });
+
+  it("says the rest becomes debt at 20 under the rows when the engine says so (rule 13)", () => {
+    show({ offer: null, current: { ...CURRENT, rest_note: REST_NOTE } });
+    const note = screen.getByText(REST_NOTE);
+    expect(note.tagName).toBe("P");
+    // After the loan's rows, before «Betal ned forbrukslånet».
+    const rows = screen.getByText("Avdrag igjen").closest("ul");
+    const payoff = screen.getByRole("heading", { name: CURRENT.payoff_label });
+    expect(rows?.compareDocumentPosition(note)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(note.compareDocumentPosition(payoff)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 
   it("shows an amount refusal at the field with the refused view's range", async () => {
