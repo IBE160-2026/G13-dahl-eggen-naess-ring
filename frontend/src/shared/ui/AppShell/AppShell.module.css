@@ -40,6 +40,9 @@
   display: grid;
   grid-auto-columns: minmax(0, 1fr);
   grid-auto-flow: column;
+
+  /* At least `--tabbar-height` (global.css); larger text grows it (1.4.4). */
+  min-height: var(--tabbar-height);
   padding-bottom: env(safe-area-inset-bottom);
   border-top: 1px solid var(--color-hairline);
   background: var(--color-paper);
@@ -51,12 +54,14 @@
   flex-direction: column;
   align-items: center;
   gap: 2px;
-  min-height: 56px;
   padding: var(--space-2) 0 10px;
   color: var(--color-ink-muted);
   font-family: var(--font-tab-label-family);
   font-size: var(--font-tab-label-size);
   font-weight: var(--font-tab-label-weight);
+
+  /* 18px at the 12px label, so the bar is `--tabbar-height`; it grows with the text. */
+  line-height: 1.5;
   text-decoration: none;
 }
 
@@ -133,9 +138,18 @@
 }
 
 /* On an ink-filled control the outline sits outside the halo (DESIGN: Focus ring). */
-.tab[aria-current="page"]:focus-visible,
 .railLink[aria-current="page"]:focus-visible {
   outline-offset: 7px;
+}
+
+/* In the tab bar the ring is drawn inside the tab (DESIGN: Focus ring, #324): the outline
+   on its edge and the halo inside it, so the outline sits outside the halo on every tab.
+   Drawn outside, the bottom and side edges fall off the screen and the ring spills over the
+   page above the bar, so it reads as somewhere else than the tab. !important as the global
+   ring's, which this replaces only here. */
+.tab:focus-visible {
+  outline-offset: -3px;
+  box-shadow: inset 0 0 0 9px var(--color-coral) !important;
 }
 
 /* ---------- rail from 768px ---------- */

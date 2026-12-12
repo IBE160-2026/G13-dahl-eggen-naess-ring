@@ -7,11 +7,18 @@
 
   /* Room under the content for the fixed CTA. */
   padding-bottom: 96px;
+
+  /* Focus not obscured (2.4.11): clear of the tab bar, the gap and the fixed CTA above it,
+     and the focus ring (#286). From 768px the CTA is sticky and there is no tab bar. */
+  --focus-clear-bottom: max(
+    150px,
+    calc(var(--tabbar-height) + var(--space-3) + var(--cta-height) + var(--space-5))
+  );
 }
 
 /* Focus not obscured (2.4.11): a focused control scrolls clear of the fixed CTA. */
 .hub :focus {
-  scroll-margin-bottom: 150px;
+  scroll-margin-bottom: var(--focus-clear-bottom);
 }
 
 /* Visually hidden, still read: the hub's h1 («Hjem, januar»). */
@@ -52,11 +59,11 @@
   font-weight: 700;
 }
 
-/* Above the tab bar: its 56px tabs and 1px top border, plus the safe area. */
+/* Above the tab bar, `--space-3` clear of it: the bar's height includes the safe area. */
 .cta {
   position: fixed;
   right: var(--space-4);
-  bottom: calc(57px + var(--space-3) + env(safe-area-inset-bottom));
+  bottom: calc(var(--tabbar-height) + var(--space-3));
   left: var(--space-4);
   z-index: 25;
 }
@@ -64,6 +71,9 @@
 @media (width >= 768px) {
   .hub {
     padding-bottom: 0;
+
+    /* No tab bar, and the CTA is sticky: the clearance stays EXPERIENCE's 150px. */
+    --focus-clear-bottom: 150px;
   }
 
   .cta {

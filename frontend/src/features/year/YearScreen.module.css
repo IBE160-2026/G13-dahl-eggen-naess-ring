@@ -9,7 +9,7 @@
 
 /* Focus not obscured (2.4.11): a focused control scrolls clear of the fixed tab bar. */
 .year :focus {
-  scroll-margin-bottom: 150px;
+  scroll-margin-bottom: var(--focus-clear-bottom);
 }
 
 .head {
