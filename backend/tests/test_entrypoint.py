@@ -88,6 +88,17 @@ def test_local_waits_migrates_and_seeds_an_empty_database(tmp_path: Path) -> Non
     assert sorted(calls[2:]) == sorted([SEED, UVICORN])
 
 
+def test_every_local_start_runs_the_seed_again(tmp_path: Path) -> None:
+    # The seed itself decides what is missing or unfinished (`seed --if-empty`), so a seed
+    # stopped with the stack is finished on the next start: nothing here skips it.
+    for start in ("first", "second"):
+        folder = tmp_path / start
+        folder.mkdir()
+        calls = _with_background_seed(folder, _run(folder, "local"))
+        assert calls[:2] == [WAIT, UPGRADE]
+        assert sorted(calls[2:]) == sorted([SEED, UVICORN])
+
+
 def test_a_failing_local_seed_still_starts_uvicorn(tmp_path: Path) -> None:
     # An examiner's stack must start; pytest catches a broken seed before the merge.
     calls = _with_background_seed(tmp_path, _run(tmp_path, "local", fail_on=SEED))

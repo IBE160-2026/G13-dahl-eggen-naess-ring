@@ -40,7 +40,7 @@ Playtesten kjører det samme oppsettet på Vercel, Railway og Supabase. Hvordan 
 
 ### Testspillere
 
-Første gang `docker compose up` starter på en tom database, lager backenden testspillere, så du kan se spillet midt i et liv uten å spille fra januar. Alle har passordet **`testspiller`**. De lages ved å spille livet fra måned 1 gjennom den vanlige spillmotoren, aldri ved å skrive tilstand rett i databasen (Story 2.9). Det skjer bare lokalt og i CI, aldri i playtesten. Testspillerne lages i bakgrunnen mens appen allerede svarer, så de første minuttene etter oppstart kan noen av dem mangle ennå. Når `docker compose logs backend` viser `seed: finished in … s`, finnes alle.
+Når `docker compose up` starter, lager backenden testspillerne som mangler, så du kan se spillet midt i et liv uten å spille fra januar. Alle har passordet **`testspiller`**. De lages ved å spille livet fra måned 1 gjennom den vanlige spillmotoren, aldri ved å skrive tilstand rett i databasen (Story 2.9). Det skjer bare lokalt og i CI, aldri i playtesten. Testspillerne lages i bakgrunnen mens appen allerede svarer, så de første minuttene etter oppstart kan noen av dem mangle ennå. Når `docker compose logs backend` viser `seed: finished in … s`, finnes alle. En testspiller kan logges inn på først når livet dens er spilt ferdig. Stoppes stacken før det, spilles livet på nytt fra måned 1 ved neste oppstart. Oppstarten rører aldri en testspiller som er ferdig, så et liv du har spilt videre på, beholdes. En database som ble seedet før denne rettelsen (12. desember 2026), kan likevel ha en testspiller som står fast i en tidlig måned: den gamle seeden ga passordet før livet var spilt, så den regnes som ferdig. Det retter du med `docker compose exec backend sh -c "python -m app.cli clear-game-data && python -m app.cli seed"` (sletter ALLE liv) eller `docker compose down -v`.
 
 For sensor og testing i nettleseren (spiller det nyeste innholdsbiblioteket, så tallene kan endre seg når innholdet endres). De spiller som en forsiktig spiller: de tar deltidsjobben og velger det første de har råd til på brukskontoen, ellers det første som er gratis, så pengene ikke går tomme (D5 i retrospektiven for Epic 4, #368):
 
@@ -82,8 +82,8 @@ Alle har passordet **`testspiller`**. CI-spillernes valg ligger i `backend/app/f
 Kommandoer (lokalt med `docker compose exec backend …`, eller fra `backend/` med `APP_ENV` og `DATABASE_URL` satt som for testene). En kjede med `&&` kjører du i containeren som `docker compose exec backend sh -c "python -m app.cli clear-game-data && python -m app.cli seed"`; ellers gjelder `exec` bare den første kommandoen:
 
 ```sh
-python -m app.cli seed --if-empty        # gjør ingenting hvis det finnes brukere (det entrypoint kjører)
-python -m app.cli seed                   # lager testspillerne som mangler
+python -m app.cli seed --if-empty        # lager testspillerne som mangler eller ikke ble ferdige, ellers ingenting (det entrypoint kjører)
+python -m app.cli seed                   # det samme, og spiller livet på nytt for en testspiller uten liv
 python -m app.cli clear-game-data && python -m app.cli seed   # sletter ALLE liv og hvilke «Forenklet»-merknader som er sett, også dine egne, og spiller testspillernes liv på nytt
 ```
 
