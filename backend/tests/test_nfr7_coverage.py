@@ -12,11 +12,15 @@ What the Test cell may hold, in order:
 - `::test_b`: another test in the same file as the reference before it;
 - `[3]`: another parameter of the test before it;
 - `frontend/....test.ts` followed by «title»: a Vitest or Playwright test, the first argument
-  of an `it(` or `test(` call (not `.skip` or `.todo`);
+  of an `it(` or `test(` call (not `.skip` or `.todo`, and not in a comment). A title with
+  «» of its own is written as is: ««Året ›» opens the year»; the title runs to the » that
+  closes its first «, so its own «» must pair up;
 - any other code (`state`, `null`) and text is prose and ignored. Code that looks like a path
   but is none of the above makes the row unreadable.
 
-The rows are numbered 1..N in order through the file, so a deleted row is named too.
+The rows are numbered 1..N in order through the file, so a deleted row is named too. In a
+table whose header has `#` and `Test`, every row but the `---` line must start with its
+number; one that doesn't (empty, `★`, `TBD`) is named as unreadable.
 """
 
 import os
@@ -30,7 +34,12 @@ BACKEND = Path(__file__).resolve().parents[1]
 ROOT = BACKEND.parent
 TABLE = ROOT / "frontend" / "e2e" / "nfr-7-coverage.md"
 
-_TOKEN = re.compile(r"`([^`]+)`|«([^»]+)»")
+_SEPARATOR = re.compile(r":?-+:?")
+# A JS string (kept) or a comment (blanked) in a test file.
+_JS_STRING_OR_COMMENT = re.compile(
+    r"(\"(?:\\.|[^\"\\\n])*\"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`)|//[^\n]*|/\*.*?\*/",
+    re.S,
+)
 _NODE = re.compile(r"([\w./-]+\.py)::(\w+(?:::\w+)*)(\[.+\])?")
 _SAME_FILE = re.compile(r"::(\w+(?:::\w+)*)(\[.+\])?")
 _PARAMETER = re.compile(r"\[.+\]")
@@ -59,6 +68,37 @@ class FrontendRef:
 Ref = PytestRef | FrontendRef
 
 
+def _tokens(cell: str) -> list[tuple[str | None, str | None]]:
+    """The cell's code spans as (code, None) and «titles» as (None, title), in order. A title
+    runs to the » that closes its first «, so «» inside it pair up; an unclosed « is
+    (None, None)."""
+    tokens: list[tuple[str | None, str | None]] = []
+    i = 0
+    while i < len(cell):
+        if cell[i] == "`":
+            end = cell.find("`", i + 1)
+            if end == -1:
+                break
+            if end > i + 1:
+                tokens.append((cell[i + 1 : end], None))
+            i = end + 1
+        elif cell[i] == "«":
+            depth, end = 0, -1
+            for j in range(i, len(cell)):
+                depth += {"«": 1, "»": -1}.get(cell[j], 0)
+                if depth == 0:
+                    end = j
+                    break
+            if end == -1:
+                tokens.append((None, None))
+                break
+            tokens.append((None, cell[i + 1 : end]))
+            i = end + 1
+        else:
+            i += 1
+    return tokens
+
+
 def _parse_cell(row: int, cell: str) -> tuple[list[Ref], list[str]]:
     refs: list[Ref] = []
     problems: list[str] = []
@@ -69,13 +109,16 @@ def _parse_cell(row: int, cell: str) -> tuple[list[Ref], list[str]]:
     def unreadable(why: str) -> None:
         problems.append(f"row {row}: unreadable: {why}")
 
-    for match in _TOKEN.finditer(cell):
-        code, title = match.group(1), match.group(2)
+    for code, title in _tokens(cell):
+        if code is None and title is None:
+            unreadable("a «title» with no closing »")
+            continue
         if title is not None:
             if pending_frontend is not None:
                 refs.append(FrontendRef(row, pending_frontend, title))
                 pending_frontend = None
             continue
+        assert code is not None
         if pending_frontend is not None:
             unreadable(f"`{pending_frontend}` has no «title» after it")
             pending_frontend = None
@@ -119,8 +162,15 @@ def parse_table(text: str) -> tuple[list[Ref], list[str]]:
         if cells[0] == "#":
             test_column = cells.index("Test") if "Test" in cells else None
             continue
+        if all(_SEPARATOR.fullmatch(cell) for cell in cells):
+            continue
         number = _FIRST_NUMBER.search(cells[0])
         if number is None:
+            if test_column is not None:
+                problems.append(
+                    f"a row after row {expected - 1}: unreadable: its first cell "
+                    f"`{cells[0]}` isn't a row number"
+                )
             continue
         row = int(number.group())
         if not cells[0].isdigit():
@@ -147,6 +197,12 @@ def _titled(title: str) -> re.Pattern[str]:
     )
 
 
+def _without_comments(source: str) -> str:
+    """`source` with its `//` and `/* */` comments blanked; strings are kept as they are, so a
+    `//` inside one is no comment."""
+    return _JS_STRING_OR_COMMENT.sub(lambda match: match.group(1) or " ", source)
+
+
 def check(refs: list[Ref], collected: set[str], backend: Path, root: Path) -> list[str]:
     """One line per reference whose file or test is gone."""
     missing: list[str] = []
@@ -155,7 +211,7 @@ def check(refs: list[Ref], collected: set[str], backend: Path, root: Path) -> li
             path = root / ref.file
             if not path.is_file():
                 missing.append(f"row {ref.row}: {ref.file} does not exist («{ref.title}»)")
-            elif not _titled(ref.title).search(path.read_text(encoding="utf-8")):
+            elif not _titled(ref.title).search(_without_comments(path.read_text(encoding="utf-8"))):
                 missing.append(f"row {ref.row}: {ref.file} has no test «{ref.title}»")
         elif not (backend / ref.file).is_file():
             missing.append(f"row {ref.row}: {ref.file} does not exist ({ref.node})")
@@ -308,6 +364,37 @@ def test_a_gap_a_duplicate_or_a_number_that_isnt_plain_is_named() -> None:
     ]
 
 
+def test_a_row_whose_first_cell_isnt_a_number_is_unreadable() -> None:
+    _, problems = _parse(
+        "| 1 | a | `tests/x.py::test_a` | API |",
+        "|     | b | `tests/x.py::test_b` | API |",
+        "| ★ | c | `tests/x.py::test_c` | API |",
+        "| TBD | d | `tests/x.py::test_d` | API |",
+        "| 2 | e | `tests/x.py::test_e` | API |",
+    )
+    assert problems == [
+        "a row after row 1: unreadable: its first cell `` isn't a row number",
+        "a row after row 1: unreadable: its first cell `★` isn't a row number",
+        "a row after row 1: unreadable: its first cell `TBD` isn't a row number",
+    ]
+
+
+def test_a_title_with_its_own_guillemets_is_read_whole() -> None:
+    refs, problems = _parse(
+        "| 1 | a | `frontend/e2e/aaret.spec.ts` ««Året ›» opens the year» (Playwright); "
+        "`frontend/src/b.test.ts` «says «nei» then «ja»», «prose» | API |",
+        "| 2 | b | `frontend/src/b.test.ts` «unclosed «title» | API |",
+    )
+    assert refs == [
+        FrontendRef(1, "frontend/e2e/aaret.spec.ts", "«Året ›» opens the year"),
+        FrontendRef(1, "frontend/src/b.test.ts", "says «nei» then «ja»"),
+    ]
+    assert problems == [
+        "row 2: unreadable: a «title» with no closing »",
+        "row 2: unreadable: `frontend/src/b.test.ts` has no «title» after it",
+    ]
+
+
 def test_a_table_with_no_test_column_is_unreadable() -> None:
     refs, problems = parse_table(
         "| # | Case | Level |\n| --- | --- | --- |\n| 1 | a `tests/x.py::test_a` | API |\n"
@@ -329,6 +416,10 @@ def test_a_renamed_or_deleted_test_fails_naming_the_row_and_the_reference(
         "  it.only(`kept too`, () => {});\n"
         "  it.skip('skipped', () => {});\n"
         "  // 'in a comment'\n"
+        "  // it('gone', () => {});\n"
+        '  /* test("gone too", () => {});\n'
+        "  */\n"
+        '  it("keeps // in its title", () => {});\n'
         "});\n",
         encoding="utf-8",
     )
@@ -343,6 +434,8 @@ def test_a_renamed_or_deleted_test_fails_naming_the_row_and_the_reference(
         "| 7 | r | `frontend/a.test.ts` «a group»; `frontend/a.test.ts` «skipped» | API |",
         "| 8 | s | `frontend/a.test.ts` «in a comment» | API |",
         "| 9 | t | `frontend/gone.test.ts` «kept» | API |",
+        "| 10 | u | `frontend/a.test.ts` «gone»; `frontend/a.test.ts` «gone too» | API |",
+        "| 11 | v | `frontend/a.test.ts` «keeps // in its title» | API |",
     )
     assert check(refs, collected, backend, tmp_path) == [
         "row 2: tests/x.py::test_old is not collected",
@@ -353,4 +446,6 @@ def test_a_renamed_or_deleted_test_fails_naming_the_row_and_the_reference(
         "row 7: frontend/a.test.ts has no test «skipped»",
         "row 8: frontend/a.test.ts has no test «in a comment»",
         "row 9: frontend/gone.test.ts does not exist («kept»)",
+        "row 10: frontend/a.test.ts has no test «gone»",
+        "row 10: frontend/a.test.ts has no test «gone too»",
     ]

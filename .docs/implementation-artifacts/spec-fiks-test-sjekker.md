@@ -110,6 +110,13 @@ IDs: NFR-7 (the coverage table), NFR-9 (the month timing gate), FR-49 and AD-4 (
   - `[low]` `[defer]` Intent I6: test_seed.py errors with no issue — same as Blind B5.
   - `[low]` `[reject]` Intent I7: the work is framed as «Fiks», not `Story X.Y:` — the shared rules for this run require `Fiks: ` commits and leave the PR to the main session.
 
+### 2026-12-12 — Review pass (`/code-review high` on PR #514, from the main session)
+- verdicts: 3 findings — high 0, medium 3, low 0, false 0, maybe-false 0
+- findings:
+  - `[medium]` `[patch]` A row whose first cell holds no number (`|     |`, `★`, `—`, `TBD`) was skipped silently, so its test was never checked — `parse_table` now skips only the `---` line and names every other row without a plain number in a table whose header has `#` and `Test` (`a row after row N: unreadable: …`); test `test_a_row_whose_first_cell_isnt_a_number_is_unreadable`.
+  - `[medium]` `[patch]` `_titled` searched raw text, so `// it("title")` or a `/* test("title") */` block counted — `check` now searches `_without_comments(source)`, which blanks `//` and `/* */` comments and keeps strings (a `//` inside a title stays); the check test has `// it('gone')`, a `/* test("gone too") */` block and a title holding `//`.
+  - `[medium]` `[patch]` A title with «» of its own (244 frontend titles, e.g. «Året ›» in `aaret.spec.ts`) could not be named: `_TOKEN` stopped at the first inner » — the cell is read by `_tokens`, where a title runs to the » that closes its first «, so inner «» pair up (all 244 titles in the repo have balanced «»); an unclosed « is unreadable. The coverage file's note says so; test `test_a_title_with_its_own_guillemets_is_read_whole`.
+
 ## Design Notes
 
 **Why a subprocess collection.** The issue asks for pytest collection: a parameter id such as `[36-8452-0-422-invalid_option]` is generated from the values, so only pytest knows it. Collecting just the named files (31 files, 859 ids) from `backend/` takes about 3.5 s and needs no database (collection runs no fixtures). On today's `main` all 76 rows (97 references) resolve, so no row was corrected.
@@ -139,12 +146,12 @@ Status: done
 **Summary.** #486: `backend/tests/test_nfr7_coverage.py` checks every reference in `frontend/e2e/nfr-7-coverage.md` against pytest's own collection (node ids with parameter ids, class ids, `::`/`[id]` continuations) and Vitest/Playwright titles as `it(`/`test(` titles, and requires rows 1..N in order. All 76 rows (97 references) resolve on `main`, so no row was corrected. #436: measured, the December copy costs about 0.4 ms per December view and is kept; the code read finds it correct. No engine code changed.
 
 **Files.**
-- `backend/tests/test_nfr7_coverage.py` -- new: the table check and 9 parser/check tests on made-up rows.
+- `backend/tests/test_nfr7_coverage.py` -- new: the table check and 11 parser/check tests on made-up rows.
 - `frontend/e2e/nfr-7-coverage.md` -- the «Checked in CI.» paragraph; no row changed.
 - `.docs/implementation-artifacts/spec-fiks-test-sjekker.md` -- this spec, with the #436 measurement and code read.
 
 **Review.** 29 findings: patched 11 (2 medium groups: row numbering, frontend titles; the rest low), deferred 2 (one item: test_seed.py under `-n 4`), rejected 16 with reasons in the triage log. Follow-up review: true. Patched entries: 2 medium, 0 high, 9 low. The unverified risk: the row-numbering rule and the `_titled` matcher were written after the reviewers read the diff, so no reviewer has seen them.
 
-**Verification.** `uv run pytest tests/test_nfr7_coverage.py -q` 10 passed (3.3 s); with `-n 2` 10 passed; `ruff check`, `ruff format --check`, `lint-imports --no-cache` (5 kept) clean; prettier `--check` on the markdown clean. #436: the gate alone five times and the whole suite with `-n 4` once, on a scratch Postgres container that was removed afterwards.
+**Verification.** `uv run pytest tests/test_nfr7_coverage.py -q` 12 passed (3.5 s) after the `/code-review` fixes; with `-n 2` 12 passed; `ruff check`, `ruff format --check`, `lint-imports --no-cache` (5 kept) clean; prettier `--check` on the markdown clean. #436: the gate alone five times and the whole suite with `-n 4` once, on a scratch Postgres container that was removed afterwards.
 
 **Residual risks.** The check starts a nested `pytest --collect-only` and relies on collection staying free of database access. A frontend title held in a variable or a `test.each` table would be reported missing.
