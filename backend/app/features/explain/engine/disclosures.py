@@ -30,8 +30,10 @@ arrive. D4 has no «shown first when» in the brief and covers both, so it sits 
 follows the card or the loan, D21 and D5 the loan. D20 (the payment plan) sits on its own
 screen, `crisis`: the crisis step is the only place the plan is offered (Story 7.8), a Hjem
 gate that hides the hub, so D20 is active while the step offers «Del opp hele kortgjelden».
-The trigger mirrors `credit`'s option from shared data (`_Now.plan_offered`), never imports
-it (AD-21). D7 (family loans) has no trigger yet (#419); it is on «Om tallene» meanwhile.
+The trigger (`_Now.plan_offered`) reads `credit`'s fact `payment_plan_offered` (#498: the
+step's own rule, so it cannot drift) and checks the stored event's text for the option,
+content's part; it never imports `credit` (AD-21). D7 (family loans) has no trigger yet
+(#419); it is on «Om tallene» meanwhile.
 D2, D6 and D1 have no «shown first when» in the brief, so each sits on the screen that
 shows its figure; D19 sits on the bank, where the negative balance shows, and D17 sits on
 the hub, where the first session lands.
@@ -57,7 +59,7 @@ from app.shared.engine.content_model import (
 from app.shared.engine.context import ViewContext
 from app.shared.engine.ledger import SAVINGS_COVER, SYSTEM, LedgerSection, choice_cause
 from app.shared.engine.selection import crisis_item
-from app.shared.engine.state import LAST_MONTH, GameCore, section
+from app.shared.engine.state import GameCore, section
 from app.shared.engine.unlocks import has_opened, row_for
 from app.shared.engine.view import HUB_SUMMARY
 from app.shared.engine.wellbeing import WellbeingSection
@@ -134,17 +136,14 @@ class _Now:
 
     @property
     def plan_offered(self) -> bool:
-        """The open crisis step offers the payment plan (Story 7.8, FR-32b): a crisis is open,
-        its stored event has the plan's text, the card owes something, no plan runs, and the
-        plan's first instalment lands by month 60. Mirrors `credit`'s option and
-        `step_options` from shared data."""
-        if not self.fact("crisis_open") or self.fact("has_payment_plan"):
-            return False
-        month = self.core.current_month
-        if month + 1 > LAST_MONTH or self.book.card.amount <= 0:
+        """The open crisis step offers the payment plan (Story 7.8, FR-32b, #498): `credit`'s
+        fact `payment_plan_offered` (a crisis is open, the card owes something, no plan runs,
+        the first instalment lands by month 60) and its stored event has the plan's text,
+        content's part, which a fact provider cannot read."""
+        if not self.fact("payment_plan_offered"):
             return False
         state, library = self.vctx.state, self.vctx.content
-        stored = crisis_item(state, month) if state is not None else None
+        stored = crisis_item(state, self.core.current_month) if state is not None else None
         if stored is None or library is None:
             return False
         event = library.events.get(stored.id)
