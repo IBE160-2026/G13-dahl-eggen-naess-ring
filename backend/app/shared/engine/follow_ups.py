@@ -15,8 +15,11 @@ chosen with an option that sets a flag its follow-up requires (selection kind
 - `take_follow_up`: in a month a follow-up may take (`may_take`: an active month, or a
   month after the last active one, 59 and 60 by default: «makes month 59 or 60
   active»), the waiting items due by now are checked in (due, opened, id) order. A
-  required flag not set drops one (`flag_cleared`); an age out of range or a blocking
-  flag set drops it (`no_fit`), so it is never shown out of range; the first that fits
+  required flag its opener's chosen option set and that is no longer set drops one
+  (`flag_cleared`, FR-46c: «whose required flag is no longer set»); with no choice record
+  for the opener, any required flag not set does. Any other required flag not set (one
+  the opener never set, #378), an age out of range or a blocking flag set drops it
+  (`no_fit`), so it is never shown out of range; the first that fits
   is the month's event and `arrived`; the rest wait unchecked (pushed out) until a
   month they may take. In month 60 every one still waiting is dropped (`no_month`);
   `drop_waiting` does the same in a month another kind took (Story 7.6).
@@ -28,15 +31,29 @@ default, so an older document loads with an empty schedule and no `STATE_SCHEMA`
 
 An opener is drawable only when its longest delay lands by the last active month
 (`opener_drawable`), so a follow-up always has an active month at or after its due month.
+
+`option_flags` (the flags an event's option sets, its effects typed by their handlers) is
+here so `phone`'s proposer and the drop rule read flags the same way; `flag_cleared` is
+the one rule the drop and the year view's boomerang hint (`shared/engine/view.py`) share,
+so the hint isn't shown for a follow-up that will be dropped `flag_cleared`. This module
+can't import `effects.py` (kernel → follow_ups → effects → kernel), so it types an
+effect's params from `EffectTable.handlers` itself.
 """
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.shared.engine.content_model import ConfigFigures, Event, LibraryVersion
-from app.shared.engine.context import KernelContext
+from app.shared.engine.choices import event_records
+from app.shared.engine.content_model import (
+    ConfigFigures,
+    EffectParams,
+    EffectRef,
+    Event,
+    LibraryVersion,
+)
+from app.shared.engine.context import EffectTable, KernelContext
 from app.shared.engine.draws import follow_up_delay_key
 from app.shared.engine.facts import event_flags_set
 from app.shared.engine.state import LAST_MONTH, age_in_months, section, with_section
@@ -123,6 +140,70 @@ def opener_drawable(event: Event, month: int, figures: ConfigFigures) -> bool:
     return month + boomerang.delay.max <= last_active_month(figures)
 
 
+# --- the flags ------------------------------------------------------------------------
+
+
+def _typed(effects: EffectTable, ref: EffectRef) -> EffectParams:
+    """The effect's params as its kind's `ParamModel` (as `effects.typed_params`)."""
+    handler = effects.handlers.get(ref.kind)
+    if handler is None:
+        if ref.typed is not None:
+            return ref.typed
+        raise LookupError(f"no effect handler for the kind {ref.kind!r}")
+    if isinstance(ref.params, handler.param_model):
+        return ref.params
+    return handler.param_model.model_validate(ref.params)
+
+
+def option_flags(event: Event, option: int, effects: EffectTable) -> frozenset[str]:
+    """The flags option `option` of `event` sets, its effects typed by their handlers."""
+    if not 0 <= option < len(event.options):
+        return frozenset()
+    flags: frozenset[str] = frozenset()
+    for ref in event.options[option].effects:
+        flags |= _typed(effects, ref).flags_set()
+    return flags
+
+
+def opened_flags(
+    state: BaseModel, library: LibraryVersion, effects: EffectTable, item: ScheduledFollowUp
+) -> frozenset[str] | None:
+    """The flags the option chosen for `item`'s opener (in the month it was opened) set;
+    None when there is no such choice record or the library lacks the opener."""
+    record = next(
+        (r for r in event_records(state) if r.event_id == item.opener and r.month == item.opened),
+        None,
+    )
+    opener = library.events.get(item.opener)
+    if record is None or not isinstance(opener, Event):
+        return None
+    return option_flags(opener, record.option, effects)
+
+
+def flag_cleared(event: Event, flags: frozenset[str], opened: frozenset[str] | None) -> bool:
+    """Whether a required flag of follow-up `event` that its opener's chosen option set
+    (`opened`) is no longer set in `flags` (FR-46c). With `opened` None (no choice record
+    for the opener) any required flag not set counts."""
+    missing = {flag for flag in event.requires_flags if flag not in flags}
+    return bool(missing if opened is None else missing & opened)
+
+
+def has_flag_cleared(
+    state: BaseModel,
+    library: LibraryVersion,
+    effects: EffectTable,
+    facts: Mapping[str, object],
+    item: ScheduledFollowUp,
+) -> bool:
+    """Whether waiting `item` would be dropped `flag_cleared` with `facts`' flags; False
+    when the library lacks it at its version (that is `no_fit`)."""
+    event = library.events.get(item.id)
+    if not isinstance(event, Event) or event.version != item.version:
+        return False
+    opened = opened_flags(state, library, effects, item)
+    return flag_cleared(event, event_flags_set(facts), opened)
+
+
 # --- the schedule ---------------------------------------------------------------------
 
 
@@ -185,14 +266,21 @@ def schedule[S: BaseModel](
 
 
 def _drop_reason(
-    library: LibraryVersion, item: ScheduledFollowUp, month: int, flags: frozenset[str]
+    library: LibraryVersion,
+    item: ScheduledFollowUp,
+    month: int,
+    flags: frozenset[str],
+    opened: frozenset[str] | None,
 ) -> DropReason | None:
-    """Why `item` can't arrive in `month`, or None when it fits."""
+    """Why `item` can't arrive in `month`, or None when it fits. `opened` is the flags its
+    opener's chosen option set (`opened_flags`)."""
     event = library.events.get(item.id)
     if not isinstance(event, Event) or event.version != item.version:
         return "no_fit"
-    if not all(flag in flags for flag in event.requires_flags):
+    if flag_cleared(event, flags, opened):
         return "flag_cleared"
+    if not all(flag in flags for flag in event.requires_flags):
+        return "no_fit"
     age = age_in_months(month)
     if not event.age.from_months <= age <= event.age.to_months:
         return "no_fit"
@@ -228,7 +316,8 @@ def take_follow_up[S: BaseModel](
     taken: ScheduledFollowUp | None = None
     for index in due:
         item = items[index]
-        reason = _drop_reason(ctx.content, item, month, flags)
+        opened = opened_flags(state, ctx.content, ctx.effects, item)
+        reason = _drop_reason(ctx.content, item, month, flags, opened)
         if reason is not None:
             items[index] = item.model_copy(
                 update={"status": "dropped", "month": month, "reason": reason}
@@ -268,7 +357,8 @@ def drop_waiting[S: BaseModel](state: S, ctx: KernelContext, month: int) -> S:
     flags = event_flags_set(ctx.facts)
     for index in _due(items, month):
         item = items[index]
-        reason = _drop_reason(ctx.content, item, month, flags)
+        opened = opened_flags(state, ctx.content, ctx.effects, item)
+        reason = _drop_reason(ctx.content, item, month, flags, opened)
         if reason is None:
             break
         items[index] = item.model_copy(

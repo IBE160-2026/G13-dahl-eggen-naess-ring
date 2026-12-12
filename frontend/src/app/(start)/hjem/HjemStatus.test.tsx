@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import type { GameApiResult, PlayerView } from "@/shared/api/client";
 import { FIGURES_CHANGED_MESSAGE, OTHER_DEVICE_MESSAGE, SAVED_LINE } from "@/shared/api/messages";
+import { setChrome } from "@/shared/api/store";
 import {
   APRIL_DONE_VIEW,
   APRIL_EVENT_VIEW,
@@ -888,6 +889,17 @@ describe("/hjem, the game root", () => {
     expect(screen.getByRole("button", { name: "Spill på nytt" })).not.toHaveAttribute(
       "aria-disabled",
     );
+  });
+
+  it("the ending shows the gate's chrome line under «Spill på nytt» (issue 378)", async () => {
+    getGameAnswer.mockResolvedValue({ kind: "ok", data: envelope(COMPLETED_VIEW) });
+    render(<HjemStatus />);
+    const ending = COMPLETED_VIEW.year!.ending!;
+    await screen.findByRole("heading", { level: 1, name: ending.heading });
+    act(() => setChrome(OTHER_DEVICE_MESSAGE));
+    const button = screen.getByRole("button", { name: "Spill på nytt" });
+    const line = screen.getByText(OTHER_DEVICE_MESSAGE);
+    expect(button.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("«Spill på nytt» shows the life-goal screen with focus and sends nothing; its start names the completed life (Story 4.6)", async () => {

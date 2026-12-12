@@ -503,6 +503,31 @@ def test_the_bank_lists_the_running_costs_with_their_stop_lock() -> None:
     ]
 
 
+@pytest.mark.parametrize(
+    ("event_id", "title"),
+    [
+        # #378: an open option's choice names the option, not «Faste utgifter».
+        ("experience", "Den store opplevelsen"),
+        # An option the library lacks falls back to the shared text (v1: «Faste utgifter»).
+        ("not_an_option", "Post out_costs"),
+    ],
+)
+def test_a_cost_started_by_an_open_option_is_named_by_the_option(event_id: str, title: str) -> None:
+    state = _started(current=100, costs=(_cost(),))
+    state, _ = record_choice(
+        state,
+        month=5,
+        event_id=event_id,
+        event_version=1,
+        option=0,
+        stress=0,
+        social=0,
+        kind="option",
+    )
+    (cost,) = _bank(_at(state, 7)).everyday_costs
+    assert cost.title == title
+
+
 def test_a_cost_whose_binding_ends_this_year_names_the_month_only() -> None:
     state = _at(_with_choice(_started(current=100, costs=(_cost(binding=3),))), 7)
     (cost,) = _bank(state).everyday_costs
@@ -616,6 +641,24 @@ def test_the_summary_shows_the_spending_with_the_levels_examples() -> None:
         ),
         ("money.costs", "Post out_costs", -139, f"{MINUS}139{NBSP}kr", "Hendelse E-001"),
     ]
+
+
+def test_the_summary_names_a_cost_an_open_option_started_by_the_option() -> None:
+    """#378: the moped's insurance and fuel run under its `option` choice; the costs row
+    names the option («Den store opplevelsen» here), not «Faste utgifter»."""
+    state = _at(_started(current=50_000, costs=(_cost(),)), 5)
+    state, _ = record_choice(
+        state,
+        month=5,
+        event_id="experience",
+        event_version=1,
+        option=0,
+        stress=0,
+        social=0,
+        kind="option",
+    )
+    costs = [row for row in _summary(_continue(state)) if row[0] == "money.costs"]
+    assert [row[4] for row in costs] == ["Den store opplevelsen"]
 
 
 def test_a_month_with_no_spending_and_no_costs_has_an_empty_summary() -> None:

@@ -27,7 +27,7 @@ from app.features.phone.engine.options import (
 )
 from app.features.phone.engine.view import PhonePart
 from app.shared.engine import goals
-from app.shared.engine.choices import ChoiceRecord, ChoicesSection
+from app.shared.engine.choices import ChoiceRecord, ChoicesSection, record_choice
 from app.shared.engine.content_model import ContentSet, EffectParams, Message
 from app.shared.engine.context import KernelContext
 from app.shared.engine.draws import Draws
@@ -437,6 +437,65 @@ def test_the_summer_job_is_taken_like_the_jobs_never_here() -> None:
     assert held is not None
     assert (held.status, held.status_text) == ("taken", "Du har tatt sommerjobben.")
     assert propose_offer_messages(taken, _ctx(taken, content), 30) == []
+
+
+@pytest.mark.parametrize(
+    ("month", "status", "text"),
+    [
+        # #378: outside an offer month after its first offer, the summer job's offer has
+        # lapsed (`take_job` takes it only in 18, 30 and 42), with the year in another year.
+        (20, "expired", "Tilbudet varte ut juni."),
+        (25, "expired", "Tilbudet varte ut juni 2027."),
+        (31, "expired", "Tilbudet varte ut juni."),
+        (50, "expired", "Tilbudet varte ut juni 2029."),
+        (18, "available", None),
+        (30, "available", None),
+        (42, "available", None),
+        (17, "locked", "fra 16 år"),
+    ],
+)
+def test_the_summer_jobs_offer_lapses_outside_its_offer_months(
+    month: int, status: str, text: str | None
+) -> None:
+    content = _content(summer_job=SUMMER_JOB)
+    state = _state(month, goal="save_big", offer_in=None)
+    item = content.libraries["v1"].option("summer_job")
+    shown = option_view(state, content.libraries["v1"], config(), _ctx(state).facts, item, month)
+    assert shown is not None
+    assert (shown.status, shown.status_text) == (status, text)
+    assert shown.locked == (status != "available")
+
+
+def test_a_held_summer_job_reads_taken_outside_an_offer_month() -> None:
+    content = _content(summer_job=SUMMER_JOB)
+    held = _state(19, goal="save_big", flags=("has_summer_job",), offer_in=None)
+    item = content.libraries["v1"].option("summer_job")
+    facts = _ctx(held, content).facts
+    shown = option_view(held, content.libraries["v1"], config(), facts, item, 19)
+    assert shown is not None
+    assert (shown.status, shown.status_text) == ("taken", "Du har tatt sommerjobben.")
+
+
+@pytest.mark.parametrize("month", [20, 25])
+def test_a_summer_job_taken_in_its_offer_month_reads_taken_after_it_is_paid(month: int) -> None:
+    """Taken in 18 (work's `take_job` records it there) and paid in July, so
+    `has_summer_job` is cleared: the offer was accepted, not missed."""
+    content = _content(summer_job=SUMMER_JOB)
+    state = _state(month, goal="save_big", offer_in=None)
+    state, _ = record_choice(
+        state,
+        month=18,
+        event_id="summer_job",
+        event_version=1,
+        option=0,
+        stress=0,
+        social=0,
+        kind="option",
+    )
+    item = content.libraries["v1"].option("summer_job")
+    shown = option_view(state, content.libraries["v1"], config(), _ctx(state).facts, item, month)
+    assert shown is not None
+    assert (shown.status, shown.status_text) == ("taken", "Du har tatt sommerjobben.")
 
 
 def test_the_experiences_offer_isnt_proposed_once_it_is_bought() -> None:

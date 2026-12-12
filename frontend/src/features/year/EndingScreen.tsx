@@ -18,6 +18,10 @@
 // start screens follow, and only the life-goal screen sends the start (AD-17), which replaces
 // the completed life. Nothing is sent from here, so it works offline too.
 //
+// The gate's chrome line (AD-17; «Spillet ble oppdatert på en annen enhet.»), which
+// FocusManager reads after the heading, shows under «Spill på nytt» (#378). It has no «Prøv
+// igjen»: this screen sends nothing.
+//
 // Story 6.2: the planned activities month 60's end dropped are listed as «Ble ikke noe av»
 // note cards before the button, since no month follows to show them (the plan's `dropped`).
 //
@@ -28,6 +32,7 @@ import { useId } from "react";
 import type { PlayerView } from "@/shared/api/client";
 import { DROPPED_NOTES_LABEL } from "@/shared/api/messages";
 import { Button } from "@/shared/ui/Button/Button";
+import { ChromeLine } from "@/shared/ui/ChromeLine/ChromeLine";
 import {
   DisclosureInfo,
   DisclosureNote,
@@ -51,6 +56,8 @@ type EndingScreenProps = {
   onPlayAgain: () => void;
   /** The ending's «Forenklet» disclosures (Story 9.3); none when left out. */
   disclosures?: ScreenDisclosures;
+  /** The gate's chrome line, shown under «Spill på nytt»; none when null. */
+  chrome?: string | null;
 };
 
 const NO_DISCLOSURES: ScreenDisclosures = { screen: "ending", note: null, seen: [] };
@@ -60,6 +67,7 @@ export function EndingScreen({
   ending,
   onPlayAgain,
   disclosures = NO_DISCLOSURES,
+  chrome = null,
 }: EndingScreenProps) {
   const choicesId = useId();
   return (
@@ -134,6 +142,7 @@ export function EndingScreen({
           {PLAY_AGAIN_LABEL}
         </Button>
       </div>
+      {chrome && <ChromeLine className={styles.chromeGap}>{chrome}</ChromeLine>}
     </div>
   );
 }

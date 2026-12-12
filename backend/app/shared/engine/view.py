@@ -38,7 +38,8 @@ or crisis and holds until continue. Its «Hva endret seg i år» is the view-row
 the parts in `vctx.rows`, so `year` lists what other slices add without importing them
 (AD-21). The teaser (FR-15) is a single-winner field: the first row of
 `TEASER_PRECEDENCE` that gives one wins (the next age unlock, then, with no unlock left,
-the boomerang hint while a scheduled follow-up waits (Story 5.5), then the ending at 20
+the boomerang hint while a scheduled follow-up waits whose opener's flag isn't cleared
+(Story 5.5, #378: one that will be dropped `flag_cleared` gives none), then the ending at 20
 from month 55). Its age and price are view fields beside its text, never placeholders
 (AD-13). The boomerang hint is one generic sentence with no name, age or price, so it is
 no locked post-it (UX-DR31), and it never names a follow-up that hasn't arrived.
@@ -92,7 +93,7 @@ from app.shared.engine.content_model import (
 )
 from app.shared.engine.context import NO_EFFECTS, EffectTable, ViewContext
 from app.shared.engine.facts import default_facts, merged_facts
-from app.shared.engine.follow_ups import waiting
+from app.shared.engine.follow_ups import has_flag_cleared, waiting
 from app.shared.engine.format import (
     MONTH_LABELS,
     MONTH_NAMES,
@@ -487,6 +488,8 @@ def _unlock_teaser(
     month: int,
     goal: LifeGoal | None,
     state: BaseModel | None,
+    facts: Mapping[str, object],
+    effects: EffectTable,
 ) -> TeaserView | None:
     row = next_unlock(config, month, goal)
     if row is None:
@@ -510,10 +513,17 @@ def _boomerang_teaser(
     month: int,
     goal: LifeGoal | None,
     state: BaseModel | None,
+    facts: Mapping[str, object],
+    effects: EffectTable,
 ) -> TeaserView | None:
     """A generic hint while a scheduled follow-up waits (Story 5.5): no name, age or
-    price, so nothing that hasn't arrived is shown."""
-    if state is None or not waiting(state):
+    price, so nothing that hasn't arrived is shown. A follow-up whose opener's flag is
+    cleared (it will be dropped `flag_cleared`, FR-46c) gives none (#378). It reads the
+    flags as they are in the open month, a simplification: the drop is decided at the due
+    month, so a flag set again before then brings the follow-up back with no hint now."""
+    if state is None:
+        return None
+    if all(has_flag_cleared(state, library, effects, facts, item) for item in waiting(state)):
         return None
     return TeaserView(
         kind="boomerang",
@@ -533,6 +543,8 @@ def _ending_teaser(
     month: int,
     goal: LifeGoal | None,
     state: BaseModel | None,
+    facts: Mapping[str, object],
+    effects: EffectTable,
 ) -> TeaserView | None:
     if month < ENDING_TEASER_FROM:
         return None
@@ -549,10 +561,20 @@ def _ending_teaser(
 
 
 # The single-winner teaser (AD-21): the first row that gives a teaser wins, else none.
-# Each row reads the pinned library and config, the open month, the life goal and the
-# state (None with no playthrough; the boomerang hint reads the follow-up schedule).
+# Each row reads the pinned library and config, the open month, the life goal, the
+# state (None with no playthrough; the boomerang hint reads the follow-up schedule), and
+# the facts and effect handlers (the boomerang hint's flag check).
 TeaserRow = Callable[
-    [LibraryVersion, ConfigVersion, int, LifeGoal | None, BaseModel | None], TeaserView | None
+    [
+        LibraryVersion,
+        ConfigVersion,
+        int,
+        LifeGoal | None,
+        BaseModel | None,
+        Mapping[str, object],
+        EffectTable,
+    ],
+    TeaserView | None,
 ]
 TEASER_PRECEDENCE: tuple[tuple[TeaserKind, TeaserRow], ...] = (
     ("unlock", _unlock_teaser),
@@ -567,11 +589,16 @@ def teaser_for(
     month: int,
     goal: LifeGoal | None,
     state: BaseModel | None = None,
+    *,
+    facts: Mapping[str, object] | None = None,
+    effects: EffectTable = NO_EFFECTS,
 ) -> TeaserView | None:
     """The teaser for open month `month` (FR-15): the first row of `TEASER_PRECEDENCE`
-    that gives one, or None."""
+    that gives one, or None. `facts` (the default facts when None) and `effects` give the
+    flags the boomerang hint checks."""
+    shown = facts if facts is not None else default_facts()
     for _, row in TEASER_PRECEDENCE:
-        teaser = row(library, config, month, goal, state)
+        teaser = row(library, config, month, goal, state, shown, effects)
         if teaser is not None:
             return teaser
     return None

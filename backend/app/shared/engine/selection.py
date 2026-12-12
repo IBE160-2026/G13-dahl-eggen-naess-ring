@@ -535,13 +535,16 @@ def _drawn_event[S: BaseModel](
 def _schedule_follow_ups[S: BaseModel](
     state: S, ctx: KernelContext, month: int, proposers: Sequence[Propose]
 ) -> S:
-    """The state with the new follow-ups scheduled (FR-46c)."""
-    candidates = [
-        candidate
-        for propose in proposers
-        for candidate in propose(state, ctx, month)
-        if isinstance(candidate, FollowUpCandidate)
-    ]
+    """The state with the new follow-ups scheduled (FR-46c). A `follow_up` proposer that
+    gives anything but a `FollowUpCandidate` is a bug, so it raises: a follow-up is never
+    lost without a word (#378)."""
+    candidates: list[FollowUpCandidate] = []
+    for propose in proposers:
+        for candidate in propose(state, ctx, month):
+            if not isinstance(candidate, FollowUpCandidate):
+                kind = type(candidate).__name__
+                raise SelectionError(f"a follow_up proposer gave a {kind}, not a follow-up")
+            candidates.append(candidate)
     return schedule(state, ctx, candidates)
 
 

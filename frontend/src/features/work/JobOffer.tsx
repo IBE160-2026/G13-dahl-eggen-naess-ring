@@ -6,7 +6,8 @@
 // uka · 136,41 kr i timen · 5 911 kr i måneden»), when it starts, what it replaces, and the
 // preview: kroner left after spending each month and next month's free evenings, with the
 // engine's warning when free time falls under 50. «Ta jobben» sends `take_job` with the
-// offer's option; while it saves it reads «Lagrer …», offline it is locked and described by
+// offer's option; while it saves it reads «Lagrer …», then «Prøver fortsatt …» once still
+// trying (EXPERIENCE «Still trying», #378), offline it is locked and described by
 // the offline bar, and with the engine's `locked_reason` (the setup, the last month, a
 // finished life) it is a locked button with that reason. On success the take is
 // announced with the job's start, and `onTaken` says where focus goes. A refusal
@@ -17,8 +18,8 @@
 // warn tint; when they fill the cap, `locked_reason` says why and «Ta jobben» is locked.
 import { useRouter } from "next/navigation";
 import type { PlayerView } from "@/shared/api/client";
-import { sendAction, type PendingAction } from "@/shared/api/game";
-import { LOGGED_OUT_HREF, SAVING_MESSAGE, jobTakenMessage } from "@/shared/api/messages";
+import { savingMessage, sendAction, type PendingAction } from "@/shared/api/game";
+import { LOGGED_OUT_HREF, jobTakenMessage } from "@/shared/api/messages";
 import { Button } from "@/shared/ui/Button/Button";
 import { announce } from "@/shared/ui/LiveRegion/announce";
 import { LockedButton } from "@/shared/ui/LockedButton/LockedButton";
@@ -109,7 +110,7 @@ export function JobOffer({
             aria-describedby={offline ? OFFLINE_BAR_ID : undefined}
             onClick={() => void take()}
           >
-            {takingThis ? SAVING_MESSAGE : TAKE_LABEL}
+            {takingThis ? savingMessage(pendingAction) : TAKE_LABEL}
           </Button>
         )}
       </div>

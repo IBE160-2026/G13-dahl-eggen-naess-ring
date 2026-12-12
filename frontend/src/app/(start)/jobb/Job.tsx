@@ -46,13 +46,11 @@ import { JobOffer, PreviewLines } from "@/features/work/JobOffer";
 import { disclosuresFor } from "@/features/explain/disclosures";
 import { WorkOfferCard } from "@/features/work/WorkOfferCard";
 import type { PlayerView } from "@/shared/api/client";
-import { retryNow, sendAction, type PendingAction } from "@/shared/api/game";
+import { retryNow, savingMessage, sendAction, type PendingAction } from "@/shared/api/game";
 import {
   JOB_QUIT_MESSAGE,
   JOB_TITLE,
   LOGGED_OUT_HREF,
-  SAVING_MESSAGE,
-  STILL_TRYING_MESSAGE,
   EXTRA_SHIFTS_ENDED_MESSAGE,
   IN_PLAN_LABEL,
   TO_PLAN_LABEL,
@@ -183,7 +181,7 @@ export function Job({ view, job, pendingAction, offline, chrome, session = null 
         aria-describedby={offline ? OFFLINE_BAR_ID : undefined}
         onClick={() => void ask(direction)}
       >
-        {mine ? SAVING_MESSAGE : label}
+        {mine ? savingMessage(pendingAction) : label}
       </Button>
     );
   }
@@ -246,7 +244,7 @@ export function Job({ view, job, pendingAction, offline, chrome, session = null 
                 aria-describedby={offline ? OFFLINE_BAR_ID : undefined}
                 onClick={() => void quit()}
               >
-                {quitting ? (stillTrying ? STILL_TRYING_MESSAGE : SAVING_MESSAGE) : QUIT_LABEL}
+                {quitting ? savingMessage(pendingAction) : QUIT_LABEL}
               </Button>
             )}
             {current.quit_preview && (
@@ -278,7 +276,7 @@ export function Job({ view, job, pendingAction, offline, chrome, session = null 
                     aria-describedby={offline ? OFFLINE_BAR_ID : undefined}
                     onClick={() => void endExtra()}
                   >
-                    {ending ? SAVING_MESSAGE : END_EXTRA_LABEL}
+                    {ending ? savingMessage(pendingAction) : END_EXTRA_LABEL}
                   </Button>
                 )}
                 {extra.end_preview && (

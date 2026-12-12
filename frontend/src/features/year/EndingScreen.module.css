@@ -197,3 +197,8 @@
   display: grid;
   margin-top: var(--space-6);
 }
+
+/* The gate's chrome line under «Spill på nytt» (AD-17). */
+.chromeGap {
+  margin-top: var(--space-3);
+}

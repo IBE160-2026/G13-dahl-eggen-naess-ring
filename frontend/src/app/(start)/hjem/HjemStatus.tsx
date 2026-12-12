@@ -313,6 +313,7 @@ export function HjemStatus() {
             ending={ending}
             onPlayAgain={playAgain}
             disclosures={disclosuresFor(view, session, "ending")}
+            chrome={chrome}
           />
         ) : gate === "start" && view.start ? (
           <LifeGoalScreen view={view} start={view.start} {...state} />

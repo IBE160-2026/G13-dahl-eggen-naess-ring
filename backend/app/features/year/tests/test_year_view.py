@@ -10,6 +10,8 @@ import pytest
 
 from app.features.year import contrib
 from app.features.year.engine.view import YearPart
+from app.shared.engine.choices import record_choice
+from app.shared.engine.content_model import ContentSet, EffectParams
 from app.shared.engine.follow_ups import FollowUpsSection, ScheduledFollowUp
 from app.shared.engine.kernel import Kernel, KernelBuilder
 from app.shared.engine.ledger import Balance, ClosedMonth, LedgerSection
@@ -17,7 +19,7 @@ from app.shared.engine.state import GameCore, new_state, section, with_section
 from app.shared.engine.unlocks import is_open
 from app.shared.engine.view import YEAR_END_MONEY, YearMoneyRow, view
 from app.shared.engine.wellbeing import MonthWellbeing, WellbeingSection
-from app.shared.tests.engine_fixtures import config, content_set
+from app.shared.tests.engine_fixtures import FOLLOW_UP_PAIR, config, content_set, library
 
 
 def _money_row(vctx: Any) -> YearMoneyRow | None:
@@ -327,3 +329,64 @@ def test_no_recap_during_a_setup_step_or_for_a_completed_life() -> None:
     kernel = _kernel()
     part = _year(kernel, _state(kernel, 60, "completed"))
     assert part is not None and part.recap is None
+
+
+# --- the boomerang hint's flag check (#378) ---------------------------------------------------
+
+
+class _Money(EffectParams):
+    amount: int
+
+
+class _Flag(EffectParams):
+    flag: str
+    text: str
+
+    def flags_set(self) -> frozenset[str]:
+        return frozenset({self.flag})
+
+
+def _flag_kernel(flags: frozenset[str]) -> Kernel:
+    """The year kernel with the content flags as a fact and stand-in handlers for the
+    pair's effect kinds (only `flag_set` sets a flag)."""
+    builder = KernelBuilder()
+    builder.add_slice("goal")
+    builder.add_fact("life_goal", 10, lambda state: "save_big")
+    builder.add_fact("avatar_done", 11, lambda state: True)
+    builder.add_fact("gift_done", 12, lambda state: True)
+    builder.add_fact("content_flags", 13, lambda state: flags)
+    for kind, params in (("money", _Money), ("flag_set", _Flag), ("flag_clear", _Flag)):
+        builder.add_effect_handler(kind, params, lambda *_: True, lambda state, *_: state)
+    builder.add_slice("year")
+    contrib.contribute(builder)
+    return builder.build()
+
+
+@pytest.mark.parametrize(
+    ("month", "flags", "kind"),
+    [
+        (56, frozenset({"lent_money"}), "boomerang"),
+        (56, frozenset(), "ending"),
+        (60, frozenset({"lent_money"}), "boomerang"),
+        (60, frozenset(), "ending"),
+    ],
+)
+def test_the_hint_is_left_out_once_the_openers_flag_is_cleared(
+    month: int, flags: frozenset[str], kind: str
+) -> None:
+    """E-010's «Låne bort» set `lent_money` in 52; with it cleared the follow-up will be
+    dropped `flag_cleared`, so the recap (56) and the year end (60) show no hint."""
+    kernel = _flag_kernel(flags)
+    item = ScheduledFollowUp(id="E-011", version=1, opener="E-010", opened=52, due=58)
+    state = with_section(_state(kernel, month), FollowUpsSection(items=[item]))
+    state, _ = record_choice(
+        state, month=52, event_id="E-010", event_version=1, option=0, stress=0, social=0
+    )
+    content = ContentSet(
+        configs={"v1": config()}, libraries={"v1": library(extra_events=FOLLOW_UP_PAIR)}
+    )
+    shown = view(state, content, kernel, nickname="Ola", start_versions=("v1", "v1"))
+    part = shown.year  # type: ignore[attr-defined]
+    assert part is not None
+    teaser = part.end.teaser if month == 60 else part.recap.teaser
+    assert teaser is not None and teaser.kind == kind

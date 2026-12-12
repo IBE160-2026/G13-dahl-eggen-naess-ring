@@ -17,6 +17,7 @@ from app.shared.engine.unlocks import (
     has_closed,
     has_opened,
     is_open,
+    lapsed_offer,
     last_month,
     next_opening,
     next_unlock,
@@ -294,3 +295,24 @@ def test_a_row_with_no_last_month_never_closes() -> None:
     assert row is not None
     assert last_month(row) is None
     assert not has_closed(row, 60)
+
+
+@pytest.mark.parametrize(
+    ("month", "lapsed"),
+    [(17, None), (18, None), (19, 18), (29, 18), (30, None), (41, 30), (42, None), (60, 42)],
+)
+def test_the_summer_jobs_offer_lapses_between_its_offer_months(
+    month: int, lapsed: int | None
+) -> None:
+    """#378: the summer job is taken only in an offer month (`offered_now`), so between
+    them its offer has lapsed, naming the last offer month."""
+    row = row_for(config(), "summer_job", "save_big")
+    assert row is not None
+    assert lapsed_offer(row, month) == lapsed
+
+
+def test_only_the_summer_jobs_offer_lapses() -> None:
+    # The part-time job is offered in 3 and stays open after it.
+    row = row_for(config(), "part_time_job", "save_big")
+    assert row is not None
+    assert lapsed_offer(row, 10) is None
