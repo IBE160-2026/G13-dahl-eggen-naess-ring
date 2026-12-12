@@ -10,25 +10,30 @@ Every gate has an id and a kind (Story 8.11, AD-7):
 
 - `open_option` (`open_options`): the views and the engine agree on an open option
   (FR-48). It always fails the check.
-- `minimum`: the playtest minimum (PRD §4.4): every offer message (`offer_messages`),
-  goal reachability, the hollow win and the empty active months (from the seeded runs).
+- `minimum`: the playtest minimum (PRD §4.4): every offer message (`offer_messages`), a
+  crisis event for each rule 8 trigger at each age it can occur (`crisis_events`, FR-32b,
+  Story 10.3), goal reachability, the hollow win and the empty active months (from the
+  seeded runs).
 - `size` and `variety`: the library's size and its replay variety (FR-17, FR-43, FR-55).
 
-Two parts of AD-7's playtest minimum have no gate id here. The crisis event for each rule 8
-trigger gets its gate with the crises (Story 7.7). The basic activities (FR-53) are the
-library rule `activity_errors`, a schema error that always fails.
+The playtest minimum has eight parts (`PLAYTEST_MINIMUM`), none of them waivable. Two have
+no gate line: `schema` (every item's schema, the loader's errors) and `basic_activities`
+(FR-53, the library rule `activity_errors`) are schema errors that always fail; their ids
+exist only so a waiver of them is refused by name (Story 10.3).
 
 While a library is unfrozen only the open-option gate fails; every other gate warns. From
 `frozen: true` every gate fails, except a size or variety gate whose id the manifest
 lists in `waived_gates`: it still reports, as `WARN … (waived)`. The check refuses a
-waiver of an unknown id or of a playtest-minimum gate (a schema error). A gate is
+waiver of an unknown id or of a part of the playtest minimum (a schema error). A frozen
+library also needs a frozen config (the loader, AD-7, NFR-4). A gate is
 `at_least` or `at_most` its limit; a skipped gate (a seeded run the kernel can't play
 yet) never passes, so it warns while unfrozen and fails once frozen.
 
 The library gates: FR-17's regular events, events per in-game year (not a follow-up, no
 required flags, an age range that covers the year, and an opener only in a year it can be
 drawn in, #378), boomerang pairs, invitation activities, invitations per in-game year
-(an age range that covers the year), and every listed mechanism with a regular event
+(an age range that covers the year), the crisis events per rule 8 trigger and age (a
+cell only the `general` fallback covers is missing), and every listed mechanism with a regular event
 before 18 and one from 18 (the before side waived for the credit card and consumer loans
 while their FR-18 rows open at 18 or later: «where its rules allow it»). Story 5.3's offer
 gate: every FR-18 row of the named config with offer months has its offer message.
@@ -56,6 +61,9 @@ from app.shared.content.check import (
 )
 from app.shared.content.loader import collect_content
 from app.shared.engine.content_model import (
+    ADULT_FROM_MONTHS,
+    ADULT_TRIGGERS,
+    CRISIS_TRIGGERS,
     MAX_AGE_MONTHS,
     MIN_AGE_MONTHS,
     NO_LK20,
@@ -81,6 +89,7 @@ GATE_KINDS: Mapping[str, GateKind] = MappingProxyType(
     {
         "open_options": "open_option",
         "offer_messages": "minimum",
+        "crisis_events": "minimum",
         "goal_reachability": "minimum",
         "hollow_win": "minimum",
         "months_without_event": "minimum",
@@ -99,6 +108,35 @@ GATE_KINDS: Mapping[str, GateKind] = MappingProxyType(
 # The gates a frozen manifest may waive: size and variety only, never the playtest minimum.
 WAIVABLE_GATES: frozenset[str] = frozenset(
     gate for gate, kind in GATE_KINDS.items() if kind in ("size", "variety")
+)
+# The playtest minimum's eight parts (AD-7, PRD §4.4), never waivable. `schema` and
+# `basic_activities` are schema errors with no gate line (Story 10.3).
+PLAYTEST_MINIMUM: frozenset[str] = frozenset(
+    {
+        "schema",
+        "open_options",
+        "goal_reachability",
+        "hollow_win",
+        "months_without_event",
+        "offer_messages",
+        "crisis_events",
+        "basic_activities",
+    }
+)
+# Rule 8's triggers and the game years each can occur in (FR-32b): below zero from 15, the
+# card's two from 18, when the card opens. `seeded_runs.CRISIS_TRIGGER_AGES` (the report)
+# is the same table; a test checks it.
+CRISIS_TRIGGER_AGES: tuple[tuple[str, tuple[int, ...]], ...] = tuple(
+    (
+        trigger,
+        tuple(
+            age
+            for age in GAME_AGES
+            if trigger not in ADULT_TRIGGERS or age * 12 >= ADULT_FROM_MONTHS
+        ),
+    )
+    for trigger in CRISIS_TRIGGERS
+    if trigger != "general"
 )
 # The mechanisms whose before-18 side is waived while their FR-18 row opens at 18 or later.
 ADULT_MECHANISMS: Mapping[str, str] = MappingProxyType(
@@ -353,6 +391,35 @@ def invitation_gates(library: LibraryVersion, figures: ConfigFigures) -> list[Ga
     return gates
 
 
+CRISIS_GATE = "crisis events per trigger and age"
+
+
+def crisis_gate(library: LibraryVersion) -> GateResult:
+    """FR-32b, #406: for each rule 8 trigger and each game year it can occur in, every
+    month of the year inside the age range of some crisis event of that trigger (two
+    events may split a year). A cell only the `general` fallback covers counts as
+    missing: each trigger needs its own event at each age."""
+    events = library.crisis_events
+
+    def covered(trigger: str, age: int) -> bool:
+        ranges = [event.age for event in events if event.trigger == trigger]
+        return all(
+            any(r.from_months <= month <= r.to_months for r in ranges)
+            for month in range(age * 12, age * 12 + 12)
+        )
+
+    cells = [(trigger, age) for trigger, ages in CRISIS_TRIGGER_AGES for age in ages]
+    missing = [f"{trigger} at {age}" for trigger, age in cells if not covered(trigger, age)]
+    return make_gate(
+        library,
+        "crisis_events",
+        len(cells) - len(missing),
+        len(cells),
+        label=CRISIS_GATE,
+        detail=f"missing: {', '.join(missing)}" if missing else None,
+    )
+
+
 def mechanism_gate(library: LibraryVersion, figures: ConfigFigures) -> GateResult:
     """FR-17: every listed mechanism has a regular event reaching below 18 and one
     reaching 18 or later. The before side is waived for a mechanism of `ADULT_MECHANISMS`
@@ -383,7 +450,8 @@ def mechanism_gate(library: LibraryVersion, figures: ConfigFigures) -> GateResul
 
 def waiver_errors(library: LibraryVersion) -> list[str]:
     """A waiver names a known gate, and only a size or variety gate, in a frozen library:
-    only the freeze PR adds them (AD-7)."""
+    only the freeze PR adds them (AD-7). A part of the playtest minimum is refused by name,
+    also `schema` and `basic_activities`, which have no gate line (Story 10.3)."""
     errors = []
     where = f"library/{library.name}/manifest.yaml: waived_gates"
     if library.manifest.waived_gates and not library.manifest.frozen:
@@ -391,15 +459,12 @@ def waiver_errors(library: LibraryVersion) -> list[str]:
             f"{where}: only a frozen library may waive gates; the freeze PR adds them (AD-7)"
         )
     for gate in library.manifest.waived_gates:
-        if gate not in GATE_KINDS:
+        if gate in PLAYTEST_MINIMUM:
+            errors.append(f"{where}: {gate!r} can't be waived; it is part of the playtest minimum")
+        elif gate not in WAIVABLE_GATES:
             known = ", ".join(sorted(WAIVABLE_GATES))
             errors.append(
                 f"{where}: {gate!r} isn't a gate of the content check (it can waive: {known})"
-            )
-        elif gate not in WAIVABLE_GATES:
-            errors.append(
-                f"{where}: {gate!r} can't be waived; it is part of the playtest minimum "
-                f"({GATE_KINDS[gate]})"
             )
     return errors
 
@@ -505,6 +570,7 @@ def run_content_check(
         report.errors += waiver_errors(library)
         report.gates += size_gates(library, config.figures)
         report.gates.append(offer_gate(library, config.figures))
+        report.gates.append(crisis_gate(library))
         report.gates += invitation_gates(library, config.figures)
         report.gates.append(mechanism_gate(library, config.figures))
         report.notes += follow_up_notes(library, config.figures)
