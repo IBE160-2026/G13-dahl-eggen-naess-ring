@@ -15,6 +15,7 @@ the month must be timed over the real library; it asserts timing only, never con
 
 import asyncio
 import os
+import threading
 from collections.abc import Callable, Iterator, Sequence
 from typing import Any
 
@@ -24,6 +25,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy import Row, text
 from sqlalchemy.engine import make_url
+from sqlalchemy.ext.asyncio import AsyncEngine
 
 from app.main import create_app
 from app.registry import build_kernel
@@ -31,7 +33,7 @@ from app.settings import Settings, get_settings
 from app.shared.api import auth
 from app.shared.content.loader import load_content
 from app.shared.engine.content_model import ContentSet
-from app.shared.persistence.db import create_null_pool_engine
+from app.shared.persistence.db import create_app_engine, create_null_pool_engine
 from app.shared.tests.engine_fixtures import crisis_event
 from migrations.config import make_alembic_config
 from tests.content_fixtures import (
@@ -194,22 +196,59 @@ def clean_env(monkeypatch: pytest.MonkeyPatch) -> pytest.MonkeyPatch:
 SqlRunner = Callable[..., Sequence[Row[Any]]]
 
 
-async def _run_sql(database_url: str, sql: str, params: dict[str, Any]) -> Sequence[Row[Any]]:
-    engine = create_null_pool_engine(database_url)
+async def _run_sql(engine: AsyncEngine, sql: str, params: dict[str, Any]) -> Sequence[Row[Any]]:
+    async with engine.begin() as connection:
+        result = await connection.execute(text(sql), params)
+        return result.all() if result.returns_rows else []
+
+
+class _SqlSession:
+    """The loop and the one pooled connection every `sql` call of a process shares (#477).
+
+    A loop and a connection per call left a loopback socket pair and a TCP connection in
+    `TIME_WAIT` for each of thousands of calls, which on Windows ran out of socket buffers
+    (WinError 10055). The runner never sets the global loop (`loop_factory`), so
+    pytest-asyncio's own loops are untouched. The lock serialises calls from different
+    threads: a patched function the app runs in its worker thread may call `sql`.
+    """
+
+    def __init__(self, database_url: str) -> None:
+        self.runner = asyncio.Runner(loop_factory=asyncio.new_event_loop)
+        self.engine = create_app_engine(database_url, pool_size=1)
+        self.lock = threading.Lock()
+
+    def run(self, statement: str, params: dict[str, Any]) -> Sequence[Row[Any]]:
+        with self.lock:
+            return self.runner.run(_run_sql(self.engine, statement, params))
+
+    def close(self) -> None:
+        with self.lock:
+            try:
+                self.runner.run(self.engine.dispose())
+            finally:
+                self.runner.close()
+
+
+@pytest.fixture(scope="session")
+def sql_session(database_url: str) -> Iterator[_SqlSession]:
+    session = _SqlSession(database_url)
     try:
-        async with engine.begin() as connection:
-            result = await connection.execute(text(sql), params)
-            return result.all() if result.returns_rows else []
+        yield session
     finally:
-        await engine.dispose()
+        session.close()
 
 
 @pytest.fixture
-def sql(database_url: str) -> SqlRunner:
-    """Runs one statement on the test database in its own transaction: `sql("...", x=1)`."""
+def sql(sql_session: _SqlSession) -> SqlRunner:
+    """Runs one statement on the test database in its own transaction: `sql("...", x=1)`.
+
+    Calls share one connection per worker process, so use `SET LOCAL` and
+    transaction-level locks, never session state (plain `SET`, session advisory locks,
+    temp tables): the pool's reset on return only rolls back.
+    """
 
     def run(statement: str, **params: Any) -> Sequence[Row[Any]]:
-        return asyncio.run(_run_sql(database_url, statement, params))
+        return sql_session.run(statement, params)
 
     return run
 
