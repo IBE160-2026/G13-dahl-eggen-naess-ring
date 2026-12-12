@@ -6,12 +6,15 @@
 - source_spec: `.docs/implementation-artifacts/spec-2-1-write-game-figures-and-events-as-checked-yaml.md`
   summary: Test `python -m app.cli content fingerprint` on a failing tree, and print a fingerprint only for a version whose only error is the frozen mismatch, not for a partly loaded library.
   evidence: The CLI prints fingerprints even when other errors left items out, so a partial hash could be copied into a frozen manifest; matters first at the freeze (#126, Story 10.3).
+  resolved: 2026-12-12 by Story 10.3 part 1 (`spec-10-3-del-1-frys-sjekker.md`). `LoadResult.fingerprints` holds a version's fingerprint only when every file of it loaded and checked (the only errors left may be the freeze's own: the mismatch and the unfrozen config); `cli content fingerprint` prints those, every error on stderr, and exits 1 on any error. Tested on a broken tree and in the freeze workflow (`test_content_loader.py`).
 - source_spec: `.docs/implementation-artifacts/spec-2-1-write-game-figures-and-events-as-checked-yaml.md`
   summary: Fail when a frozen library names an unfrozen config, or put the config's fingerprint into the library's.
   evidence: Library v1 could be frozen while config v1 still changes figures under pinned playthroughs (NFR-4); a freeze gate, so Story 10.3.
+  resolved: 2026-12-12 by Story 10.3 part 1. The first option: a frozen library whose named config is unfrozen is a schema error on the library manifest (`loader._load_library`); the config isn't hashed into the library, each keeps its own fingerprint.
 - source_spec: `.docs/implementation-artifacts/spec-2-1-write-game-figures-and-events-as-checked-yaml.md`
   summary: Support the manifest's `waived_gates` so a short library can be frozen with its size and variety gates reporting instead of failing (#126).
   evidence: `size_gates` fails every size gate once `frozen: true`; PRD §4.4 lets the freeze PR waive them.
+  resolved: 2026-12-11 by Story 8.11 (`waived_gates`, `check_runner.WAIVABLE_GATES`); Story 10.3 part 1 (2026-12-12) gave the playtest minimum's eight parts ids (`PLAYTEST_MINIMUM`), so a waiver of any of them is refused by name.
 - source_spec: `.docs/implementation-artifacts/spec-2-1-write-game-figures-and-events-as-checked-yaml.md`
   summary: Check that a boomerang follow-up's age range can be reached from its opener's age range plus the delay, and report dropped follow-ups.
   evidence: `_boomerang_errors` checks the pair and the flag only; E-006/E-007 were lined up by hand (Story 5.5 drops and reports unreachable follow-ups; 8.11 reports).
@@ -128,6 +131,7 @@
 - source_spec: `.docs/implementation-artifacts/spec-2-5-make-a-choice-in-an-event-and-see-what-happened.md`
   summary: A content fingerprint includes every model field's default, so adding a defaulted field to a content model or an effect ParamModel changes a frozen library's fingerprint without a content edit.
   evidence: `shared/content/fingerprint.py` `canonical()` walks all `model_fields`; it matters once library v1 is frozen (#126). Not a 2.5 defect: true for every content model since Story 2.1. AD-7's backfill (`content/config/backfill.yaml`) is the planned fix, built with the other freeze checks (#178).
+  resolved: 2026-12-12 by Story 10.3 part 1 (#178). `canonical()` leaves out a model field whose value equals its default, so a defaulted field added to a content model, an effect's params or a manifest keeps every frozen fingerprint; `backfill.yaml` stays AD-7's way for a later field that needs another value for an older version, built when first needed.
 
 ## Deferred from: code review of spec-1-9-reach-the-app-in-the-playtest-environment.md (2026-12-06)
 
@@ -190,6 +194,7 @@
 - source_spec: `.docs/implementation-artifacts/spec-8-1-room-in-test-v1.md`
   summary: Adding a field with a default to `Lists` (as Story 8.1 did with `room_layers`) changes every library's fingerprint, because `canonical` in `backend/app/shared/content/fingerprint.py` hashes every non-text field, defaults included. After the content freeze (#126), the next story that adds a list field would fail `_check_frozen` for every frozen library.
   evidence: Unverified, medium if true. Harmless today, since v1 and test-v1 are both `frozen: false`. To settle it, freeze a copy of a library, add a defaulted field to `Lists`, and run the content check. Then decide before the freeze whether `canonical` skips fields left at their default or such additions need a new library version.
+  resolved: 2026-12-12 by Story 10.3 part 1 (#178): `canonical` skips fields left at their default (`test_a_defaulted_field_keeps_the_canonical_form`).
 
 - source_spec: `.docs/implementation-artifacts/spec-8-1-see-my-belongings-in-the-room.md`
   summary: The `belongings` slice has no `frontend/src/features/belongings/`. The picture-key map (`PICTURES`) lives in `frontend/src/shared/ui/Scene/Scene.tsx`, but the spine's Slices rule says each slice has the same name in `backend/app/features/` and `frontend/src/features/`.
@@ -342,6 +347,7 @@ The review rested on three lenses (adversarial, edge-case, verification-gap). Th
 - source_spec: `.docs/implementation-artifacts/spec-5-3-unlock-options-as-i-grow-up.md`
   summary: The content check's offer gate («every offer row has its message») only warns: v1 has no offer message yet (0 of 8). It fails once library v1 is frozen (#126), so each option's story (5.4, 6.3/6.4, 7.1, 7.3, 8.2-8.5) must add its offer message before the freeze, and the freeze PR can't waive it (spine «Playtest minimum»: every offer message).
   evidence: Story 5.3 adds the gate beside the size gates (`offer_gate` in `backend/app/shared/content/check_runner.py`), blocking only when the manifest says `frozen: true`. The waiver list (`waived_gates`) isn't built yet; when it is, it must refuse this gate.
+  resolved: 2026-12-12 by Story 10.3 part 1: `offer_messages` is in `check_runner.PLAYTEST_MINIMUM`, and a waiver of it is a schema error. The gate itself still warns on v1 (7 of 8) until the freeze.
 - source_spec: `.docs/implementation-artifacts/spec-5-3-unlock-options-as-i-grow-up.md`
   summary: (Resolved 2026-12-10 by Story 5.4: `/aaret` drops a row past its `closes` (`has_closed` in `unlocks.py`), and the bank and the offer's thread show the option as expired with «Tilbudet varte ut august.».) For Story 5.4: after the experience closes (month 56), its `/aaret` post-it still shows as open (white) in months 57-60, while `require_open` refuses it. The post-it needs a closed or expired state.
   evidence: Code review of Story 5.3, 2026-12-10 (edge case hunter, blind hunter). `year/engine/view.py` sets `open=opens_at(row) <= month`. The yellow post-it means «not yet» (UX-DR31), so showing it as locked would mislead too. Expired offers are 5.4's (FR-48 «Dated offers»).
@@ -579,3 +585,15 @@ The review rested on three lenses (adversarial, edge-case, verification-gap). Th
 - source_spec: `.docs/implementation-artifacts/spec-7-8-split-my-card-debt-into-a-payment-plan.md`
   summary: «What is left each month» in the payment plan's crisis note leaves out the consumer and family loans' instalments, so with a loan running it is too high and «Avdraget trekkes hver måned, også når pengene ikke strekker til» may not show.
   evidence: `plan.left_each_month` is the wage after tax less the month's booked `out/costs` (the spec's definition); the loans' instalments are `internal/transfer` (Story 7.8 review, finding 3).
+
+## Deferred from: Story 10.3 part 1, the freeze checks (2026-12-12)
+
+- source_spec: `.docs/implementation-artifacts/spec-10-3-del-1-frys-sjekker.md`
+  summary: Before the freeze PR (Story 10.3 part 2), count a crisis month's event in the seeded runs: `seeded_runs._record_month` reads only `selection.event`, while a crisis month's event sits in `selection.crisis` (Story 7.7), so v1's `months_without_event` shows 14 (careless e's crisis months 13, 16, …, 52) where PRD «Highlight event» counts a crisis event as the month's event.
+  evidence: `months_without_event` is a non-waivable playtest-minimum gate, so a frozen v1 fails the check until this is fixed. The fix is in `backend/app/seeded_runs.py`, which Pakke F owned in this loop; #406's last comment names the same warning.
+- source_spec: `.docs/implementation-artifacts/spec-10-3-del-1-frys-sjekker.md`
+  summary: Guard against changing an existing content-model field's default after a freeze: the fingerprint leaves out a field at its default (#178), so a frozen version that leaves the field out would play the new default with an unchanged fingerprint.
+  evidence: Review of 10.3 part 1 (blind, edge case and verification layers), e.g. `MoneyParams.card_payable: bool = False`. The spine (AD-7 Loading) now says a default never changes once a version is frozen; a test that pins every content model's and effect params' defaults would enforce it. Medium; before or with part 2.
+- source_spec: `.docs/implementation-artifacts/spec-10-3-del-1-frys-sjekker.md`
+  summary: Let `seeded_runs.crisis_coverage` reuse `check_runner.CRISIS_TRIGGER_AGES` and the gate's coverage rule instead of its own table and loop.
+  evidence: Two tables and two loops today; a test pins the tables equal, not the loops (the gate counts month by month, the report by whole year). `seeded_runs.py` was Pakke F's in this loop.
