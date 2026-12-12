@@ -342,6 +342,8 @@ D7-D25 were added on 2026-11-05 from the PRD review. A disclosure is seen once p
 
 D26 was added on 2026-11-10 with the month plan. On 2026-11-29, D12, D25 and D26 were reworded to match FR-47 (the job sets the hours) and the words the player sees in EXPERIENCE.md, as the prototype shows them on «Om tallene» (#117). The figures are unchanged.
 
+(2026-12-12, #419) D7's «Family first offers a loan» is built as the first time a family loan runs: family lends only when the player asks and its answer lends (PRD FR-27), so the loan running is family's offer taken. The note sits on the money view, where the loan's row shows its 0% and fixed instalment (PRD FR-40).
+
 ## LLM-as-game-master products and pitfalls
 
 - AI Dungeon (Latitude) is the reference case: state-of-the-art AI-GM systems split a deterministic backend (rules, causal/graph-based state) from the LLM (narration/dialogue only), because LLMs used directly as randomness sources produce numbers that look random but statistically aren't, and free-running LLMs will silently rewrite established rules/state. This validates LifeMode's planned separation of the deterministic financial engine from the AI narrative layer.

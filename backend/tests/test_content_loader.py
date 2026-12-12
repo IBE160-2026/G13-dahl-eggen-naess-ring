@@ -1745,6 +1745,37 @@ def test_a_drawn_offer_is_kind_offer(tree: Tree) -> None:
     assert "kind offer and arrival drawn_offer do" in errors[0]
 
 
+def _extra_shifts(id: str, **flags: list[str]) -> dict[str, Any]:
+    """The employer's drawn extra shifts (Story 6.6) with FR-55's flags (#416)."""
+    arrival = {"type": "employer", "answer": "extra_shifts"} | flags
+    return message(id, "Hei {nickname}, vil du ta ekstravakter?", arrival) | {"kind": "offer"}
+
+
+def test_the_extra_shifts_flags_load_when_listed(tree: Tree) -> None:
+    tree.library["messages"]["M-007"] = _extra_shifts(
+        "M-007", requires_flags=["other_flag"], blocks_flags=["owns_moped"]
+    )
+    assert errors_of(tree) == []
+
+
+def test_the_extra_shifts_flags_are_listed(tree: Tree) -> None:
+    """#416: the content check reads the extra shifts' flags like a drawn offer's."""
+    tree.library["messages"]["M-007"] = _extra_shifts("M-007", blocks_flags=["nope"])
+    assert errors_of(tree) == [
+        "library/v1/messages/M-007.yaml: arrival.blocks_flags: 'nope' isn't a flag in lists.yaml"
+    ]
+
+
+def test_two_extra_shift_messages_fail(tree: Tree) -> None:
+    """#416: `work` reads the flags of the lowest id only, so a second one is refused."""
+    tree.library["messages"]["M-007"] = _extra_shifts("M-007")
+    tree.library["messages"]["M-008"] = _extra_shifts("M-008", blocks_flags=["owns_moped"])
+    assert errors_of(tree) == [
+        "library/v1/messages: employer extra_shifts: needs at most one message, found 2 "
+        "(M-007, M-008)"
+    ]
+
+
 def _family_gift(id: str) -> dict[str, Any]:
     """A family's gift (Story 8.5), the car licence's."""
     arrival = {"type": "family_gift", "gift": "car_licence"}

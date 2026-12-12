@@ -519,10 +519,10 @@ The review rested on three lenses (adversarial, edge-case, verification-gap). Th
   summary: `frontend/e2e/work-offers.spec.ts` and `uv run mypy app` were not run locally (Playwright needs the compose stack; mypy isn't a dev dependency of the backend); CI runs the e2e test.
   evidence: Implementation of Story 6.6, 2026-12-11.
 - source_spec: `.docs/implementation-artifacts/spec-6-6-ask-for-more-or-fewer-hours-and-take-extra-shifts.md`
-  summary: The yearly chance of an extra-shift offer is in effect below `extra_shift_chance`: the drawn month can fall before the job runs, at the limit or while extra shifts run, and that year's offer is then lost. Tune it at the playtest (or redraw the month among the months that qualify).
+  summary: The yearly chance of an extra-shift offer is in effect below `extra_shift_chance`: the drawn month can fall before the job runs, at the limit or while extra shifts run, and that year's offer is then lost. (2026-12-12, #416) FR-55's flags on the extra-shift message are one more such condition: a month drawn before they start to hold is lost too. Tune it at the playtest (or redraw the month among the months that qualify).
   evidence: Review of Story 6.6, 2026-12-11. `offers.py` module docstring; `_drawn_month` draws the month once per year at its first month.
 - source_spec: `.docs/implementation-artifacts/spec-6-6-ask-for-more-or-fewer-hours-and-take-extra-shifts.md`
-  summary: FR-55's required and blocking flags for the employer's drawn offers aren't modelled (the `employer` arrival has no flags); add them when content needs them.
+  summary: FR-55's required and blocking flags for the employer's drawn offers aren't modelled (the `employer` arrival has no flags); add them when content needs them. (Resolved 2026-12-12 by #416 point 1: the `employer` arrival takes `requires_flags`/`blocks_flags` for `extra_shifts`, checked in `work`'s `employer_offers` before the draws. No v1 content names a flag.)
   evidence: Review of Story 6.6, 2026-12-11. `EmployerArrival` in `content_model.py`; `offers.py` module docstring.
 
 ## Deferred from: spec-8-3-buy-own-and-sell-a-moped.md (2026-12-11)

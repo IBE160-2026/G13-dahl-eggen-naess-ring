@@ -73,6 +73,9 @@ class Stub(BaseModel):
 
     model_config = ConfigDict(frozen=True)
     gift_done: bool = True
+    # #416: the content flags set and a derived flag, for the extra shifts' FR-55 flags.
+    content_flags: frozenset[str] = frozenset()
+    owns_moped: bool = False
 
 
 def _kernel() -> Kernel:
@@ -84,6 +87,8 @@ def _kernel() -> Kernel:
     builder.add_fact("gift_done", 90, lambda state: section(state, Stub).gift_done)
     builder.add_fact("life_goal", 91, lambda state: "save_big")
     builder.add_fact("next_spending_level", 92, lambda state: "normal")
+    builder.add_fact("content_flags", 93, lambda state: section(state, Stub).content_flags)
+    builder.add_fact("owns_moped", 94, lambda state: section(state, Stub).owns_moped)
     return builder.build()
 
 
@@ -545,6 +550,78 @@ def test_extra_shifts_10_h_at_17_offered_in_september_then_14_h_oct_to_dec() -> 
     }
     assert wages[35].amount == 8_457
     assert wages[37].amount == monthly_pay(Decimal(10), 37, CONFIG)
+
+
+def _flagged(**flags: list[str]) -> ContentSet:
+    """CONTENT with M-064's arrival naming FR-55's flags (#416)."""
+    lib = CONTENT.libraries["v1"]
+    m064 = lib.messages["M-064"]
+    arrival = m064.arrival.model_copy(update=flags)
+    messages = {**lib.messages, "M-064": m064.model_copy(update={"arrival": arrival})}
+    return CONTENT.model_copy(
+        update={"libraries": {"v1": lib.model_copy(update={"messages": messages})}}
+    )
+
+
+def _september(content: ContentSet, **stub: Any) -> Any:
+    """Worked example 25's month 33 opened with the extra shifts' draws forced."""
+    state = _with_work(_started(32, **stub), jobs=(_job("10"),))
+    return _continue(_forced(state, 33), content)
+
+
+@pytest.mark.parametrize(
+    ("flags", "stub", "offered"),
+    [
+        ({"requires_flags": ["lent_money"]}, {"content_flags": frozenset({"lent_money"})}, True),
+        ({"requires_flags": ["lent_money"]}, {}, False),
+        ({"blocks_flags": ["owns_moped"]}, {}, True),
+        ({"blocks_flags": ["owns_moped"]}, {"owns_moped": True}, False),
+        ({"blocks_flags": ["lent_money"]}, {"content_flags": frozenset({"lent_money"})}, False),
+        ({"requires_flags": ["owns_moped"]}, {"owns_moped": True}, True),
+        ({"requires_flags": ["owns_moped"]}, {}, False),
+        (
+            {"requires_flags": ["lent_money"], "blocks_flags": ["owns_moped"]},
+            {"content_flags": frozenset({"lent_money"})},
+            True,
+        ),
+        (
+            {"requires_flags": ["lent_money"], "blocks_flags": ["owns_moped"]},
+            {"content_flags": frozenset({"lent_money"}), "owns_moped": True},
+            False,
+        ),
+    ],
+)
+def test_the_extra_shifts_come_only_while_their_fr55_flags_hold(
+    flags: dict[str, list[str]], stub: dict[str, Any], offered: bool
+) -> None:
+    """#416: the extra shifts' message names required and blocking flags, read over the
+    content flags and the derived flags set; when they don't hold, no offer is made, so no
+    card and no message either."""
+    september = _september(_flagged(**flags), **stub)
+    offers = [offer for offer in _work(september).offers if offer.kind == "extra_shifts"]
+    arrived = [message.id for message in _arrived(september)]
+    assert (len(offers), "M-064" in arrived) == ((1, True) if offered else (0, False))
+
+
+def test_an_hours_answer_arrives_while_the_extra_shifts_flags_block() -> None:
+    """FR-55: the answer to an hours request always arrives; only the extra shifts read the
+    flags (#416). Month 33 with the extra shifts blocked still has M-060, and no M-064."""
+    state = _with_work(_started(32), jobs=(_job("10"),))
+    asked = _apply(_forced(state, 33), _ask("more"))
+    september = _continue(asked, _flagged(requires_flags=["lent_money"]))
+    assert [offer.kind for offer in _work(september).offers] == ["hours"]
+    assert [message.id for message in _arrived(september)] == ["M-060"]
+
+
+def test_the_extra_shifts_flags_are_checked_before_the_draws() -> None:
+    """#416: as with FR-47's conditions, the year's draws are made only when the flags hold,
+    so a blocked year draws nothing; once they hold, the draws are made as before."""
+    state = _with_work(_started(24), jobs=(_job("10"),))
+    first = store_key(25, extra_shift_chance_key())
+    blocked = _continue(state, _flagged(requires_flags=["lent_money"]))
+    assert first not in section(blocked, DrawStore).values
+    drawn = _continue(state, _flagged(blocks_flags=["lent_money"]))
+    assert first in section(drawn, DrawStore).values
 
 
 def test_the_extra_shifts_stop_at_the_weekly_limit() -> None:
