@@ -276,6 +276,22 @@ def test_the_card_warning_in_a_crisis_month_is_shown_first_in_the_step() -> None
     assert section(state, SelectionSection).event is None
 
 
+def test_d20_shows_on_the_crisis_screen_while_the_step_offers_the_plan() -> None:
+    """#426: «Forenklet» D20 is active on the `crisis` screen exactly while the step offers
+    «Del opp hele kortgjelden»; once the plan runs it goes."""
+    state = _money(_at(_setup(), ADULT - 1), current=0, savings=100000, card=130000)
+    state = _continue(state)
+
+    def d20(state: Any) -> list[str]:
+        items = _view(state).explain.disclosures
+        return [item.screen for item in items if item.id == "D20"]
+
+    assert "payment_plan" in _offered(state)
+    assert d20(state) == ["crisis"]
+    state = _step(state, "payment_plan")
+    assert d20(state) == []
+
+
 # --- a step ----------------------------------------------------------------------------------
 
 

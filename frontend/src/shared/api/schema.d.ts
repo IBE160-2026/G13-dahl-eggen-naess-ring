@@ -1348,7 +1348,7 @@ export interface components {
              * Screen
              * @enum {string}
              */
-            screen: "hub" | "plan" | "bank" | "job" | "recap" | "ending";
+            screen: "hub" | "plan" | "bank" | "job" | "recap" | "ending" | "crisis";
             /** Label */
             label: string;
             /** Title */

@@ -21,16 +21,24 @@ from app.shared.engine import ledger
 from app.shared.engine.actions import StartAction
 from app.shared.engine.causes import cause_link_errors
 from app.shared.engine.choices import ChoicesSection, record_choice
+from app.shared.engine.content_model import ContentSet
 from app.shared.engine.follow_ups import FollowUpsSection, ScheduledFollowUp
 from app.shared.engine.format import NBSP
 from app.shared.engine.kernel import Kernel, KernelBuilder
 from app.shared.engine.ledger import LedgerSection, choice_cause, system_cause
 from app.shared.engine.pipeline import apply
 from app.shared.engine.results import ResultLine, append_result
+from app.shared.engine.selection import SelectionSection, StoredItem
 from app.shared.engine.state import GameCore, new_state, section, with_section
 from app.shared.engine.view import HUB_SUMMARY, MonthSummaryRow, view
 from app.shared.engine.wellbeing import add as add_wellbeing
-from app.shared.tests.engine_fixtures import content_set, with_event
+from app.shared.tests.engine_fixtures import (
+    CRISIS_EVENTS,
+    content_set,
+    crisis_content_set,
+    crisis_event,
+    with_event,
+)
 
 INTEREST = system_cause("savings_interest")
 TRANSFER = system_cause("transfer")
@@ -671,9 +679,11 @@ def _disclosure_kernel(
     bsu_closed: bool = False,
     summary: bool = False,
     owns_moped: bool = False,
+    crisis_open: bool = False,
+    has_payment_plan: bool = False,
 ):
-    """The stub kernel with the BSU facts and `owns_moped` set and, when `summary`, one
-    month-summary row."""
+    """The stub kernel with the BSU facts, `owns_moped` and the crisis facts (`crisis_open`,
+    `has_payment_plan`) set and, when `summary`, one month-summary row."""
     builder = KernelBuilder()
     builder.add_slice("goal")
     builder.add_fact("life_goal", 10, lambda state: "save_big")
@@ -684,6 +694,9 @@ def _disclosure_kernel(
     builder.add_fact("bsu_closed", 21, lambda state: bsu_closed)
     builder.add_slice("belongings")
     builder.add_fact("owns_moped", 91, lambda state: owns_moped)
+    builder.add_slice("credit")
+    builder.add_fact("crisis_open", 100, lambda state: crisis_open)
+    builder.add_fact("has_payment_plan", 107, lambda state: has_payment_plan)
     if summary:
         builder.add_row(HUB_SUMMARY, 10, _summary_row)
     builder.add_slice("explain")
@@ -692,11 +705,14 @@ def _disclosure_kernel(
 
 
 def _disclosures(
-    state: Any, kernel: Kernel = KERNEL, seen: frozenset[str] = frozenset()
+    state: Any,
+    kernel: Kernel = KERNEL,
+    seen: frozenset[str] = frozenset(),
+    content: ContentSet | None = None,
 ) -> list[ExplainDisclosure]:
     shown = view(
         state,
-        content_set(),
+        content or content_set(),
         kernel,
         nickname="Ola",
         start_versions=("v1", "v1"),
@@ -848,6 +864,21 @@ def test_the_licence_offer_and_the_card_follow_the_unlock_table() -> None:
     assert [(item.id, item.screen) for item in opened] == [("D10", "bank"), ("D11", "bank")]
 
 
+def test_the_card_and_the_loan_show_d4_d21_and_d5_on_the_bank_from_month_37() -> None:
+    """#426: the card's and the loan's FR-18 rows open in month 37; D4 (credit approval),
+    D21 (the loan) and D5 (its rate) follow D11 on the bank from then, not from M-130."""
+    state = _started()
+    assert not {"D4", "D21", "D5"} & set(_ids(_disclosures(_at(state, 36))))
+    bank = [item for item in _disclosures(_at(state, 37)) if item.screen == "bank"]
+    assert [item.id for item in bank][-4:] == ["D11", "D4", "D21", "D5"]
+    assert [item.text for item in bank][-3:] == [
+        "Forenklet D4.",
+        "Forenklet D21.",
+        "Forenklet D5.",
+    ]
+    assert not [item for item in _disclosures(_at(state, 37)) if item.id == "D20"]
+
+
 def _moped(state: Any, month: int, option: int) -> tuple[Any, int]:
     """A moped buy (option 0) or sale (option 1): a choice record of kind `option`."""
     return record_choice(
@@ -904,6 +935,57 @@ def test_a_gift_mopeds_running_costs_show_d9_too() -> None:
     assert [i for i in _ids(_disclosures(charged, owner)) if i in {"D8", "D9"}] == ["D8", "D9"]
 
 
+# --- D20: the crisis step offers the payment plan (#426) --------------------------------------
+
+CRISIS = crisis_content_set()
+OFFERED = _disclosure_kernel(crisis_open=True)
+
+
+def _crisis(month: int = 45, *, card: int = 4000, event: str = "E-131") -> Any:
+    """`month` open with the crisis event `event` stored for it and the card owing `card`."""
+    state = _at(_started(), month)
+    book = section(state, LedgerSection)
+    state = with_section(state, book.model_copy(update={"card": ledger.Balance(amount=card)}))
+    return with_section(
+        state, SelectionSection(month=month, crisis=StoredItem(id=event, version=1))
+    )
+
+
+def test_the_crisis_step_offering_the_plan_shows_d20_on_the_crisis_screen() -> None:
+    items = [item for item in _disclosures(_crisis(), OFFERED, content=CRISIS) if item.id == "D20"]
+    assert [(item.id, item.screen, item.text) for item in items] == [
+        ("D20", "crisis", "Forenklet D20.")
+    ]
+
+
+def _without_plan_text() -> ContentSet:
+    raw = crisis_event("E-131", "missed_minimum")
+    del raw["engine_options"]["payment_plan"]
+    return crisis_content_set({**CRISIS_EVENTS, "E-131": raw})
+
+
+@pytest.mark.parametrize(
+    ("state", "kernel", "content"),
+    [
+        # The card owes nothing.
+        (lambda: _crisis(card=0), OFFERED, CRISIS),
+        # A plan runs already.
+        (lambda: _crisis(), _disclosure_kernel(crisis_open=True, has_payment_plan=True), CRISIS),
+        # Month 60: the plan's first instalment would land in month 61.
+        (lambda: _crisis(60), OFFERED, CRISIS),
+        # The event has no text for the plan.
+        (lambda: _crisis(), OFFERED, _without_plan_text()),
+        # No crisis is open.
+        (lambda: _crisis(), _disclosure_kernel(), CRISIS),
+        # A crisis open, but no event stored for this month.
+        (lambda: _at(_started(), 45), OFFERED, CRISIS),
+    ],
+    ids=["card-0", "plan-runs", "month-60", "no-text", "no-crisis", "no-event"],
+)
+def test_no_plan_offer_no_d20(state: Any, kernel: Kernel, content: ContentSet) -> None:
+    assert "D20" not in _ids(_disclosures(state(), kernel, content=content))
+
+
 def test_the_ending_shows_d15_and_a_finished_life_drops_the_first_session() -> None:
     state = _status(_started(), "completed")
     ids = _ids(_disclosures(state))
@@ -913,7 +995,7 @@ def test_the_ending_shows_d15_and_a_finished_life_drops_the_first_session() -> N
     assert "D15" not in ended
 
 
-def test_the_trigger_table_lists_each_disclosure_once_on_one_of_six_screens() -> None:
+def test_the_trigger_table_lists_each_disclosure_once_on_one_of_seven_screens() -> None:
     ids = [id for id, _, _ in TRIGGERS]
     assert len(ids) == len(set(ids))
     assert {screen for _, screen, _ in TRIGGERS} == {
@@ -923,8 +1005,9 @@ def test_the_trigger_table_lists_each_disclosure_once_on_one_of_six_screens() ->
         "job",
         "recap",
         "ending",
+        "crisis",
     }
-    # Later stories of Epic 7 add these with their mechanisms (8.3 added D8 and D9).
-    later = {"D4", "D5", "D7", "D20", "D21"}
+    # D7 (family loans) waits for #419; every other disclosure has its row (#426).
+    later = {"D7"}
     assert not later & set(ids)
     assert len(ids) + len(later) == 26

@@ -33,7 +33,8 @@ its text needs (AD-13), and an optional `group` and `rank`. The step:
   messages. Triggered candidates of a category come first in
   proposal order; drawn ones are drawn without replacement, one draw key per slot
   (`message_slot_key`), each among the category's remaining eligible ones sorted by id;
-- carries the bank messages that didn't fit to next month and drops the rest.
+- carries the bank messages that didn't fit to next month, except one proposed with
+  `carry=False` (#473), and drops the rest.
 
 Story 5.3 adds offers (FR-18, FR-48): category `offer`, triggered by the `phone` slice in
 each offer month of the FR-18 table. The step keeps an offer candidate only when its
@@ -186,7 +187,10 @@ DRAWN_OFFER_OUTCOMES = 10_000
 class MessageCandidate(StoredItem):
     """A message a proposer proposes (Story 5.2): the stored item, its category, whether
     it is drawn, the formatted figures its text needs, and an optional `group` and `rank`
-    (a carried message is dropped when a candidate of its group has a higher rank)."""
+    (a carried message is dropped when a candidate of its group has a higher rank). A bank
+    message that doesn't fit the cap is carried to the next month unless `carry` is false:
+    then it is dropped, and its proposer proposes it again next month if it still holds
+    (#473: the savings target's, whose params name a target that may be gone by then)."""
 
     model_config = ConfigDict(frozen=True)
 
@@ -195,6 +199,8 @@ class MessageCandidate(StoredItem):
     params: dict[str, str] = {}
     group: str | None = None
     rank: int = 0
+    # Defaulted, so a message carried in an older document keeps arriving as before.
+    carry: bool = True
 
 
 class ArrivedMessage(StoredItem):
@@ -499,7 +505,7 @@ def select_messages[S: BaseModel](
             chosen.append(picked)
             room -= 1
         if category == "bank":
-            carried = [*triggered[len(taken) :], *drawn]
+            carried = [c for c in [*triggered[len(taken) :], *drawn] if c.carry]
     arrived = [
         ArrivedMessage(id=c.id, version=c.version, month=month, params=c.params)
         for c in [*offers, *chosen]
