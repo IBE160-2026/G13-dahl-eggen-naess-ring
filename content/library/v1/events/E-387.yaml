@@ -1,0 +1,52 @@
+# Fiks #488 (draft, NFR-8): the follow-up of the pair `gift_pool` (after E-386,
+# `price_gift_share`). Two of its options are free (FR-17), and its age runs to 19y11m,
+# so a pushed-out follow-up is never dropped for its age.
+id: E-387
+version: 1
+type: regular
+title: Emma ber om pengene
+text: >-
+  Gaven til Ida er kjøpt. Emma har sendt en betalingsforespørsel på din del til alle som
+  ble med på spleisen.
+mechanisms: [everyday_spending]
+age: {from: 15y2m, to: 19y11m}
+requires_flags: [gift_pool_joined]
+sender:
+  id: emma
+  text: Gaven er kjøpt! Har sendt deg forespørsel på din del.
+boomerang:
+  pair: gift_pool
+  role: follow_up
+teaching_point: Det du lover å betale, er en avtale, også når det er mellom venner.
+lk20: [MAT01-06]
+source:
+  - param: price_gift_share
+options:
+  - text: Betale din del
+    effects:
+      - {kind: money, amount: -150}
+      - kind: flag_clear
+        flag: gift_pool_joined
+        text: Du har betalt din del av gaven.
+    stress: -1
+    social: 3
+    result: Du betalte din del av gaven til Ida.
+    marker: Betalt
+  - text: Tilby å lage kortet og pakke inn gaven i stedet
+    effects:
+      - kind: flag_clear
+        flag: gift_pool_joined
+        text: Du laget kortet i stedet for å betale.
+    stress: 1
+    social: 1
+    result: Du laget kortet og pakket inn gaven.
+    marker: Laget kort
+  - text: Si at du har ombestemt deg
+    effects:
+      - kind: flag_clear
+        flag: gift_pool_joined
+        text: Du trakk deg fra spleisen.
+    stress: 1
+    social: -4
+    result: Du trakk deg fra spleisen.
+    marker: Trakk deg

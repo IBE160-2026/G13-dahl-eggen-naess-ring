@@ -1,15 +1,17 @@
 # Story 8.6 (draft, NFR-8): the free trial pair's follow-up. Every option clears
 # `free_trial_running`; keeping it starts the monthly cost. E-202 can make it due in
-# months 6-13; its age runs to 16y11m (month 24), which leaves room for a push-out.
+# months 6-13. Fiks #488: its age ran to 16y11m (month 24), so a run whose crises pushed
+# it past month 24 dropped it (`no_fit`); it now runs to 19y11m, since a trial left
+# running goes on until it is stopped. Version 2: the age range is mechanics.
 id: E-203
-version: 1
+version: 2
 type: regular
 title: Prøvemåneden er over
 text: >-
   Strømmetjenesten sender en melding: prøvemåneden er over, og abonnementet fortsetter
   til full pris fra neste måned hvis du ikke sier det opp.
 mechanisms: [fixed_costs]
-age: {from: 15y3m, to: 16y11m}
+age: {from: 15y3m, to: 19y11m}
 requires_flags: [free_trial_running]
 boomerang:
   pair: free_trial

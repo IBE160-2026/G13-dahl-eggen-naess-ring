@@ -420,6 +420,9 @@ class ConfigFigures(ContentModel):
     # Story 8.7: the year-2 events' prices (E-245, E-246).
     price_used_clothes_sold: Figure[int]
     price_skin_care_set: Figure[int]
+    # Fiks #488: the every-age pairs' prices (E-383, E-387).
+    price_bike_tube_repair: Figure[int]
+    price_gift_share: Figure[int]
     # The basic activities' prices (Story 6.1, activity catalogue v1, #57); the gym's is
     # `price_gym_month` above.
     price_swimming_pool: Figure[int]
@@ -433,6 +436,8 @@ class ConfigFigures(ContentModel):
     price_football_match: Figure[int]
     price_escape_room: Figure[int]
     price_cabin_trip: Figure[int]
+    # Fiks #488: the alpine day pass (invitation activity A-031).
+    price_ski_day_pass: Figure[int]
     # Story 8.8: an amusement park day ticket online or at the gate (E-281).
     price_amusement_park_online: Figure[int]
     price_amusement_park_gate: Figure[int]
@@ -493,6 +498,8 @@ class ConfigFigures(ContentModel):
     hourly_wage_rates: Figure[list[HourlyWageRate]]
     # Story 8.6: one evening's babysitting for a neighbour (E-206), paid once, not a wage.
     pay_babysitting_evening: Figure[int]
+    # Fiks #488: a week's cat-sitting for a neighbour (E-381), paid once, not a wage.
+    pay_cat_sitting_week: Figure[int]
     # Story 8.7: one Saturday's work as extra help in a shop (E-247), paid once, not a wage.
     pay_extra_help_day: Figure[int]
     weekly_hours_limit_school: Figure[int]

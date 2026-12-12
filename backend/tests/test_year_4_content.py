@@ -78,8 +78,12 @@ def test_year_4_pairs_are_met_by_the_reference_runs_and_have_a_free_way_out() ->
     openers = [e for e in events.values() if e.boomerang and e.boomerang.role == "opener"]
     pairs = {e.boomerang.pair: e for e in openers if e.boomerang}
     assert len(pairs) == len(openers)
-    assert set(pairs) == {"pay_later", "selling_speaker", "cabin_trip"}
+    # Fiks #488 made E-324 the opener of `loan_ads`, whose follow-up (E-395) is the fix's,
+    # outside this story's range: it is pinned in test_content_for_freeze.py.
+    assert set(pairs) == {"pay_later", "selling_speaker", "cabin_trip", "loan_ads"}
     for pair, opener in pairs.items():
+        if pair == "loan_ads":
+            continue
         follow_up = next(
             (
                 e

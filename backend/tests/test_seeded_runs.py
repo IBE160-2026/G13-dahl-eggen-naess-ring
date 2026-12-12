@@ -249,6 +249,37 @@ def test_the_month_records_match_the_state_of_a_real_run() -> None:
         assert month.invitations == len(arrived), month.month
 
 
+def test_a_crisis_month_is_recorded_with_its_crisis_not_as_a_quiet_month() -> None:
+    """#488: a crisis takes the month first (FR-46c) and is stored in the selection's
+    `crisis`, never as its `event`; the month still had its event, so it isn't a quiet
+    month (FR-46b) and `months_without_event` doesn't count it. Careless e ignores every
+    crisis, so it meets several; on test-v1's config they fall in months that aren't
+    active, so every month record is checked, not only the active ones."""
+    states: dict[int, BaseModel] = {}
+
+    class Recording(Game):
+        def apply(self, state: BaseModel, action: Any, seed: int) -> BaseModel:
+            after = super().apply(state, action, seed)
+            if action["type"] in ("start", "continue"):
+                core = section(after, GameCore)
+                if core.status == "active":
+                    states[core.current_month] = after
+            return after
+
+    base = _game()
+    game = Recording(base.content, base.library, base.kernel, base.adapter)
+    spec = next(s for s in catalogue(_seed) if s.name == "careless e" and s.goal == GOAL_1)
+    record = play(game, spec)
+    crisis_months = 0
+    for month in record.months:
+        selection = section(states[month.month], SelectionSection)
+        crisis = selection.crisis if selection.month == month.month else None
+        if crisis is not None:
+            crisis_months += 1
+            assert month.event == crisis.id, month.month
+    assert crisis_months > 0
+
+
 def test_the_activity_policies_play_their_activities() -> None:
     """The second reference run pays for its activities and feels better for them, and
     the slot runs differ in wellbeing."""

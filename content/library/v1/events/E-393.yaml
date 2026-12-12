@@ -1,0 +1,49 @@
+# Fiks #488 (draft, NFR-8): the follow-up of the pair `skin_care_wait` (after E-246,
+# `price_skin_care_set`), the choice to wait coming back. Two options are free (FR-17),
+# and its age runs to 19y11m, so a pushed-out follow-up is never dropped for its age.
+id: E-393
+version: 1
+type: regular
+title: Hudpleiesettet igjen
+text: >-
+  Du ventet med hudpleiesettet. Nå dukker det opp på nett igjen, til samme pris som du
+  fikk med rabattkoden.
+mechanisms: [everyday_spending]
+age: {from: 16y2m, to: 19y11m}
+requires_flags: [waiting_to_buy]
+boomerang:
+  pair: skin_care_wait
+  role: follow_up
+teaching_point: Venter du med et kjøp, får du se om du egentlig trenger det, og «tilbudet» kommer ofte igjen.
+lk20: [SAK01-01]
+source:
+  - param: price_skin_care_set
+options:
+  - text: Kjøpe settet nå
+    effects:
+      - {kind: money, amount: -399, card_payable: true}
+      - kind: flag_clear
+        flag: waiting_to_buy
+        text: Du kjøpte hudpleiesettet til slutt.
+    stress: -1
+    social: 1
+    result: Du kjøpte hudpleiesettet.
+    marker: Kjøpt
+  - text: Droppe det, du har klart deg fint uten
+    effects:
+      - kind: flag_clear
+        flag: waiting_to_buy
+        text: Du droppet hudpleiesettet.
+    stress: -1
+    social: 0
+    result: Du droppet settet.
+    marker: Droppet
+  - text: Sette det på ønskelista til bursdagen
+    effects:
+      - kind: flag_clear
+        flag: waiting_to_buy
+        text: Hudpleiesettet står på ønskelista.
+    stress: 0
+    social: 1
+    result: Du satte settet på ønskelista.
+    marker: Ønskeliste

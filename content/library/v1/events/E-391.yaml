@@ -1,0 +1,36 @@
+# Fiks #488 (draft, NFR-8): the opener of the pair `club_trial` (E-392 follows 2-3 months
+# later, when the free trial month is over). Ages 15-17, and both options are free.
+# Joining the trial sets `club_trial`; a no opens nothing.
+id: E-391
+version: 1
+type: regular
+title: Gratis prøvetrening
+text: >-
+  Idrettslaget til Amir har gratis prøvetreninger for nye den neste måneden. Etterpå
+  koster det treningsavgift hvis du vil fortsette.
+mechanisms: [fixed_costs]
+age: {from: 15y0m, to: 17y11m}
+sender:
+  id: amir
+  text: Bli med på prøvetrening! Den første måneden er gratis.
+boomerang:
+  pair: club_trial
+  role: opener
+  delay: {min: 2, max: 3}
+teaching_point: Noe som er gratis å prøve, kan bli en fast utgift hvis du fortsetter.
+lk20: [MAT01-06]
+options:
+  - text: Bli med på prøvetreningene
+    effects:
+      - kind: flag_set
+        flag: club_trial
+        text: Du er med på prøvetreninger i idrettslaget.
+    stress: -2
+    social: 3
+    result: Du ble med på prøvetreningene.
+    marker: Prøvetrening
+  - text: Takk nei, du trener heller på egen hånd
+    stress: -1
+    social: 0
+    result: Du trener heller på egen hånd.
+    marker: Egen trening

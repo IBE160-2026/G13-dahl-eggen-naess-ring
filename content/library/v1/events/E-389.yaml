@@ -1,0 +1,50 @@
+# Fiks #457 (draft, NFR-8): the follow-up of the pair `lift_promised` (after E-388). It
+# needs only the promise, not the car: the car may be back with the parents by then, which
+# is what the event is about. Its age runs to 19y11m, so a pushed-out follow-up is never
+# dropped for its age.
+id: E-389
+version: 1
+type: regular
+title: Intervjudagen til Emma
+text: >-
+  I dag skal du kjøre Emma til intervjuet. Men mamma trenger bilen til jobb samme morgen,
+  og hun sa ikke fra før i går kveld.
+mechanisms: [moped_and_licences]
+age: {from: 18y2m, to: 19y11m}
+requires_flags: [lift_promised]
+sender:
+  id: emma
+  text: Jeg står klar klokka sju! Takk igjen for skyssen.
+boomerang:
+  pair: lift_promised
+  role: follow_up
+teaching_point: Et løfte som hviler på noe du låner, kan ryke. Si fra tidlig når planen endrer seg.
+lk20: [SAK01-01]
+options:
+  - text: Be mamma om å ta bussen i dag
+    effects:
+      - kind: flag_clear
+        flag: lift_promised
+        text: Du kjørte Emma til intervjuet.
+    stress: 2
+    social: 3
+    result: Mamma tok bussen, og du kjørte Emma.
+    marker: Kjørte Emma
+  - text: Ta den tidlige bussen sammen med Emma
+    effects:
+      - kind: flag_clear
+        flag: lift_promised
+        text: Du fulgte Emma med bussen.
+    stress: 2
+    social: 4
+    result: Du og Emma tok den tidlige bussen sammen.
+    marker: Bussen
+  - text: Si til Emma at hun må ta bussen alene
+    effects:
+      - kind: flag_clear
+        flag: lift_promised
+        text: Emma tok bussen alene.
+    stress: -1
+    social: -4
+    result: Emma tok bussen alene til intervjuet.
+    marker: Avlyste

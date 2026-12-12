@@ -1,0 +1,49 @@
+# Fiks #488 (draft, NFR-8): the follow-up of the pair `cat_sitting` (after E-380,
+# `pay_cat_sitting_week`). Its age runs to 19y11m, so a pushed-out follow-up is never
+# dropped for its age.
+id: E-381
+version: 1
+type: regular
+title: Katten skal ha mat
+text: >-
+  Naboen reiser i morgen. Katten skal ha mat og vann hver dag i en uke, og kattedoen
+  må tømmes.
+mechanisms: [wages_and_hours]
+age: {from: 15y2m, to: 19y11m}
+requires_flags: [cat_sitting_promised]
+boomerang:
+  pair: cat_sitting
+  role: follow_up
+teaching_point: Et løfte om en jobb er en avtale. Holder du den, får du både penger og tillit.
+lk20: [SAF01-05]
+source:
+  - param: pay_cat_sitting_week
+options:
+  - text: Passe katten hver dag og ta imot betalingen
+    effects:
+      - {kind: money, amount: 400}
+      - kind: flag_clear
+        flag: cat_sitting_promised
+        text: Kattepasset er ferdig.
+    stress: 2
+    social: 1
+    result: Du passet katten, og naboen betalte deg.
+    marker: Kattepass
+  - text: Passe katten og si at hun ikke trenger å betale
+    effects:
+      - kind: flag_clear
+        flag: cat_sitting_promised
+        text: Kattepasset er ferdig.
+    stress: 2
+    social: 4
+    result: Du passet katten gratis for naboen.
+    marker: Gratis hjelp
+  - text: Si at du ikke kan likevel
+    effects:
+      - kind: flag_clear
+        flag: cat_sitting_promised
+        text: Du trakk deg fra kattepasset.
+    stress: -1
+    social: -4
+    result: Naboen måtte finne en annen i siste liten.
+    marker: Trakk deg

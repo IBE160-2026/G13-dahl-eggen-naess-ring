@@ -1,0 +1,14 @@
+# Invitation activity (FR-53, Fiks #488). It can be placed only in a month its invitation,
+# M-294, arrived. Free: the school keeps the gym open on Friday evenings.
+# A draft text the group may polish (NFR-8).
+id: A-034
+version: 1
+availability: invitation
+kind: sport
+mechanism: everyday_spending
+age: {from: 15y0m, to: 19y11m}
+card_payable: false
+stress: -3
+social: 4
+name: "Åpen hall"
+description: "Innebandy og basket i gymsalen på skolen, som er åpen fredagskveld."

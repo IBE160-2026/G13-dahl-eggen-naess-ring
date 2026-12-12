@@ -1,0 +1,10 @@
+# The invitation to A-032 «Brettspillkveld» (FR-55, Fiks #488), from Jonas. Drawn 0-2 a
+# month, at most once a game year; its activity can be placed in the month it arrived.
+# A draft the group may polish (NFR-8).
+id: M-292
+version: 1
+kind: invitation
+sender: jonas
+text: "Brettspillkveld hos meg! Bare kom, jeg har spillene."
+activity: A-032
+arrival: {type: drawn, age: {from: 15y0m, to: 19y11m}, once: false}

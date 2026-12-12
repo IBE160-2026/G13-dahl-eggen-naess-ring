@@ -1,0 +1,51 @@
+# Fiks #488 (draft, NFR-8): the follow-up of the pair `concert_planned` (after E-384,
+# `price_arena_concert`). Two of its options are free (FR-17), and its age runs to
+# 19y11m, so a pushed-out follow-up is never dropped for its age.
+id: E-385
+version: 1
+type: regular
+title: Billettene er lagt ut
+text: >-
+  Billettene til konserten er lagt ut i dag, og de går fort. Ida har allerede kjøpt sin.
+mechanisms: [saving_and_bsu, everyday_spending]
+age: {from: 17y2m, to: 19y11m}
+requires_flags: [concert_planned]
+sender:
+  id: ida
+  text: Jeg har kjøpt! Rekker du å kjøpe før de er borte?
+boomerang:
+  pair: concert_planned
+  role: follow_up
+teaching_point: Har du spart på forhånd, er det lettere å si ja når kjøpet kommer.
+lk20: [SAK01-01]
+source:
+  - param: price_arena_concert
+options:
+  - text: Kjøpe billett
+    effects:
+      - {kind: money, amount: -750, card_payable: true}
+      - kind: flag_clear
+        flag: concert_planned
+        text: Konsertbilletten er kjøpt.
+    stress: -1
+    social: 7
+    result: Du kjøpte billett og var på konsert med Ida.
+    marker: Konsert!
+  - text: Si at du ikke har råd likevel
+    effects:
+      - kind: flag_clear
+        flag: concert_planned
+        text: Du ble ikke med på konserten.
+    stress: 1
+    social: -3
+    result: Ida gikk på konserten uten deg.
+    marker: Stod over
+  - text: Foreslå en gratis konsert i parken i stedet
+    effects:
+      - kind: flag_clear
+        flag: concert_planned
+        text: Dere valgte en gratis konsert i stedet.
+    stress: -1
+    social: 2
+    result: Du og Ida gikk på en gratis konsert i stedet.
+    marker: Gratis konsert

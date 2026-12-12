@@ -1,0 +1,14 @@
+# Invitation activity (FR-53, Fiks #488). It can be placed only in a month its invitation,
+# M-292, arrived. Free, so a player with NOK 0 can say yes to it.
+# A draft text the group may polish (NFR-8).
+id: A-032
+version: 1
+availability: invitation
+kind: friends
+mechanism: everyday_spending
+age: {from: 15y0m, to: 19y11m}
+card_payable: false
+stress: -2
+social: 5
+name: "Brettspillkveld"
+description: "Brettspill hjemme hos en venn. Det koster ingenting å være med."

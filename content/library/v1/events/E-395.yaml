@@ -1,0 +1,50 @@
+# Fiks #488 (draft, NFR-8): the follow-up of the pair `loan_ads` (after E-324): the
+# lender's marketing comes back after the click. Every option is free and moves no money:
+# a consumer loan is taken in the bank (FR-25), never from an event. E-mail and SMS
+# marketing needs consent (markedsføringsloven § 15), so the text says the player gave
+# their contact details; Reservasjonsregisteret covers phone sales and addressed post,
+# not this, so the way out is to withdraw the consent.
+id: E-395
+version: 1
+type: regular
+title: Låneselskapet tar kontakt
+text: >-
+  Da du trykket på låneannonsen, skrev du inn e-post og telefonnummer for å se hva du
+  kunne låne. Nå får du e-post og SMS fra låneselskapet hver uke: «Du er
+  forhåndsgodkjent! Søk nå, svar på minuttet.»
+mechanisms: [consumer_loans]
+age: {from: 18y2m, to: 19y11m}
+requires_flags: [loan_ads_clicked]
+boomerang:
+  pair: loan_ads
+  role: follow_up
+teaching_point: Reklame for forbrukslån følger etter deg når du har gitt fra deg kontaktinfo. Du kan når som helst trekke tilbake samtykket.
+lk20: [MAT05-04]
+options:
+  - text: Trekke tilbake samtykket og melde deg av alt
+    effects:
+      - kind: flag_clear
+        flag: loan_ads_clicked
+        text: Du har trukket tilbake samtykket til låneselskapet.
+    stress: -2
+    social: 0
+    result: Du meldte deg av, og meldingene stoppet.
+    marker: Meldt av
+  - text: Slette meldingene og la dem komme
+    effects:
+      - kind: flag_clear
+        flag: loan_ads_clicked
+        text: Du lar meldingene fra låneselskapet komme.
+    stress: 1
+    social: 0
+    result: Du slettet meldingene, men de fortsatte å komme.
+    marker: Slettet
+  - text: Spørre mamma om hvorfor de maser sånn
+    effects:
+      - kind: flag_clear
+        flag: loan_ads_clicked
+        text: Du snakket med mamma om låneselskapet.
+    stress: -1
+    social: 1
+    result: Mamma forklarte hvorfor låneselskapene maser.
+    marker: Spurte mamma

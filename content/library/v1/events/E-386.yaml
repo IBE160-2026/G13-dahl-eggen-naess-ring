@@ -1,0 +1,36 @@
+# Fiks #488 (draft, NFR-8): the opener of the pair `gift_pool` (E-387 follows 2-4 months
+# later). Ages 15-18, and both options are free. Joining sets `gift_pool_joined`; making a
+# gift of your own opens nothing.
+id: E-386
+version: 1
+type: regular
+title: Spleis på bursdagsgave
+text: >-
+  Ida har bursdag om noen måneder. Emma vil at gjengen skal spleise på en gave og spør
+  om du blir med.
+mechanisms: [everyday_spending]
+age: {from: 15y0m, to: 18y11m}
+sender:
+  id: emma
+  text: Vi spleiser på en gave til Ida. Blir du med?
+boomerang:
+  pair: gift_pool
+  role: opener
+  delay: {min: 2, max: 4}
+teaching_point: Når du lover å bidra med penger, er det lurt å vite hvor mye det blir.
+lk20: [MAT01-06]
+options:
+  - text: Bli med på spleisen
+    effects:
+      - kind: flag_set
+        flag: gift_pool_joined
+        text: Du er med på spleisen til Ida.
+    stress: 0
+    social: 2
+    result: Du ble med på spleisen.
+    marker: Med i spleis
+  - text: Si at du heller lager en gave selv
+    stress: 0
+    social: 1
+    result: Du skal lage en gave til Ida selv.
+    marker: Egen gave

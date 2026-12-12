@@ -1,0 +1,38 @@
+# Fiks #457 (draft, NFR-8): a car event, the opener of the pair `lift_promised` (E-389
+# follows 2-3 months later). Only while the player borrows the parents' car (`borrows_car`,
+# Story 8.5). Promising the lift sets `lift_promised`; a no opens nothing. No money: the
+# car's fuel is already charged each borrowed month (rule 14, `cost_car_fuel`).
+id: E-388
+version: 1
+type: regular
+title: Emma trenger skyss
+text: >-
+  Emma skal på jobbintervju i en annen by om noen måneder. Bussen går tidlig, og hun
+  spør om du kan kjøre henne siden du låner bilen hjemme.
+mechanisms: [moped_and_licences]
+age: {from: 18y0m, to: 19y11m}
+requires_flags: [borrows_car]
+sender:
+  id: emma
+  text: Kan du kjøre meg til intervjuet? Bussen går så tidlig.
+boomerang:
+  pair: lift_promised
+  role: opener
+  delay: {min: 2, max: 3}
+teaching_point: Når du låner bil, er det ikke du alene som bestemmer når du har den.
+lk20: [SAK01-01]
+options:
+  - text: Love å kjøre henne
+    effects:
+      - kind: flag_set
+        flag: lift_promised
+        text: Du har lovet Emma skyss til intervjuet.
+    stress: 1
+    social: 3
+    result: Du lovet å kjøre Emma til intervjuet.
+    marker: Lovet skyss
+  - text: Si at du ikke kan love noe med bilen
+    stress: 0
+    social: -1
+    result: Du sa at du ikke kan love Emma skyss.
+    marker: Lovet ikke

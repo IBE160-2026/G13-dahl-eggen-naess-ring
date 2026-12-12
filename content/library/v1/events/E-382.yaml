@@ -1,0 +1,36 @@
+# Fiks #488 (draft, NFR-8): the opener of the pair `lent_bike` (E-383 follows 2-4 months
+# later). Ages 15-17, and both options are free. Lending the bike sets `bike_lent`; a no
+# opens nothing.
+id: E-382
+version: 1
+type: regular
+title: Jonas vil låne sykkelen
+text: >-
+  Sykkelen til Jonas er stjålet, og han spør om han kan låne din en stund til han får
+  en ny.
+mechanisms: [unexpected_expenses]
+age: {from: 15y0m, to: 17y11m}
+sender:
+  id: jonas
+  text: Sykkelen min er borte. Kan jeg låne din en stund?
+boomerang:
+  pair: lent_bike
+  role: opener
+  delay: {min: 2, max: 4}
+teaching_point: Det er fint å hjelpe en venn, men avtal hva som skjer hvis noe blir ødelagt.
+lk20: [SAK01-01]
+options:
+  - text: Låne Jonas sykkelen
+    effects:
+      - kind: flag_set
+        flag: bike_lent
+        text: Jonas har lånt sykkelen din.
+    stress: 0
+    social: 3
+    result: Du lånte Jonas sykkelen din.
+    marker: Utlånt
+  - text: Si at du trenger den selv
+    stress: 0
+    social: -2
+    result: Du beholdt sykkelen selv.
+    marker: Beholdt

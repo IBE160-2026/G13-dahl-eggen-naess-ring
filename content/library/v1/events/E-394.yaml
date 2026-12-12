@@ -1,0 +1,53 @@
+# Fiks #488 (draft, NFR-8): the follow-up of the pair `volunteer_shift` (after E-286,
+# `pay_extra_help_day`): the volunteering comes back as a paid day's work. Two options are
+# free (FR-17), and its age runs to 19y11m, so a pushed-out follow-up is never dropped
+# for its age. A day's pay, no job, so not a wage the tax or the job view reads (as E-247).
+id: E-394
+version: 1
+type: regular
+title: Betalt vakt på kulturhuset
+text: >-
+  Kulturhuset har sett at du stiller opp som frivillig. De spør om du vil ta en betalt
+  dagsvakt i kiosken på en stor konsert.
+mechanisms: [wages_and_hours]
+age: {from: 17y3m, to: 19y11m}
+requires_flags: [culture_house_volunteer]
+sender:
+  id: ida
+  text: De spurte meg også! Skal vi ta kioskvakta sammen?
+boomerang:
+  pair: volunteer_shift
+  role: follow_up
+teaching_point: Frivillig arbeid kan åpne døra til betalt arbeid, fordi folk ser at du er til å stole på.
+lk20: [SAK01-01]
+source:
+  - param: pay_extra_help_day
+options:
+  - text: Ta den betalte vakta
+    effects:
+      - {kind: money, amount: 1045}
+      - kind: flag_clear
+        flag: culture_house_volunteer
+        text: Du tok en betalt vakt på kulturhuset.
+    stress: 3
+    social: 2
+    result: Du jobbet en hel dag i kiosken og fikk betalt.
+    marker: Betalt vakt
+  - text: Si nei takk, men fortsette som frivillig
+    effects:
+      - kind: flag_clear
+        flag: culture_house_volunteer
+        text: Du sa nei til vakta, men er fortsatt frivillig.
+    stress: -1
+    social: 1
+    result: Du fortsatte som frivillig uten den betalte vakta.
+    marker: Frivillig
+  - text: Si at du vil slutte som frivillig
+    effects:
+      - kind: flag_clear
+        flag: culture_house_volunteer
+        text: Du sluttet som frivillig på kulturhuset.
+    stress: -2
+    social: -2
+    result: Du sluttet som frivillig.
+    marker: Sluttet

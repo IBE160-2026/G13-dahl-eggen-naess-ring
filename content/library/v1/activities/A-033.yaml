@@ -1,0 +1,14 @@
+# Invitation activity (FR-53, Fiks #488). It can be placed only in a month its invitation,
+# M-293, arrived. Free: the library's quiz costs nothing to join.
+# A draft text the group may polish (NFR-8).
+id: A-033
+version: 1
+availability: invitation
+kind: culture
+mechanism: everyday_spending
+age: {from: 15y0m, to: 19y11m}
+card_payable: false
+stress: -1
+social: 4
+name: "Quizkveld på biblioteket"
+description: "Gratis quizkveld på biblioteket, på lag med venner."
