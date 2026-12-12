@@ -14,6 +14,19 @@
   --elevation-device: 0 20px 40px color-mix(in srgb, var(--color-ink) 25%, transparent);
   --scrim: color-mix(in srgb, var(--color-scrim) 50%, transparent);
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* The fixed bars below 768px (#324, #286). The tab bar (AppShell) is its 1px top border,
+     the tab's 8px top padding, the 28px icon halo, the 2px gap, the label's 18px line and
+     10px bottom padding, plus the safe area; it is at least this height (larger text grows
+     it). The CTA above it and the room a focused control scrolls clear of follow it. The
+     CTA is a 56px button. */
+  --tabbar-height: calc(67px + env(safe-area-inset-bottom));
+  --cta-height: 56px;
+
+  /* Focus not obscured (2.4.11): what a focused control scrolls clear of at the bottom, the
+     tab bar and room for the focus ring, never under EXPERIENCE's 150px. A page with the
+     fixed CTA (the hub) sets it again with the CTA added. */
+  --focus-clear-bottom: max(150px, calc(var(--tabbar-height) + var(--space-5)));
 }
 
 /* Single-word labels drop to 11px under 360px (DESIGN: Typography). */

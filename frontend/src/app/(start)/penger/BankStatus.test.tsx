@@ -936,6 +936,10 @@ describe("/penger, the BSU", () => {
       kr(4876),
       kr(124),
     ]);
+    // The dialog is described by the figures and the sentence (#325).
+    expect(screen.getByRole("dialog")).toHaveAccessibleDescription(
+      `Til brukskontoen ${kr(4876)} Skattefradrag du betaler tilbake ${kr(124)} ${BSU_TEXTS.sentence}`,
+    );
     expect(sheet.getByText(BSU_TEXTS.sentence)).toBeInTheDocument();
     const buttons = sheet.getAllByRole("button").filter((b) => b.textContent !== "");
     expect(buttons.map((b) => b.textContent)).toEqual(["Avbryt", "Ta ut hele BSU-en"]);
@@ -1115,6 +1119,69 @@ describe("/penger, the BSU", () => {
       await user.keyboard("{Escape}");
       expect(screen.getByRole("dialog")).toBeInTheDocument();
       await user.click(sheet.getByRole("button", { name: "Prøv igjen" }));
+      await waitFor(() => expect(postAction).toHaveBeenCalledTimes(2));
+      expect(postAction.mock.calls[1][0].action).toEqual({ type: "bsu_withdraw" });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  // Issue 504: with the sheet closed, the transfer section has the «Prøv igjen».
+  it("a slow withdrawal whose sheet was closed offline gets the transfer's «Prøv igjen» back online", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      postAction.mockReturnValue(new Promise(() => {}));
+      await showBank(envelope(OPEN_VIEW));
+      await user.click(withdrawButton());
+      const sheet = within(await screen.findByRole("dialog"));
+      await user.click(sheet.getByRole("button", { name: "Ta ut hele BSU-en" }));
+      const onLine = vi.spyOn(navigator, "onLine", "get").mockImplementation(() => false);
+      act(() => {
+        window.dispatchEvent(new Event("offline"));
+      });
+      await user.click(sheet.getByRole("button", { name: "Lukk" }));
+      expect(screen.queryByRole("dialog")).toBeNull();
+      onLine.mockRestore();
+      act(() => {
+        window.dispatchEvent(new Event("online"));
+      });
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(5000);
+      });
+      expect(getSnapshot().pendingAction?.stillTrying).toBe(true);
+      // One «Prøv igjen» on screen, the transfer section's; the closed sheet's is not.
+      expect(screen.getAllByRole("button", { name: "Prøv igjen" })).toHaveLength(1);
+      const move = within(screen.getByRole("region", { name: "Flytt penger" }));
+      const calls = postAction.mock.calls.length;
+      await user.click(move.getByRole("button", { name: "Prøv igjen" }));
+      await waitFor(() => expect(postAction).toHaveBeenCalledTimes(calls + 1));
+      expect(postAction.mock.calls[calls][0].action).toEqual({ type: "bsu_withdraw" });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("a slow withdrawal with its sheet closed (back in the bank) keeps the transfer's «Prøv igjen»", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      postAction.mockReturnValue(new Promise(() => {}));
+      const { unmount } = await showBankRendered(envelope(OPEN_VIEW));
+      await user.click(withdrawButton());
+      const sheet = within(await screen.findByRole("dialog"));
+      await user.click(sheet.getByRole("button", { name: "Ta ut hele BSU-en" }));
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(5000);
+      });
+      // Leaving the bank and coming back: the sheet is closed, the withdrawal still trying.
+      unmount();
+      render(<BankStatus />);
+      await screen.findByRole("heading", { level: 1, name: "Banken" });
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(screen.getAllByRole("button", { name: "Prøv igjen" })).toHaveLength(1);
+      const move = within(screen.getByRole("region", { name: "Flytt penger" }));
+      await user.click(move.getByRole("button", { name: "Prøv igjen" }));
       await waitFor(() => expect(postAction).toHaveBeenCalledTimes(2));
       expect(postAction.mock.calls[1][0].action).toEqual({ type: "bsu_withdraw" });
     } finally {
