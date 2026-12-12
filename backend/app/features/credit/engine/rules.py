@@ -7,20 +7,21 @@ view all call it, so the panel never disagrees with the bill. Every rate is conf
 
 - `monthly_interest(balance)`: balance × `card_interest_rate` / 12, rounded (rule 2).
 - `minimum(balance, after_interest)`: the larger of `card_minimum_rate` × the balance
-  before the month's interest (rounded: 9 314 kr gives 326 kr) and `card_minimum_floor`,
-  or the whole balance after interest when that is smaller.
+  before the month's interest (rounded: 9 314 kr gives 326 kr), `card_minimum_floor` and
+  the month's interest plus 1 kr, or the whole balance after interest when that is smaller.
+  The interest-plus-1-kr guard (Story 7.2, the review of #398, #412): `_card_ok` checks the
+  unrounded rates, but the rounded share can come to the rounded interest near that bound,
+  and the balance would then never fall. It lives here, so the bill, the panel and the
+  payoff all charge the same minimum. With v1's and test-v1's figures the share or the
+  floor is always above it, so no figure moves.
 - `fixed_min(balance)`: the fixed amount's lowest value now (#163): the minimum on the
   balance as it stands (no interest yet) rounded up to the next `card_fixed_step`, at
   least one step. 10 943 kr gives 383 kr, so 400 kr; a balance of 0 gives 100 kr.
 - `minimum_only(balance)`: how many bills and how much in total paying only the minimum
   takes, interest charged every month: 3 200 kr takes 13 bills and 3 606 kr (worked
-  example 4, F3); 10 000 kr 51 and 15 508 kr (worked example 12). Each month pays at
-  least the month's interest plus 1 kr (Story 7.2, the review of #398): `_card_ok` checks
-  the unrounded rates, but the rounded minimum can come to the rounded interest near that
-  bound, and the balance would then never fall; a loop guard then cut it and the panel
-  showed a payoff that wasn't one. Now the balance falls by at least 1 kr a month, so the
-  loop always ends with the balance paid and needs no guard. With v1's figures the minimum
-  is always above it, so the payoffs above are unchanged.
+  example 4, F3); 10 000 kr 51 and 15 508 kr (worked example 12). The minimum pays at
+  least the month's interest plus 1 kr, so the balance falls by at least 1 kr a month and
+  the loop always ends with the balance paid.
 """
 
 from decimal import Decimal
@@ -49,11 +50,13 @@ def monthly_interest(config: ConfigVersion, balance: int) -> int:
 
 
 def minimum(config: ConfigVersion, balance: int, after_interest: int) -> int:
-    """Rule 5's minimum: the larger of the share of `balance` (before interest) and the
-    floor, or `after_interest` (the whole balance after interest) when that is smaller."""
+    """Rule 5's minimum: the larger of the share of `balance` (before interest), the floor
+    and the month's interest plus 1 kr, or `after_interest` (the whole balance after
+    interest) when that is smaller."""
     figures = config.figures
     share = round_half_up(Decimal(balance) * figures.card_minimum_rate.value)
-    return min(max(share, figures.card_minimum_floor.value), after_interest)
+    interest = after_interest - balance
+    return min(max(share, figures.card_minimum_floor.value, interest + 1), after_interest)
 
 
 def fixed_min(config: ConfigVersion, balance: int) -> int:
@@ -72,7 +75,7 @@ def minimum_only(config: ConfigVersion, balance: int) -> Payoff:
     while balance > 0:
         interest = monthly_interest(config, balance)
         after = balance + interest
-        paid = min(max(minimum(config, balance, after), interest + 1), after)
+        paid = minimum(config, balance, after)
         balance = after - paid
         total += paid
         months += 1

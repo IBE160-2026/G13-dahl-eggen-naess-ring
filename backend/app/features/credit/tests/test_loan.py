@@ -17,6 +17,7 @@ from app.features.credit.engine.loan import (
     PayLoanAction,
     TakeLoanAction,
     annuity_payment,
+    instalments_by_last,
     loan_cap,
     monthly_rate,
     quote,
@@ -445,6 +446,24 @@ def test_the_next_instalment_is_the_last_one_in_the_terms_last_month() -> None:
     assert section(state, GameCore).current_month == 51
     rows = dict(_rows(state))
     assert (rows["Kort loan.row_next"], rows["Kort loan.row_left"]) == (f"1{NBSP}808{NBSP}kr", "1")
+
+
+def test_a_late_loan_counts_no_instalment_past_month_60() -> None:
+    # #467 (rule 13): 20 000 kr over 12 taken in month 55 has its instalments in 56-67, but
+    # only 57-60 are left in month 56; what is left at 20 is debt.
+    state = _continue(_taken(55, 20000, 12, current=30000))
+    assert section(state, GameCore).current_month == 56
+    assert dict(_rows(state))["Kort loan.row_left"] == "4"
+    # The shared counter: the same loan in month 56, and none past month 60.
+    rate = monthly_rate(CONFIG)
+    assert instalments_by_last(56, 18445, rate, 1805, 67) == 4
+    assert instalments_by_last(59, 18445, rate, 1805, 67) == 1
+    assert instalments_by_last(60, 18445, rate, 1805, 67) == 0
+
+
+def test_a_loan_whose_term_ends_by_month_60_counts_its_whole_term() -> None:
+    # Taken in month 37 over 12 months: instalments in 38-49, unchanged.
+    assert dict(_rows(_taken(37, 20000, 12, current=300)))["Kort loan.row_left"] == "12"
 
 
 def test_the_next_instalment_after_a_payoff_is_what_the_debt_step_charges() -> None:

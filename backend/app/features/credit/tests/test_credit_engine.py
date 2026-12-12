@@ -29,10 +29,11 @@ from app.features.credit.engine.rules import (
     monthly_interest,
 )
 from app.features.credit.engine.section import Card, CardPayment, CreditSection
-from app.features.credit.engine.view import LOCKED_LAST_MONTH, LOCKED_SETUP
+from app.features.credit.engine.view import LOCKED_LAST_MONTH, LOCKED_SETUP, payoff_text
 from app.shared.engine.actions import ContinueAction, StartAction
 from app.shared.engine.causes import cause_link_errors
 from app.shared.engine.choices import ChoicesSection
+from app.shared.engine.content_model import ContentSet
 from app.shared.engine.facts import merged_facts
 from app.shared.engine.goals import debt
 from app.shared.engine.kernel import Kernel, KernelBuilder
@@ -41,7 +42,7 @@ from app.shared.engine.pipeline import apply, upcoming_costs
 from app.shared.engine.refusals import ActionRefused
 from app.shared.engine.state import GameCore, new_state, section, with_section
 from app.shared.engine.view import view
-from app.shared.tests.engine_fixtures import config, content_set
+from app.shared.tests.engine_fixtures import config, content_set, library
 
 SEED = 7
 CONFIG = config()
@@ -555,19 +556,34 @@ def test_the_view_locks_the_payment_choice_in_month_60_and_in_the_setup() -> Non
     assert _view(_started(37, gift_done=False)).offer.locked_reason == LOCKED_SETUP
 
 
-def test_the_minimum_only_payoff_ends_when_the_rounded_minimum_meets_the_interest() -> None:
-    # The review of #398: 0.42 a year is 35 kr a month on 1 000 kr, and 3.51 % of it rounds
-    # to 35 kr too, though `_card_ok` passes (0.0351 × 12 > 0.42). Paying at least the
-    # interest plus 1 kr makes the balance fall every month, so the payoff ends paid.
+def test_the_minimum_is_at_least_the_interest_plus_1_kr_for_the_bill_panel_and_payoff() -> None:
+    # #412 (the review of #398): 0.42 a year is 35 kr a month on 1 000 kr, and 3.51 % of it
+    # rounds to 35 kr too, though `_card_ok` passes (0.0351 × 12 > 0.42). Rule 5's minimum
+    # is then the interest plus 1 kr, in `rules.minimum` itself, so the bill, the panel and
+    # the minimum-only payoff charge the same minimum and the balance falls every month.
     near = config(
         card_interest_rate=Decimal("0.42"),
         card_minimum_rate=Decimal("0.0351"),
         card_minimum_floor=1,
     )
-    assert monthly_interest(near, 1000) == minimum(near, 1000, 1035) == 35
+    assert monthly_interest(near, 1000) == 35
+    assert minimum(near, 1000, 1035) == 36
+    # Never more than the whole balance after interest.
+    assert minimum(near, 1, 1) == 1
     payoff = minimum_only(near, 1000)
     assert 0 < payoff.months <= 1000
     assert payoff.total == 1000 + payoff.interest
+    # The bill charges the same minimum: 1 000 + 35 − 36 = 999 kr.
+    contents = ContentSet(configs={"v1": near}, libraries={"v1": library()})
+    state = _with_card(_started(37, current=5000), 1000, MINIMUM)
+    action = ContinueAction(type="continue", plan_version=section(state, GameCore).plan_version)
+    after = apply(state, action, contents, SEED, KERNEL)
+    bill = _credit(after).bills[-1]
+    assert (bill.interest, bill.minimum, bill.due, bill.paid) == (35, 36, 36, 36)
+    assert _book(after).card.amount == 999
+    # The panel's minimum-only figures are the same payoff on what is owed now.
+    shown = view(after, contents, KERNEL, nickname="Ola", start_versions=("v1", "v1")).credit
+    assert shown.card.choices[1].figures == payoff_text(minimum_only(near, 999))
     # v1's figures are unchanged by it (worked examples 4 and 12).
     assert minimum_only(CONFIG, 3200)[:2] == (13, 3606)
     assert minimum_only(CONFIG, 10000) == (51, 15508, 5508)

@@ -19,7 +19,9 @@ Every handler refuses before anything changes, in this order (NFR-7, AD-13):
   any float, `amount_not_positive` for 0 or below, `amount_out_of_range` above the lower
   of the balance and what the current account and savings hold. It pays at once by FR-45's
   row `card` under `system:card_payment`, covering the overdue amount first; once nothing
-  is overdue the missed months start again from 0. This month's interest stays.
+  is overdue the missed months start again from 0. This month's interest stays. A payment
+  that leaves nothing owed marks the card `paid_down` (A-21, #414: the card warning then
+  comes again when interest starts again).
 - `set_card_use{on}` («Bruk kortet», Story 7.2): `wrong_step`, then `no_card`, then
   `card_blocked` (Story 7.8) for turning it on while a payment plan runs (turning it off is
   allowed). It turns card use on or off at once (FR-26: «at any time»), so the next
@@ -118,6 +120,15 @@ def card_balance(state: BaseModel) -> int:
     return section(state, LedgerSection).card.amount
 
 
+def marked_paid_down(state: BaseModel, card: Card) -> Card:
+    """`card` marked `paid_down` when a payment outside the bill has left the ledger's card
+    balance at 0 (A-21, #414): the next bill is then the first after one that left nothing,
+    so the card warning comes again when interest starts again."""
+    if card_balance(state) > 0:
+        return card
+    return card.model_copy(update={"paid_down": True})
+
+
 def extra_max(state: BaseModel) -> int:
     """The most an extra payment can be: the lower of the balance and what the current
     account and savings hold (FR-45, FR-26, #123)."""
@@ -211,6 +222,7 @@ def apply_pay_card[S: BaseModel](state: S, action: PayCardAction, ctx: KernelCon
     overdue = max(credit.card.overdue - amount, 0)
     missed = credit.card.missed_months if overdue else 0
     card = credit.card.model_copy(update={"overdue": overdue, "missed_months": missed})
+    card = marked_paid_down(state, card)
     return with_section(state, credit_section(state).model_copy(update={"card": card}))
 
 
