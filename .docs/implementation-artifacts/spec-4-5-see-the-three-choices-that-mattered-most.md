@@ -10,28 +10,7 @@ context:
   - '{project-root}/.docs/implementation-artifacts/epic-4-context.md'
   - '{project-root}/.docs/implementation-artifacts/spec-4-4-reach-one-of-four-endings-at-20.md'
 warnings: [oversized]
-deferred:
-  - summary: >-
-      The FR-39 line for monthly-cost choices and the gift: a choice between monthly costs ranks by its full total but its line says «Valgene kostet det samme der og da.», and the gift's amount includes interest while its line compares direct effects.
-    evidence: |-
-      ci-ferdig: canteen −29 939 kr and gym −13 262 kr with the «same» line; the gift −9 072 kr with «10 938 kr mer». The intent fixes both («a monthly cost is 0 at the pick»; AD-9 money). FR-39 allows the interest and instalment rules, so monthly cost × active months from stored state would not re-run months. Needs the group's decision and a new intent.
-    location: >-
-      backend/app/features/year/engine/choices.py event_line, _money
-    severity: medium
-  - summary: >-
-      A hollow-win entry with a kroner effect doesn't show the wellbeing reason it holds the place for.
-    evidence: |-
-      Only a 0-kr entry shows «Trivsel −N»; an event choice whose money line applies shows money only (a group adds line.group_wellbeing). FR-42 and the PRD journey («so he can see why») want the reason visible. The intent fixes the amount and line order.
-    location: >-
-      backend/app/features/year/engine/choices.py amount_text, line
-    severity: medium
-  - summary: >-
-      Story 6.2 (built in parallel) records applied activities without ChoiceRecord.activity_kind and adds ChoiceKind activity itself, so after both merge, activities are never grouped and ChoiceKind conflicts.
-    evidence: |-
-      story/6.2-lev-aktivitetene: record_choice(kind="activity", option=slot, …) with no activity_kind; its spec says 4.5 reads the library's activity.kind. 4.5 groups by record.activity_kind and makes lists.activity_kinds [{id, name}]. Whichever merges second must set activity_kind in 6.2's record (or read the library item's kind) and keep the {id, name} list.
-    location: >-
-      backend/app/shared/engine/choices.py ChoiceRecord.activity_kind; backend/app/features/year/engine/choices.py _entries
-    severity: medium
+deferred: []
 ---
 
 <intent-contract>
@@ -126,6 +105,7 @@ deferred:
 - 2026-12-11, the merge with main (#377, #379): Story 6.1 had made `lists.activity_kinds` a list of bare ids, while 4.5 needs the name the ending gives a group (FR-42, «Konserter og arrangementer»). 4.5's `{id, name}` shape is kept, both libraries and both fixture files get a draft name per kind (Venner, Trening og sport, Hvile, Kultur, Konserter og arrangementer, Turer og reiser, Shopping), and 6.1's activity check reads the ids. The alternative, one ending text per kind, would have needed seven more text IDs. Spine and PRD addendum say it. avgjort uten menneske 2026-12-11
 - 2026-12-11, /code-review on PR #388 (the coordinator's six findings, applied on this branch): the intent's «a monthly cost is 0 at the pick» gave the canteen and the gym (ranked by their full ledger totals) the line «Valgene kostet det samme der og da.». The line's basis now matches the ranking's: an option's monthly cost counts in each month of the run, read from the stored fact `everyday_costs` (FR-39 allows the instalment rules; nothing re-runs). The run is the chosen option's charged months (so a stopped gym counts only until its stop, and an alternative monthly option is assumed to run and stop the same way), or with no cost of its own the months after the choice to 60 (an alternative cost is assumed never stopped). The difference is one running amount, interest each month on what was kept before it and then that month's cost difference, since growing each 139 kr month alone rounds its interest to 0. ci-ferdig now reads 31 649 kr more for the canteen and 13 866 kr for the gym. Also: the hollow win's added entry with a kroner effect ends with `line.hollow`; «… mindre» lines for an open option and a group that paid (`line.skipped_less`, `line.group_less`), and a 0-kr group gets `line.none`; «Hvorfor?» names an `activity` record by the activity's name (else its kind's name, else its id) instead of looking it up as an event; rule rows measured after clamping. The intent's Decisions are amended in place with dated notes, as the coordinator asked. avgjort uten menneske 2026-12-11
 - 2026-12-11, after review: an entry takes the hollow place only when its weighted wellbeing change shows as −1 or lower (rounded half up), so the place never shows «Trivsel 0»; FR-42 in `prd.md` gets an as-built note for the three rule rows, this threshold and the monthly-cost line. avgjort uten menneske 2026-12-11
+- 2026-12-12, #391: the gift's line stays FR-39's direct difference grown with savings interest (D15, worked example 28), while its amount is the ledger's with the interest its saved part earned (AD-9); the two differ by design, and the monthly-cost fix in b0405b5e used the same direct basis. avgjort uten menneske 2026-12-12
 
 ## Review Triage Log
 
@@ -223,3 +203,10 @@ Status: done (2026-12-11, resumed from the review step after the building sessio
 - e2e: no spec reaches the ending, and none names an activity kind; no expectation changed. Playwright runs in CI.
 
 **Residual risks:** the three deferred items; activity groups, `choice_interest` and the debt line are tested only on prepared states until Stories 6.2 and Epic 7 write them; the kind names and most texts are drafts for the group.
+
+**Deferred list emptied (2026-12-12, #391):** all three former items are resolved, so `deferred` is `[]`.
+- The FR-39 line for monthly-cost choices and the gift: the monthly-cost line was fixed in b0405b5e (/code-review on #388, merged 4030975d), which grows the monthly costs over the months they ran. The gift's line needs no change (#391): FR-39 compares the *direct* kroner effect grown with savings interest from the month after the choice (its own example: 15 000 spent in month 1 gives 17 270 kr more; worked example 28), and D15 says the line counts only that choice's money «som om alt annet var likt, og som om pengene sto på sparekonto». The gift's amount is the ledger's (AD-9), which includes the interest the saved part actually earned (ci-ferdig: −9 072 kr), while its line grows the direct difference (9 500 from month 2 to 60: 10 938 kr). Pinned by `test_the_pengegaves_line_grows_the_direct_difference_not_the_earned_interest` and a sentence in `choices.py`'s docstring.
+- The hollow-win entry's missing wellbeing reason: fixed in b0405b5e (#388), which adds `line.hollow` to the entry a hollow win puts in third place with a kroner effect.
+- Story 6.2's activity records without `activity_kind`: resolved when 6.2 merged second (#389, merged 71ba5c5c); `backend/app/features/work/engine/live.py` records `activity_kind=activity.kind`, and `ChoiceKind` has `activity` once (`backend/app/shared/engine/choices.py`).
+
+The earlier mentions of the deferred items as open (the 2026-12-11 triage context, the review breakdown and the residual risks above) describe the state before this note; the removed entries' text is in git history (baseline ea9c178441c342a082e55bb3ea3db495b2e9165b), and their findings stay in the Review Triage Log rows above. The gift's line is explained to the player by D15 on the first ending (`backend/app/features/explain/engine/disclosures.py`, trigger «ending» when the life is completed).

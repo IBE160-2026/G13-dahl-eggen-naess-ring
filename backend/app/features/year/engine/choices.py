@@ -54,7 +54,10 @@ after the choice up to its stop or month 60); when the chosen option started no 
 the months after the choice to month 60, as another option's cost would have run. The
 difference is one running amount grown with savings interest, as on a savings account:
 the pick's difference from the month after the choice, and each month's cost difference
-added in its month and grown from the month after.
+added in its month and grown from the month after. So a gift's amount (the ledger's, with
+the interest its saved part earned while the player kept it) differs from its line on
+purpose: the line grows the direct difference, as if all else were equal and the money
+stood on a savings account, never what the player did later (FR-39, D15, #391).
 
 **The tip** (FR-42): an event option's own `ending_text`, else `tip.<mechanism>_<sign>` of
 the event's first mechanism (`cost` for a negative effect, `gain` for a positive one); an
