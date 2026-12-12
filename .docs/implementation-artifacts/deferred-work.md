@@ -245,11 +245,12 @@ The review rested on three lenses (adversarial, edge-case, verification-gap). Th
   evidence: `backend/app/features/playtest/records.py` `on_action` returns early for `is_test` and never deletes the row. Story 10.2's export must filter on `users.is_test`, or `playtest mark-test` must delete the record.
 
 - source_spec: `.docs/implementation-artifacts/spec-10-1-record-what-testers-do.md`
-  summary: Stories 3.6 (net savings at 20), 4.4 (ending), 5.2, 6.1 and 6.2 (CM-4 counts, plan time, invitations) have no acceptance criterion telling them to fill the playtest record. It is only in Story 10.1's "As built" note in `epics.md`.
+  summary: (Resolved 2026-12-12 in `fiks/playtest-record`, #299.) Stories 3.6 (net savings at 20), 4.4 (ending), 5.2, 6.1 and 6.2 (CM-4 counts, plan time, invitations) have no acceptance criterion telling them to fill the playtest record. It is only in Story 10.1's "As built" note in `epics.md`.
   evidence: New fields on `PlaythroughEntry` (JSONB) need defaults, so that rows written during the playtest still pass `model_validate`.
   note: 2026-12-09, Story 5.2 adds nothing to the record: its spec leaves invitations and `invitation_applied` to Story 6.2.
   note: 2026-12-10, Story 3.6 does its part (#299): `PlaythroughEntry.net_savings_at_20` (already defaulted to null) is set to `goals.net_savings` by the action that completes the playthrough and kept after; epics.md's 3.6 has the AC. Rows written before stay valid with null. Left: 4.4 (ending), 6.1 and 6.2.
   note: 2026-12-10, Story 4.4 does its part (#299): `PlaythroughEntry.ending` (already defaulted to null) is set from the fact `ending` by the action that completes the playthrough and kept after; epics.md's 4.4 has the AC. Left: 6.1 and 6.2.
+  note: 2026-12-12, resolved by `fiks/playtest-record` (#299, #385 point 4): the six CM-4 and plan-time fields on `PlaythroughEntry`, null by default; epics.md's 6.1 and 6.2 have the ACs, and 5.2's «As built» a note that it adds nothing.
 
 ## Deferred from: code review of spec-4-2-see-my-year.md (2026-12-08)
 

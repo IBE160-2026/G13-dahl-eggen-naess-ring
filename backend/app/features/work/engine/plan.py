@@ -146,11 +146,11 @@ def activity_price(activity: Activity, config: ConfigVersion) -> int:
     return value
 
 
-def invitations_in(state: BaseModel, library: LibraryVersion, month: int) -> dict[str, Message]:
-    """The invitations that arrived in `month` (Story 6.2), by their activity's id: each
-    invitation message of the kernel's `messages` section from that month, as the pinned
-    library has it at the stored version (one the library lacks is skipped)."""
-    found: dict[str, Message] = {}
+def invitation_messages_in(state: BaseModel, library: LibraryVersion, month: int) -> list[Message]:
+    """Every invitation message of the kernel's `messages` section that arrived in `month`,
+    in arrival order, as the pinned library has it at the stored version (one the library
+    lacks is skipped). Two may invite to the same activity (#299 counts both)."""
+    found: list[Message] = []
     for arrived in section(state, MessagesSection).arrived:
         if arrived.month != month:
             continue
@@ -158,6 +158,16 @@ def invitations_in(state: BaseModel, library: LibraryVersion, month: int) -> dic
         if message is None or message.version != arrived.version:
             continue
         if message.kind == INVITATION and message.activity is not None:
+            found.append(message)
+    return found
+
+
+def invitations_in(state: BaseModel, library: LibraryVersion, month: int) -> dict[str, Message]:
+    """The invitations that arrived in `month` (Story 6.2), by their activity's id: the
+    first of `invitation_messages_in` for each activity."""
+    found: dict[str, Message] = {}
+    for message in invitation_messages_in(state, library, month):
+        if message.activity is not None:  # always: the narrowing for the type checker
             found.setdefault(message.activity, message)
     return found
 

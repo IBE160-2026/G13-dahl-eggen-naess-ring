@@ -160,6 +160,30 @@ def test_exported_keys_are_the_record_fields_without_the_working_fields(
     assert set(entry["playthroughs"][0]) == set(PlaythroughEntry.model_fields)
 
 
+# The fields #299 added to a playthrough (CM-4 and the plan time).
+CM_4 = (
+    "months_with_activities",
+    "months_activities_changed",
+    "invitations_received",
+    "invitations_applied",
+    "plan_seconds",
+    "months_planned",
+)
+
+
+def test_a_record_stored_before_299_exports_with_the_new_fields_null(
+    cli_env: pytest.MonkeyPatch, sql: SqlRunner, tmp_path: Path
+) -> None:
+    old = {key: value for key, value in playthrough().items() if key not in CM_4}
+    add_tester(sql, "O01", playthroughs=[old])
+    target = tmp_path / "export.json"
+    assert export(target) == 0
+    (entry,) = read(target)["testers"]
+    (run,) = entry["playthroughs"]
+    assert {key: run[key] for key in CM_4} == dict.fromkeys(CM_4)
+    assert {key: value for key, value in run.items() if key not in CM_4} == old
+
+
 def test_no_records_gives_an_empty_list() -> None:
     export_ = build(Snapshot(rows=[], testers_left=3))
     assert json.loads(export_.document) == {"testers": [], "testers_left": 3}

@@ -11,6 +11,7 @@ after, never with a fixed number.
 """
 
 import asyncio
+import json
 import uuid
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
@@ -264,6 +265,13 @@ def test_start_and_look_make_a_row_with_no_first_choice(
             "ending": None,
             "net_savings_at_20": None,
             "year_seconds": [0, 0, 0, 0, 0],
+            # CM-4 and the plan time (#299): nothing lived, planned or invited yet.
+            "months_with_activities": 0,
+            "months_activities_changed": 0,
+            "invitations_received": 0,
+            "invitations_applied": 0,
+            "plan_seconds": 0,
+            "months_planned": 0,
         }
     ]
 
@@ -352,6 +360,57 @@ def test_a_completed_life_is_recorded_with_its_goal(
     net = sum(account["amount"] for account in state["bank"]["accounts"])
     assert (entry["ending"], entry["net_savings_at_20"]) == (state["year"]["ending"]["kind"], net)
     assert entry["ending"] in ("loss", "real_win", "hollow_win", "not_reached")
+
+
+def test_the_month_plan_and_its_time_are_recorded(
+    on_client: TestClient, sql: SqlRunner, clock: Clock
+) -> None:
+    """#299 (CM-4, §7.1 «Planning time»): an activity placed and lived at continue, and the
+    seconds from the first plan change to the continue. No activity or message id is kept."""
+    _, user_id = join(on_client, sql)
+    state = settle(on_client, to_hub(on_client))
+    month = state["calendar"]["month"]
+    clock.move(minutes=1)
+    place = {"type": "place_activity", "activity": "A-001", "plan_version": state["plan_version"]}
+    state = post(on_client, plan_body(state["playthrough_id"], place, month))
+    clock.move(minutes=3)
+    post(on_client, continue_body(state["playthrough_id"], month, state["plan_version"]))
+
+    row = record(sql, user_id)
+    (entry,) = row.playthroughs
+    assert (
+        entry["months_with_activities"],
+        entry["months_activities_changed"],
+        entry["months_planned"],
+        entry["plan_seconds"],
+    ) == (1, 1, 1, 180)
+    # The test library has no invitations.
+    assert (entry["invitations_received"], entry["invitations_applied"]) == (0, 0)
+    assert "A-001" not in str(tuple(row))
+
+
+def test_the_hook_records_works_invitation_counts_in_their_places(
+    on_client: TestClient, sql: SqlRunner, clock: Clock
+) -> None:
+    """#299 (CM-4): the record takes `work`'s facts `invitations_received` and
+    `invitations_applied` from the state after the action. The test library has no
+    invitations, so the stored state is given two lived months' counts (3 and 1)."""
+    _, user_id = join(on_client, sql)
+    state = settle(on_client, to_hub(on_client))
+    counts = [
+        {"month": 1, "received": 2, "applied": 1},
+        {"month": 2, "received": 1, "applied": 0},
+    ]
+    sql(
+        "UPDATE playthroughs SET state = jsonb_set(state, '{work,invitations}',"
+        " CAST(:counts AS jsonb)) WHERE id = :id",
+        counts=json.dumps(counts),
+        id=uuid.UUID(state["playthrough_id"]),
+    )
+    month = state["calendar"]["month"]
+    post(on_client, continue_body(state["playthrough_id"], month, state["plan_version"]))
+    (entry,) = record(sql, user_id).playthroughs
+    assert (entry["invitations_received"], entry["invitations_applied"]) == (3, 1)
 
 
 def start_again(client: TestClient, old: str) -> dict[str, Any]:
