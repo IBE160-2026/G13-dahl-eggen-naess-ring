@@ -39,7 +39,12 @@ from app.shared.engine.ledger import Balance, LedgerSection
 from app.shared.engine.pipeline import apply
 from app.shared.engine.refusals import ActionRefused
 from app.shared.engine.results import ResultsSection
-from app.shared.engine.selection import ArrivedMessage, MessageCandidate, MessagesSection
+from app.shared.engine.selection import (
+    ArrivedMessage,
+    MessageCandidate,
+    MessagesSection,
+    select_messages,
+)
 from app.shared.engine.state import GameCore, new_state, section, with_section
 from app.shared.engine.view import view
 from app.shared.tests.engine_fixtures import (
@@ -455,12 +460,70 @@ def test_re_pinning_the_same_target_never_resends() -> None:
     assert [c.id for c in _proposed(car)] == ["M-170"]
 
 
-def test_a_carried_threshold_counts_as_sent() -> None:
+def test_a_threshold_carried_in_an_older_document_counts_as_sent() -> None:
+    """The proposer's messages are never carried now (#473), but a document from before
+    the flag may hold one; it still counts as sent."""
     state = _money(_pin(_at(_started(), 20), "car_licence"), 8125, 0)
     (quarter,) = _proposed(state)
+    assert quarter.carry is False
+    older = quarter.model_copy(update={"carry": True})
     stored = section(state, MessagesSection)
-    state = with_section(state, stored.model_copy(update={"carried": [quarter]}))
+    state = with_section(state, stored.model_copy(update={"carried": [older]}))
     assert _proposed(state) == []
+
+
+# --- no room in the month (#473) ---------------------------------------------------------------
+
+# Cap 1: one bank message fills the month.
+CAPPED = config(messages_per_month=1, invitations_per_month=1, info_messages_per_month=0)
+
+
+def _filler(state: Any, ctx: KernelContext, month: int) -> list[MessageCandidate]:
+    """Another bank message, proposed first, that takes the month's one slot."""
+    return [MessageCandidate(id="M-003", version=1, category="bank", drawn=False)]
+
+
+def _selected(state: Any, *, full: bool) -> Any:
+    """The open month's selection step with cap 1, the filler first when `full`."""
+    month = section(state, GameCore).current_month
+    ctx = KernelContext(
+        content=LIBRARY,
+        config=CAPPED,
+        facts=merged_facts(state, KERNEL),
+        draws=Draws(seed=7),
+        effects=KERNEL.effects,
+    )
+    proposers = [_filler] if full else []
+    return select_messages(state, ctx, month, [*proposers, propose_savings_target_messages])
+
+
+def _arrived_in(state: Any, month: int) -> list[tuple[str, str | None]]:
+    stored = section(state, MessagesSection)
+    return [(m.id, m.params.get("key")) for m in stored.arrived if m.month == month]
+
+
+def test_a_threshold_with_no_room_is_dropped_and_proposed_again_next_month() -> None:
+    """Cap 1 and a bank message fill month 20; the car licence passes 50 %: nothing is
+    carried, and month 21 proposes its 50 % again, which arrives."""
+    state = _money(_pin(_at(_started(), 20), "car_licence"), 16250, 0)
+    state = _selected(state, full=True)
+    assert _arrived_in(state, 20) == [("M-003", None)]
+    assert section(state, MessagesSection).carried == []
+    state = _selected(_at(state, 21), full=False)
+    assert _arrived_in(state, 21) == [("M-171", "car_licence")]
+
+
+def test_a_replaced_target_is_never_named_next_month() -> None:
+    """Cap 1 and a bank message fill month 20 while the car licence passes 50 %; the player
+    pins the moped licence before month 21: month 21 names only the moped licence, with its
+    own threshold."""
+    state = _money(_pin(_at(_started(), 20), "car_licence"), 16250, 0)
+    state = _selected(state, full=True)
+    assert section(state, MessagesSection).carried == []
+    state = _pin(_at(state, 21), "moped_licence")
+    (own,) = _proposed(state)
+    state = _selected(state, full=False)
+    assert _arrived_in(state, 21) == [(own.id, "moped_licence")]
 
 
 # --- cleared (taken, gift, closed) -------------------------------------------------------------

@@ -221,6 +221,28 @@ def test_a_carried_message_the_library_lost_neither_arrives_nor_stays_carried() 
     assert section(state, MessagesSection).carried == []
 
 
+def test_a_bank_message_proposed_with_carry_false_is_dropped_never_carried() -> None:
+    """#473: a bank message that doesn't fit is carried unless its candidate says `carry`
+    false; then it is dropped, and next month only what is proposed then can arrive."""
+    ctx = _ctx(messages_per_month=1, info_messages_per_month=0)
+    fresh = _bank("M-005", group="goal_1", rank=50, key="a").model_copy(update={"carry": False})
+    state = _select(_state(), ctx, _bank("M-003"), fresh, _bank("M-004"))
+    assert _arrived_ids(state) == ["M-003"]
+    assert [c.id for c in section(state, MessagesSection).carried] == ["M-004"]
+    state = _select(state, ctx, month=MONTH + 1)
+    assert _arrived_ids(state, MONTH + 1) == ["M-004"]
+    assert section(state, MessagesSection).carried == []
+
+
+def test_a_message_carried_in_an_older_document_still_arrives() -> None:
+    """A carried message stored before the flag loads with `carry` true."""
+    raw = {"id": "M-003", "version": 1, "category": "bank", "drawn": False}
+    state = _state(carried=(MessageCandidate.model_validate(raw),))
+    assert section(state, MessagesSection).carried[0].carry is True
+    state = _select(state, _ctx(messages_per_month=1, info_messages_per_month=0))
+    assert _arrived_ids(state) == ["M-003"]
+
+
 def test_info_that_doesnt_fit_is_dropped_never_carried() -> None:
     ctx = _ctx(messages_per_month=1)
     state = _select(_state(), ctx, _bank("M-003"), _info("M-001"))

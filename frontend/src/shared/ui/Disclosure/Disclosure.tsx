@@ -1,8 +1,8 @@
 "use client";
 
 // «Forenklet» (FR-40, UX-DR28; DESIGN «Disclosure», `components.disclosure`; mockup `.note.disc`
-// and `.ibtn`; Story 9.3). Three parts, used on the six screens with a disclosure (plan, bank,
-// job, hub, recap, ending):
+// and `.ibtn`; Story 9.3). Three parts, used on the seven screens with a disclosure (plan,
+// bank, job, hub, recap, ending, and the crisis step, #426):
 //
 // - `DisclosureNote`: the first time a mechanism is on screen, under the screen's heading.
 //   The past-choice note's shape: paper, a 32px round cobalt (i), the cobalt label «Forenklet»

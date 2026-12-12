@@ -441,6 +441,30 @@
         "title": "Kredittkortet"
       },
       {
+        "id": "D4",
+        "label": "Forenklet",
+        "screen": "bank",
+        "seen": false,
+        "text": "I spillet kan du få lån og kredittkort fra du fyller 18. I virkeligheten sjekker banken inntekt, gjeld og betalingsanmerkninger, og mange krever fast inntekt eller at du er eldre. Lån fra familien er ikke banklån, og de kan du få før du fyller 18.",
+        "title": "Kort og lån fra 18"
+      },
+      {
+        "id": "D21",
+        "label": "Forenklet",
+        "screen": "bank",
+        "seen": false,
+        "text": "I spillet koster det ingenting å betale ned lånet før tiden, og banken ser bare på lønna di de siste tre månedene.",
+        "title": "Forbrukslån"
+      },
+      {
+        "id": "D5",
+        "label": "Forenklet",
+        "screen": "bank",
+        "seen": false,
+        "text": "Lånerenta på 15 % er et anslag midt i markedet. Ekte forbrukslån koster ofte mellom 9 og 22 %, avhengig av bank og hvem du er.",
+        "title": "Lånerenta"
+      },
+      {
         "id": "D12",
         "label": "Forenklet",
         "screen": "job",
