@@ -202,24 +202,41 @@ async def _run_sql(engine: AsyncEngine, sql: str, params: dict[str, Any]) -> Seq
         return result.all() if result.returns_rows else []
 
 
+async def _run_sql_alone(database_url: str, sql: str, params: dict[str, Any]) -> Sequence[Row[Any]]:
+    engine = create_null_pool_engine(database_url)
+    try:
+        return await _run_sql(engine, sql, params)
+    finally:
+        await engine.dispose()
+
+
 class _SqlSession:
     """The loop and the one pooled connection every `sql` call of a process shares (#477).
 
     A loop and a connection per call left a loopback socket pair and a TCP connection in
     `TIME_WAIT` for each of thousands of calls, which on Windows ran out of socket buffers
     (WinError 10055). The runner never sets the global loop (`loop_factory`), so
-    pytest-asyncio's own loops are untouched. The lock serialises calls from different
-    threads: a patched function the app runs in its worker thread may call `sql`.
+    pytest-asyncio's own loops are untouched.
+
+    A call that finds the shared connection busy runs on a loop and connection of its own,
+    as every call did before, so calls never wait for each other: a patched function the
+    app runs in its worker thread may call `sql` while the test's own `sql` call waits on a
+    row lock that request holds.
     """
 
     def __init__(self, database_url: str) -> None:
+        self.database_url = database_url
         self.runner = asyncio.Runner(loop_factory=asyncio.new_event_loop)
         self.engine = create_app_engine(database_url, pool_size=1)
         self.lock = threading.Lock()
 
     def run(self, statement: str, params: dict[str, Any]) -> Sequence[Row[Any]]:
-        with self.lock:
+        if not self.lock.acquire(blocking=False):
+            return asyncio.run(_run_sql_alone(self.database_url, statement, params))
+        try:
             return self.runner.run(_run_sql(self.engine, statement, params))
+        finally:
+            self.lock.release()
 
     def close(self) -> None:
         with self.lock:

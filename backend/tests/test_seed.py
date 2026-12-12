@@ -27,6 +27,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import text
 from sqlalchemy.engine import make_url
 
+from app import cli
 from app.cli import (
     FIXTURES_DIR,
     SEED_PASSWORD,
@@ -503,6 +504,83 @@ def test_a_run_cut_short_by_an_error_other_than_a_refusal_stays_unfinished(
     assert any(line.startswith(f"{email} seeded again: ") for line in outcome.lines)
     assert target_misses(scenario, _facts(seed_settings, real_content, kernel, scenario)) == []
     assert _login(seed_settings, kernel, email) == 204
+
+
+def test_a_life_whose_connection_breaks_reports_that_error_and_deletes_its_session(
+    first_seed: list[str],
+    seed_settings: Settings,
+    real_content: ContentSet,
+    kernel: Kernel,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # A life's actions share one connection (#477). When Postgres ends it mid-life, the
+    # run's session is deleted on a connection of its own, and the line names the real
+    # error, not the delete's "connection is closed".
+    frozen = _newest(real_content, frozen=True)
+    scenario = SeedScenario(
+        name="brutt-tilkobling",
+        seed=1,
+        library_version="test-v1",
+        rule=first_free_option("save_big", 5),
+        targets={"month": 5, "status": "active"},
+    )
+    email = seed_email(scenario.name)
+    real = cli.run_game_request
+    calls = 0
+
+    async def ends_its_connection_on_the_third_action(db: Any, **kwargs: Any) -> Any:
+        nonlocal calls
+        calls += 1
+        if calls == 3:
+            await db.execute(text("SELECT pg_terminate_backend(pg_backend_pid())"))
+        return await real(db, **kwargs)
+
+    monkeypatch.setattr(cli, "run_game_request", ends_its_connection_on_the_third_action)
+    cut = asyncio.run(seed_users(seed_settings, frozen, _only(kernel, scenario), if_empty=True))
+    monkeypatch.undo()
+
+    stopped = [line for line in cut.lines if "the run stopped: " in line]
+    assert len(stopped) == 1, cut.lines
+    assert "terminating connection" in stopped[0]
+    assert "connection is closed" not in stopped[0]
+    assert f"{email} stays unfinished: the next run plays its life again" in cut.lines
+    user = _user(seed_settings, email)
+    assert user.password_hash == SEED_UNFINISHED_HASH
+    assert _rows(seed_settings, "SELECT id FROM sessions WHERE user_id = :u", u=user.id) == []
+
+    outcome = asyncio.run(seed_users(seed_settings, frozen, _only(kernel, scenario), if_empty=True))
+    assert not outcome.failed, outcome.lines
+    assert _login(seed_settings, kernel, email) == 204
+
+
+def test_a_failed_session_delete_does_not_hide_the_error_that_stopped_the_life(
+    first_seed: list[str],
+    seed_settings: Settings,
+    real_content: ContentSet,
+    kernel: Kernel,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # If even the delete fails (the database gone), the line still names the error that
+    # stopped the life, and the user stays unfinished for the next run.
+    frozen = _newest(real_content, frozen=True)
+    scenario = SeedScenario(
+        name="sletting-feiler",
+        seed=1,
+        library_version="test-v1",
+        rule=_fails_in_month(first_free_option("save_big", 5), 3),
+        targets={"month": 5, "status": "active"},
+    )
+
+    async def delete_fails(*args: Any) -> None:
+        raise OSError("the delete failed too")
+
+    monkeypatch.setattr(cli, "_delete_run_session", delete_fails)
+    cut = asyncio.run(seed_users(seed_settings, frozen, _only(kernel, scenario), if_empty=True))
+
+    assert any("the run stopped: ConnectionResetError" in line for line in cut.lines), cut.lines
+    assert not any("the delete failed too" in line for line in cut.lines)
+    email = seed_email(scenario.name)
+    assert f"{email} stays unfinished: the next run plays its life again" in cut.lines
 
 
 def test_a_missing_and_an_unfinished_user_are_seeded_under_if_empty(

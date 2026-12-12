@@ -51,6 +51,7 @@
 
 import argparse
 import asyncio
+import contextlib
 import json
 import logging
 import sys
@@ -67,7 +68,7 @@ from alembic.migration import MigrationContext
 from alembic.script import ScriptDirectory
 from pydantic import BaseModel, TypeAdapter
 from sqlalchemy import delete, exists, insert, select, text, update
-from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from app.features.account.reset_links import create_reset_link
 from app.features.account.validation import is_valid_email, normalize_email
@@ -373,8 +374,15 @@ def _seed_request(name: str, index: int, shown: Any, action: Mapping[str, Any]) 
     }
 
 
+async def _delete_run_session(
+    sessionmaker: async_sessionmaker[AsyncSession], session_id: uuid.UUID
+) -> None:
+    async with sessionmaker() as db, db.begin():
+        await db.execute(delete(UserSession).where(UserSession.id == session_id))
+
+
 async def _play_seed(
-    sessionmaker: async_sessionmaker[AsyncSession],
+    engine: AsyncEngine,
     scenario: SeedScenario,
     user_id: uuid.UUID,
     settings: Settings,
@@ -383,7 +391,13 @@ async def _play_seed(
 ) -> None:
     """The scenario's life from month 1, each action through `run_game_request` in its own
     transaction under a session made for the run and deleted after it. Raises on a
-    refusal (`AppError`) or a rule's error."""
+    refusal (`AppError`) or a rule's error.
+
+    The actions share one connection, not one each: a life is hundreds of actions, and a
+    connection per action ran Windows out of sockets in the tests (WinError 10055, #477).
+    The session is made and deleted on connections of their own, so a broken life's
+    connection can't stop the delete."""
+    sessionmaker = create_sessionmaker(engine)
     library = seed_library(scenario, content)
     override = StartOverride(
         seed=scenario.seed,
@@ -398,37 +412,43 @@ async def _play_seed(
         )
         session_id = session.id
     try:
-        shown: Any = view(
-            None, content, kernel, nickname=scenario.nickname, start_versions=versions
-        )
-        index = 0
-        while True:
-            if scenario.rule is not None:
-                action = scenario.rule(shown)
-            else:
-                action = scenario.actions[index] if index < len(scenario.actions) else None
-            if action is None:
-                return
-            body = adapter.validate_json(
-                json.dumps(_seed_request(scenario.name, index, shown, action))
+        async with engine.connect() as connection:
+            play = create_sessionmaker(connection)
+            shown: Any = view(
+                None, content, kernel, nickname=scenario.nickname, start_versions=versions
             )
-            async with sessionmaker() as db, db.begin():
-                answer = await run_game_request(
-                    db,
-                    user_id=user_id,
-                    session_id=session_id,
-                    body=body,
-                    content=content,
-                    kernel=kernel,
-                    settings=settings,
-                    now=datetime.now(UTC),
-                    start_override=override,
+            index = 0
+            while True:
+                if scenario.rule is not None:
+                    action = scenario.rule(shown)
+                else:
+                    action = scenario.actions[index] if index < len(scenario.actions) else None
+                if action is None:
+                    break
+                body = adapter.validate_json(
+                    json.dumps(_seed_request(scenario.name, index, shown, action))
                 )
-            shown = answer.view
-            index += 1
-    finally:
-        async with sessionmaker() as db, db.begin():
-            await db.execute(delete(UserSession).where(UserSession.id == session_id))
+                async with play() as db, db.begin():
+                    answer = await run_game_request(
+                        db,
+                        user_id=user_id,
+                        session_id=session_id,
+                        body=body,
+                        content=content,
+                        kernel=kernel,
+                        settings=settings,
+                        now=datetime.now(UTC),
+                        start_override=override,
+                    )
+                shown = answer.view
+                index += 1
+    except BaseException:
+        # The run's own error says why it stopped, so a failed delete mustn't replace it.
+        # The user then stays unfinished, and the next run deletes its sessions.
+        with contextlib.suppress(Exception):
+            await _delete_run_session(sessionmaker, session_id)
+        raise
+    await _delete_run_session(sessionmaker, session_id)
 
 
 async def read_seed_facts(
@@ -557,18 +577,7 @@ async def seed_users(
             refused = True
             if scenario.starts_a_life:
                 try:
-                    # One connection per life, not one per action: a life is hundreds of
-                    # actions, and a connection per action ran Windows out of sockets in
-                    # the tests (WinError 10055, #477). Each action keeps its transaction.
-                    async with engine.connect() as connection:
-                        await _play_seed(
-                            create_sessionmaker(connection),
-                            scenario,
-                            user_id,
-                            settings,
-                            content,
-                            kernel,
-                        )
+                    await _play_seed(engine, scenario, user_id, settings, content, kernel)
                 except Exception as exc:  # any error in the run is a miss (AD-7)
                     error = f"the run stopped: {type(exc).__name__} {_seed_error(exc)}"
                     refused = isinstance(exc, AppError)
