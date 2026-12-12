@@ -26,6 +26,13 @@ describe("WellbeingTile", () => {
       "Fritid 76 bra",
       "Sosialt 38 lite",
     ]);
+    expect(
+      items.map((item) =>
+        Array.from(item.querySelectorAll("span[aria-hidden='true'][data-band]")).map(
+          (dot) => (dot as HTMLElement).dataset.band,
+        ),
+      ),
+    ).toEqual([["warn"], ["good"], ["bad"]]);
     for (const dot of tile().querySelectorAll("[data-band]:not([style])")) {
       if (!dot.textContent) expect(dot).toHaveAttribute("aria-hidden", "true");
     }
