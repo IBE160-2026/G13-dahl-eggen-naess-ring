@@ -37,7 +37,9 @@
   seed users are read or written, and a run holds an advisory lock, so a second run waits.
   After each user it checks the user's targets: a CI user's miss exits 1; an examiner
   user's miss or error warns while the newest library is unfrozen and exits 1 once it is
-  frozen (AD-7). Every password is `testspiller`.
+  frozen (AD-7). A run stopped short of its targets by an error other than a refusal (a
+  dropped connection, a timeout) leaves the user unfinished, so the next run plays it
+  again. Every password is `testspiller`.
 - `python -m app.cli dump-view-fixtures [--output <dir>]`: write each CI seed user's
   player view as JSON for the Vitest fixtures (default
   `frontend/src/shared/test/fixtures/views/`), then remove the folder's other `ci-*.json`
@@ -459,7 +461,9 @@ async def seed_users(
     the hash while its life is played again. After the run and the target check the user
     gets its password, unless one was set meanwhile: `testspiller`, or its old hash back
     (a replay stopped midway is finished by the next run, with `testspiller`). The whole
-    run holds an advisory lock, so two runs never play the same user at once."""
+    run holds an advisory lock, so two runs never play the same user at once. A run
+    stopped short of its targets by an error other than a refusal (`AppError`) gets no
+    password: the user stays unfinished, and the next run plays its life again."""
     outcome = SeedOutcome()
     if settings.app_env not in SEED_ENVIRONMENTS:
         outcome.failed = True
@@ -548,11 +552,15 @@ async def seed_users(
                 say(f"{email} exists")
                 continue
             error = None
+            # Only a refusal (`AppError`) is sure to stop the same place again; any other
+            # error (a dropped connection, a timeout, a deadlock) may be gone next time.
+            refused = True
             if scenario.starts_a_life:
                 try:
                     await _play_seed(sessionmaker, scenario, user_id, settings, content, kernel)
                 except Exception as exc:  # any error in the run is a miss (AD-7)
                     error = f"the run stopped: {type(exc).__name__} {_seed_error(exc)}"
+                    refused = isinstance(exc, AppError)
             async with sessionmaker() as db:
                 facts = await read_seed_facts(
                     db, user_id, scenario.nickname, settings, content, kernel
@@ -567,6 +575,11 @@ async def seed_users(
                     say(f"FAILED {scenario.name}: {miss}")
                 else:
                     say(f"WARNING {scenario.name}: {miss} (the newest library is unfrozen)")
+            if error is not None and not refused and target_misses(scenario, facts):
+                # Stopped short by an error that may not come back: the user stays
+                # unfinished (no password), so the next run plays its life again.
+                say(f"{email} stays unfinished: the next run plays its life again")
+                continue
             # The run is over (a miss or a refusal is reported, not retried): the user is
             # finished and can log in. A stop before this line leaves it unfinished. A
             # password set meanwhile (a reset link) is kept.

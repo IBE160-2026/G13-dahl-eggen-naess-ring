@@ -464,6 +464,47 @@ def test_a_seed_stopped_midway_is_played_again_from_month_1(
     assert len(again.lines) == 1 and "--if-empty seeds nothing" in again.lines[0]
 
 
+def _fails_in_month(rule: Any, month: int) -> Any:
+    """A rule whose run meets an error that may be gone next time (a dropped connection)."""
+
+    def failing(view: Any) -> dict[str, Any] | None:
+        if view.status == "active" and view.calendar.month == month:
+            raise ConnectionResetError("the database connection dropped")
+        return rule(view)
+
+    return failing
+
+
+def test_a_run_cut_short_by_an_error_other_than_a_refusal_stays_unfinished(
+    first_seed: list[str], seed_settings: Settings, real_content: ContentSet, kernel: Kernel
+) -> None:
+    # Not an `AppError`: the next run may get through, so the user gets no password and
+    # isn't finished with a half-played life (a refusal finishes it, see the examiner
+    # refused test above).
+    frozen = _newest(real_content, frozen=True)
+    scenario = SeedScenario(
+        name="kort-feil",
+        seed=1,
+        library_version="test-v1",
+        rule=first_free_option("save_big", 5),
+        targets={"month": 5, "status": "active"},
+    )
+    email = seed_email(scenario.name)
+    failing = dataclasses.replace(scenario, rule=_fails_in_month(scenario.rule, 3))
+    cut = asyncio.run(seed_users(seed_settings, frozen, _only(kernel, failing), if_empty=True))
+    assert cut.failed
+    assert any("the run stopped: ConnectionResetError" in line for line in cut.lines)
+    assert f"{email} stays unfinished: the next run plays its life again" in cut.lines
+    assert _user(seed_settings, email).password_hash == SEED_UNFINISHED_HASH
+    assert _login(seed_settings, kernel, email) == 401
+
+    outcome = asyncio.run(seed_users(seed_settings, frozen, _only(kernel, scenario), if_empty=True))
+    assert not outcome.failed, outcome.lines
+    assert any(line.startswith(f"{email} seeded again: ") for line in outcome.lines)
+    assert target_misses(scenario, _facts(seed_settings, real_content, kernel, scenario)) == []
+    assert _login(seed_settings, kernel, email) == 204
+
+
 def test_a_missing_and_an_unfinished_user_are_seeded_under_if_empty(
     first_seed: list[str], seed_settings: Settings, real_content: ContentSet, kernel: Kernel
 ) -> None:
