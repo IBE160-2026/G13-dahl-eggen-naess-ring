@@ -109,7 +109,9 @@ def build_game_router(kernel: Kernel) -> APIRouter:
             "in each of the last three months; `no_card`: there is no card; "
             "`no_family_loan`: there is no family loan; `loan_held`: a consumer loan is "
             "running; `loan_cap_too_low`: the most the player can borrow is below the "
-            "smallest loan; `no_loan`: there is no consumer loan.",
+            "smallest loan; `no_loan`: there is no consumer loan; `card_blocked`: the card "
+            "is blocked while a payment plan runs; `no_payment_plan`: there is no payment "
+            "plan.",
         },
         422: {
             "model": error_type,

@@ -662,6 +662,7 @@
     "stop_cost",
     "take_job"
   ],
+  "payment_plan": null,
   "pending": "none",
   "phone": {
     "earlier_heading": "Tidligere",

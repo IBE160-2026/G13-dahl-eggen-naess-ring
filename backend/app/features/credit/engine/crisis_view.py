@@ -13,12 +13,17 @@
   (`crisis_month.step_options`), each with the event's text, when it lands («Skjer nå», or
   the month it starts), what it brings now (the moped's resale value, the BSU withdrawal),
   family's stored answer under «Spør mamma om hjelp» once asked, and the action that takes it.
+  Story 7.8: «Del opp hele kortgjelden»'s note names the plan's monthly instalment and its
+  months by month 60, what the player has left each month (`plan.left_each_month`), when
+  that is below the instalment that instalments are charged even when the money doesn't
+  reach, and, for a plan whose term runs past month 60, that the rest becomes debt at 20.
 - `ended` (Story 7.7): the open month's crisis once it ended, for the end screen. The ending's
   text as the heading (the event's `solved`, `ignored` or `used_up`), and a line per figure
   that moved since the crisis opened (the current account, the card's overdue amount, the
   card's balance, rule 8's net debt; each left out when it was 0 then and now), better, worse
-  or the same, then a line per step taken (asking family followed by family's answer, FR-27),
-  and the button's text.
+  or the same, then a line per step taken (asking family followed by family's answer, FR-27;
+  the payment plan followed by its instalment, its months by month 60 and the rest line,
+  Story 7.8), and the button's text.
 
 Every figure is formatted by AD-13's formatters; the texts are `crisis` library texts and the
 event's own.
@@ -29,7 +34,7 @@ from typing import Literal
 from pydantic import BaseModel
 
 from app.features.credit.engine import crisis_month
-from app.features.credit.engine.card import credit_section
+from app.features.credit.engine.card import card_balance, credit_section
 from app.features.credit.engine.crisis import (
     CRISIS_TEXTS,
     CrisisCheckView,
@@ -37,6 +42,8 @@ from app.features.credit.engine.crisis import (
     net_debt_excl_family,
 )
 from app.features.credit.engine.family import stored_answer
+from app.features.credit.engine.loan import months_text
+from app.features.credit.engine.plan import left_each_month, months_by_last, plan_payment
 from app.features.credit.engine.section import CrisisRun
 from app.features.credit.engine.view import (
     CardWarningInfoView,
@@ -76,7 +83,8 @@ class CrisisOptionView(BaseModel):
     # What it brings now in kroner, raw and formatted; null when it brings nothing now.
     amount: int | None
     amount_text: str | None
-    # Family's stored answer under «Spør mamma om hjelp» once asked; null otherwise.
+    # Family's stored answer under «Spør mamma om hjelp» once asked, or the payment plan's
+    # instalment, months and what is left each month (Story 7.8); null otherwise.
     note: str | None
     action: CrisisActionView
 
@@ -170,6 +178,35 @@ def _lands(library: LibraryVersion, config: ConfigVersion, lands: int, month: in
     return _text(library, "lands.later", {"month": name})
 
 
+def _plan_note(
+    state: BaseModel,
+    vctx: ViewContext,
+    library: LibraryVersion,
+    config: ConfigVersion,
+    month: int,
+) -> str:
+    """«Del opp hele kortgjelden»'s note (Story 7.8): the instalment and the months it is
+    charged by month 60, what is left each month, the line when that is below the
+    instalment, and the line that the rest becomes debt at 20 when the term runs past 60."""
+    payment = plan_payment(config, card_balance(state))
+    term = config.figures.payment_plan_term.value
+    charged = months_by_last(month, term)
+    left = left_each_month(state, vctx.facts)
+    parts = [
+        _text(
+            library,
+            "plan.note",
+            {"amount": format_kroner(payment), "months": months_text(charged)},
+        ),
+        _text(library, "plan.left", {"amount": format_kroner(left)}),
+    ]
+    if left < payment:
+        parts.append(_text(library, "plan.short"))
+    if charged < term:
+        parts.append(_text(library, "plan.rest"))
+    return " ".join(parts)
+
+
 def _step(
     state: BaseModel,
     vctx: ViewContext,
@@ -199,6 +236,8 @@ def _step(
     for option in crisis_month.step_options(state, vctx, event, month):
         label = event.engine_options.text(option.id) or ""
         note = answer_text(library, answer) if option.id == "ask_family" and answer else None
+        if option.id == "payment_plan":
+            note = _plan_note(state, vctx, library, config, month)
         options.append(
             CrisisOptionView(
                 id=option.id,
@@ -273,6 +312,7 @@ def _ended(
         if (line := _line(library, key, before, after, higher_is_better=better)) is not None
     ]
     answer = stored_answer(state, run.month, event.id)
+    plan = credit_section(state).plan
     for taken in run.steps:
         label = event.engine_options.text(taken.option) or taken.option
         lines.append(
@@ -281,6 +321,14 @@ def _ended(
         if taken.option == "ask_family" and answer is not None:
             # Family's answer (FR-27), so a crisis that asking family ended still shows it.
             lines.append(CrisisLineView(text=answer_text(library, answer), tone="same"))
+        if taken.option == "payment_plan" and plan is not None and plan.taken_month == run.month:
+            # The plan taken (Story 7.8): its instalment and the months it is charged by
+            # month 60, and that the rest becomes debt at 20 when the term runs past 60.
+            charged = months_by_last(plan.taken_month, plan.term)
+            params = {"amount": format_kroner(plan.payment), "months": months_text(charged)}
+            lines.append(CrisisLineView(text=_text(library, "end.plan", params), tone="same"))
+            if charged < plan.term:
+                lines.append(CrisisLineView(text=_text(library, "plan.rest"), tone="same"))
     return CrisisEndView(
         month=run.month,
         outcome=run.ended,

@@ -541,6 +541,9 @@ class ConfigFigures(ContentModel):
     card_minimum_rate: Figure[Rate]
     card_minimum_floor: Figure[int]
     card_fixed_step: Figure[int]
+    # The payment plan (rule 15, FR-32b, Story 7.8): the months a crisis month's plan splits
+    # the whole card balance over, at the card's rate.
+    payment_plan_term: Figure[int]
     # Family help (rule 4, FR-27, Story 7.4): how the 100 outcomes of the answer's draw
     # are shared out over family's answers, the share of what is asked that a part loan or
     # a gift is, and the instalments of a family loan asked for outside an event (the card
@@ -788,7 +791,8 @@ class ConfigFigures(ContentModel):
         from 0 up to 1, and the minimum's floor is 1 or more and not above the limit (rule
         5). The minimum's share is above a month's interest, so paying only the minimum
         always pays the card off. The fixed payment's step is 100 kr, as the texts say («i
-        hele hundrelapper»), and the limit is a whole number of steps."""
+        hele hundrelapper»), and the limit is a whole number of steps. The payment plan's
+        term (Story 7.8, rule 15) is 1-36 months."""
         if not 5000 <= self.card_limit.value <= 10000:
             raise ValueError("card_limit must be 5000-10000 (FR-26)")
         for name in ("card_interest_rate", "card_minimum_rate"):
@@ -802,6 +806,9 @@ class ConfigFigures(ContentModel):
             raise ValueError("card_fixed_step must be 100 (the texts say whole hundreds)")
         if self.card_limit.value % self.card_fixed_step.value:
             raise ValueError("card_limit must be a whole number of card_fixed_step")
+        # Story 7.8 (rule 15): the payment plan's term, 1-36 months.
+        if not 1 <= self.payment_plan_term.value <= 36:
+            raise ValueError("payment_plan_term must be 1-36 months")
 
     def _family_ok(self) -> None:
         """Story 7.4: the answer's odds name every answer once, are 0 or more and add up
@@ -2124,6 +2131,10 @@ MONEY_ENTRY_KINDS: tuple[str, ...] = (
     # Story 7.3: a consumer loan paid out, and an instalment or an early payoff on it.
     "from_loan",
     "to_loan",
+    # Story 7.8: the card balance moved into a payment plan, and an instalment or an early
+    # payoff on the plan.
+    "card_to_plan",
+    "to_plan",
 )
 # The card's texts (surface 17's card panel and the offer's thread, Story 7.1, UX-DR24):
 # the teaching point (FR-19), the label of the minimum-only cost of a full limit, the
@@ -2202,6 +2213,15 @@ CREDIT_TEXT_KEYS: tuple[str, ...] = (
     "consumer.locked_cap_too_low",
     "consumer.payoff",
     "summary.loan_instalment",
+    # The payment plan (Story 7.8, rule 15, UX-DR24): the bank's plan row (its name, sub line
+    # and the payoff's heading), the card switch's locked reason while the plan runs, and
+    # the month summary's instalment row. The rows reuse `row.rate`, `row.interest`,
+    # `loan.row_next` and `loan.row_left`.
+    "plan.name",
+    "plan.sub",
+    "plan.payoff",
+    "use.blocked",
+    "summary.plan_instalment",
 )
 # The family answers that name the kroner lent or given (Story 7.4); the other credit texts
 # have no placeholder.
@@ -2254,6 +2274,16 @@ CRISIS_PLACEHOLDERS: dict[str, frozenset[str]] = {
     "end.net_debt": frozenset({"before", "after"}),
     "end.step": frozenset({"option"}),
     "end.button": frozenset(),
+    # Story 7.8, the payment plan (rule 15, FR-32b): the option's note (the monthly
+    # instalment and the months it is charged by month 60, then what the player has left
+    # each month, then the line when that is below the instalment), the end screen's line
+    # after the plan, and the line under both when the term runs past month 60 (rule 13:
+    # the rest becomes debt at 20).
+    "plan.note": frozenset({"amount", "months"}),
+    "plan.left": frozenset({"amount"}),
+    "plan.short": frozenset(),
+    "end.plan": frozenset({"amount", "months"}),
+    "plan.rest": frozenset(),
 }
 CRISIS_TEXT_KEYS: tuple[str, ...] = tuple(CRISIS_PLACEHOLDERS)
 # The BSU's texts in the bank and the year end (Story 3.2), each with the placeholders its

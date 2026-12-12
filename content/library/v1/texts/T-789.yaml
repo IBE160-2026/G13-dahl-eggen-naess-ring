@@ -1,0 +1,7 @@
+# «Hvorfor?»: the rule behind the payment plan's money (system cause `payment_plan`: the card balance moved into it, its instalments and its early payoff; rule 15, FR-45). (Story 7.8.) A draft the group may polish.
+id: T-789
+version: 1
+kind: explain
+key: system.payment_plan
+placeholders: []
+text: "Kortgjelda ble delt opp i en nedbetalingsplan. Avdraget trekkes hver måned, først fra brukskontoen og så fra sparekontoen, også om brukskontoen da går i minus. Å betale ned planen før tiden koster ingenting."

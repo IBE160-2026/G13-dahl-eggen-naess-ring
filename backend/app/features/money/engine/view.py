@@ -406,6 +406,10 @@ MOVE_KINDS: dict[tuple[EntryAccount | None, EntryAccount | None], str] = {
     # Story 7.3: a consumer loan paid out, and an instalment or an early payoff on it.
     ("consumer_loan", "current"): "from_loan",
     ("current", "consumer_loan"): "to_loan",
+    # Story 7.8: the card balance moved into a payment plan, and an instalment or an early
+    # payoff on the plan.
+    ("card", "payment_plan"): "card_to_plan",
+    ("current", "payment_plan"): "to_plan",
 }
 
 
@@ -418,8 +422,9 @@ def entry_kind(entry: LedgerEntry) -> str:
     """The `entry.<kind>` text of a ledger entry: the automatic transfer from savings by
     its cause, any other move by its direction, BSU interest by the account it lands on,
     the mobile and the ticket by their cause, and anything the card paid as «on_card»
-    (Story 7.2)."""
-    if entry.source == "card":
+    (Story 7.2; a move off the card, Story 7.8's card balance into a payment plan, is a move
+    by its direction)."""
+    if entry.source == "card" and entry.flow_class != "internal":
         return "on_card"
     if (entry.flow_class, entry.part) == ("out", "costs") and entry.cause in COST_KINDS:
         return COST_KINDS[entry.cause]

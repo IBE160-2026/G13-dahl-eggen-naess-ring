@@ -78,6 +78,7 @@ def _invariant(state: BaseModel) -> None:
         book.card,
         book.family_loan,
         book.consumer_loan,
+        book.payment_plan,
     )
     for balance in balances:
         assert sum(balance.parts.values()) == max(balance.amount, 0)
@@ -86,8 +87,14 @@ def _invariant(state: BaseModel) -> None:
     if not book.closed or book.closed[-1].month != book.month:
         net += _net(book.totals)
     # Story 7.1: the card is owed, so it counts against the balances (AD-9's identity);
-    # Story 7.4: so is the family loan, and Story 7.3: the consumer loan.
-    owed = book.card.amount + book.family_loan.amount + book.consumer_loan.amount
+    # Story 7.4: so is the family loan, Story 7.3: the consumer loan, and Story 7.8: the
+    # payment plan.
+    owed = (
+        book.card.amount
+        + book.family_loan.amount
+        + book.consumer_loan.amount
+        + book.payment_plan.amount
+    )
     assert book.current.amount + book.savings.amount + book.bsu.amount - owed == net
 
 

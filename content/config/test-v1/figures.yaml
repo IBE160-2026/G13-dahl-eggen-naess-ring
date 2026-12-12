@@ -496,6 +496,15 @@ card_fixed_step:
   seen: 2026-12-11
   status: settled
 
+# The payment plan (rule 15, FR-32b, Story 7.8): the term a crisis month's plan splits the
+# whole card balance over, at the card's rate.
+payment_plan_term:
+  value: 12
+  rule_set_row: "Payment plan term"
+  source: "Game design, tuning (Rule Set rule 15 and worked example 12: the card balance becomes a 12-month annuity at the card's rate)"
+  seen: 2026-12-11
+  status: tuning
+
 # --- family help (rule 4, FR-27, Story 7.4) ------------------------------------------
 # When the player asks family for help, one of 100 outcomes is drawn and stored. About half
 # of those in need got family help in the survey (PRD addendum UJ-4: 17 % of all asked,

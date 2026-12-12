@@ -138,6 +138,33 @@ class LoanMonth(BaseModel):
     instalment: int
 
 
+class PaymentPlan(BaseModel):
+    """The payment plan running (rule 15, FR-32b, Story 7.8): the crisis month it was taken
+    in (its first interest and instalment are the next month's), the card balance it took
+    over, the term in months, and the annuity's monthly payment at the card's rate. What is
+    left is the ledger's `payment_plan`. An early payoff keeps the payment, so the plan
+    ends sooner; the term's last instalment is whatever is left. The card is blocked while
+    it runs."""
+
+    model_config = ConfigDict(frozen=True)
+
+    taken_month: int
+    amount: int
+    term: int
+    payment: int
+
+
+class PlanMonth(BaseModel):
+    """What the debt step did with the payment plan when `month` opened: the interest it
+    charged first, then the instalment it charged (even below 0)."""
+
+    model_config = ConfigDict(frozen=True)
+
+    month: int
+    interest: int
+    instalment: int
+
+
 # How a crisis month ended (FR-32c, Story 7.7): no trigger true, ignored, or the third step
 # taken with a trigger still true.
 CrisisEnding = Literal["solved", "ignored", "used_up"]
@@ -198,9 +225,9 @@ class CrisisRun(BaseModel):
 class CreditSection(BaseModel):
     """The card (None until it is taken) and its bills, oldest first; family's answers, the
     family loan running and its instalments (Story 7.4); the consumer loan running and its
-    months (Story 7.3); the crisis months, oldest first (Story 7.7). Every field has a
-    default, so a document from before Story 7.1, 7.4, 7.3 or 7.7 loads with no upgrade step
-    (AD-21)."""
+    months (Story 7.3); the crisis months, oldest first (Story 7.7); the payment plan running
+    and its months (Story 7.8). Every field has a default, so a document from before Story
+    7.1, 7.4, 7.3, 7.7 or 7.8 loads with no upgrade step (AD-21)."""
 
     model_config = ConfigDict(frozen=True)
 
@@ -212,3 +239,5 @@ class CreditSection(BaseModel):
     loan: ConsumerLoan | None = None
     loan_months: tuple[LoanMonth, ...] = ()
     crises: tuple[CrisisRun, ...] = ()
+    plan: PaymentPlan | None = None
+    plan_months: tuple[PlanMonth, ...] = ()

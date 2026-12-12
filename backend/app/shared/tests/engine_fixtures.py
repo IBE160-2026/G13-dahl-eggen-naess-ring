@@ -1263,6 +1263,8 @@ WORK_VALUES: dict[str, Any] = {
     "card_minimum_rate": "0.035",
     "card_minimum_floor": 300,
     "card_fixed_step": 100,
+    # The payment plan (Story 7.8, rule 15), as in config v1.
+    "payment_plan_term": 12,
     # Family help (Story 7.4), as in config v1.
     "family_help_odds": {"lend_all": 25, "lend_part": 15, "gift": 10, "advice": 25, "no": 25},
     "family_help_part_share": "0.5",
@@ -1469,6 +1471,8 @@ CRISIS_OPTION_TEXTS: dict[str, str] = {
     "take_job": "Jobb",
     "lower_spending": "Mindre",
     "withdraw_bsu": "BSU ut",
+    # Story 7.8: the payment plan.
+    "payment_plan": "Del opp",
     "card_off": "Kort av",
     "ask_family": "Mamma",
     "ignore": "La være",

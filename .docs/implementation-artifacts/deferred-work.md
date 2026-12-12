@@ -573,3 +573,9 @@ The review rested on three lenses (adversarial, edge-case, verification-gap). Th
 - source_spec: `.docs/implementation-artifacts/spec-9-5-pin-a-savings-target-and-see-this-year-s-activity-spend.md`
   summary: M-007 (goal 1 at 100 %, approved content) says «Du har nådd sparemålet ditt», while 9.5's M-173 uses «sparemålet» for the pinned target (the UX wording keeps «sparemålet» for the target and «livsmålet» for the life goal); M-170/M-171 open with «Bra jobba!»/«Halvveis!» like M-004/M-005. M-170–M-173 and T-800–T-817 are drafts for the content lead.
   evidence: Review of Story 9.5 (triage row 6): a goal-1 player can get M-007 and a savings-target message in the same game.
+- source_spec: `.docs/implementation-artifacts/spec-7-8-split-my-card-debt-into-a-payment-plan.md`
+  summary: A consumer loan taken late shows «Avdrag igjen» counting instalments past month 60, though what is left at 20 is debt (rule 13). The payment plan's part is fixed in Story 7.8 (2026-12-12): its note and end screen name the months by month 60 and add that the rest becomes debt (T-795), and `plan.instalments_left` stops at month 60.
+  evidence: The consumer loan's `view._instalments_left` loops until the balance is 0, with no stop at `LAST_MONTH` (Story 7.8 review, finding 11).
+- source_spec: `.docs/implementation-artifacts/spec-7-8-split-my-card-debt-into-a-payment-plan.md`
+  summary: «What is left each month» in the payment plan's crisis note leaves out the consumer and family loans' instalments, so with a loan running it is too high and «Avdraget trekkes hver måned, også når pengene ikke strekker til» may not show.
+  evidence: `plan.left_each_month` is the wage after tax less the month's booked `out/costs` (the spec's definition); the loans' instalments are `internal/transfer` (Story 7.8 review, finding 3).

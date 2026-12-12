@@ -72,6 +72,10 @@ REFUSALS: Mapping[str, RefusalTag] = MappingProxyType(
         "loan_held": "turn",
         "loan_cap_too_low": "turn",
         "no_loan": "turn",
+        # Story 7.8 (rule 15, FR-32b, FR-45): turning card use on while a payment plan runs
+        # (409), and paying off a plan with none running (409).
+        "card_blocked": "turn",
+        "no_payment_plan": "turn",
     }
 )
 
