@@ -99,6 +99,8 @@ Cites: FR-32b, FR-32c, FR-45, FR-57, FR-39, NFR-7, NFR-8, AD-6, AD-9, AD-13, AD-
 
 ## Spec Change Log
 
+- 2026-12-12 (resume): the branch now merges `main` (Story 8.10, Tiltak D6/D7/E4). `tests/test_game_api.py` was split into `tests/game_api/`, so the `pay_payment_plan` member of `VALID_ACTIONS` lives in `tests/game_api/test_contract.py`. Story 8.10 added three crisis events for ages 18–19 in v1 (E-372 below_zero, E-373 missed_minimum, E-374 debt). They get the same `engine_options.payment_plan: Del opp hele kortgjelden` line as E-130–E-133 (no version bump, as for those); otherwise an 18- or 19-year-old who meets them is never offered the plan. «Texts and events» above covers them too.
+
 ## Review Triage Log
 
 ## Design Notes
