@@ -67,6 +67,7 @@ import {
   showLateResult,
   subscribe,
   type GameStoreState,
+  type PendingAction,
 } from "./store";
 
 export type { GameStoreState, PendingAction, Refusal } from "./store";
@@ -448,6 +449,12 @@ export function loadGame(options: { raise?: boolean } = {}): Promise<SequencedRe
     current.raise = raise;
   }
   return attemptFetch(current, raise);
+}
+
+/** The saving control's label while `pending` is out (EXPERIENCE «Still trying»): «Lagrer …»,
+ *  and «Prøver fortsatt …» in the same place once it is still trying (FR-6). */
+export function savingMessage(pending: PendingAction | null): string {
+  return pending?.stillTrying ? STILL_TRYING_MESSAGE : SAVING_MESSAGE;
 }
 
 /** «Prøv igjen»: sends the pending retry now, or fetches the game again. */

@@ -17,14 +17,13 @@
 import { useRouter } from "next/navigation";
 import { forwardRef } from "react";
 import type { PlayerView } from "@/shared/api/client";
-import { sendAction, type PendingAction } from "@/shared/api/game";
+import { savingMessage, sendAction, type PendingAction } from "@/shared/api/game";
 import {
   INVITATION_DECLINE,
   INVITATION_PLACE,
   INVITATION_PLACED,
   INVITATION_UNAVAILABLE,
   LOGGED_OUT_HREF,
-  SAVING_MESSAGE,
   activityPlacedMessage,
   invitationOverText,
 } from "@/shared/api/messages";
@@ -127,7 +126,7 @@ export const InvitationAnswer = forwardRef<HTMLParagraphElement, InvitationAnswe
               aria-describedby={offline ? OFFLINE_BAR_ID : undefined}
               onClick={() => void place(activity.id)}
             >
-              {placing ? SAVING_MESSAGE : INVITATION_PLACE}
+              {placing ? savingMessage(pendingAction) : INVITATION_PLACE}
             </Button>
           )}
           <Button variant="secondary" href={INBOX_HREF}>

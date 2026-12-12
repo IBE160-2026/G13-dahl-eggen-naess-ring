@@ -17,12 +17,24 @@ the expired status's text), so no caller reads the months. Story 6.3's `take_job
 `require_open`, and the job view asks `next_opening` when the next job opens. Story 6.4's
 summer job can be taken only in an offer month of its row (`offered_now`: 18, 30, 42), so
 the July it is paid in is the month after, and the offer is gone after that July.
+`OFFER_MONTH_ONLY` names it, and `lapsed_offer` gives the offer month that lapsed, so the
+open options read it as expired outside an offer month (#378) without reading the months.
 """
 
 from collections.abc import Iterable
 
-from app.shared.engine.content_model import ConfigVersion, LifeGoal, UnlockOption, UnlockRow
+from app.shared.engine.content_model import (
+    SUMMER_JOB,
+    ConfigVersion,
+    LifeGoal,
+    UnlockOption,
+    UnlockRow,
+)
 from app.shared.engine.refusals import ActionRefused
+
+# The options taken only in one of their row's offer months (Story 6.4: the summer job,
+# `offered_now`); between those months the offer has lapsed.
+OFFER_MONTH_ONLY: frozenset[UnlockOption] = frozenset({SUMMER_JOB})
 
 
 def unlock_rows(config: ConfigVersion, goal: LifeGoal | None) -> list[UnlockRow]:
@@ -77,6 +89,15 @@ def last_month(row: UnlockRow) -> int | None:
     """The last month the row's option can be taken, for its expired status; None when it
     never closes."""
     return row.closes
+
+
+def lapsed_offer(row: UnlockRow, month: int) -> int | None:
+    """The latest offer month before `month` when the row's option is taken only in an
+    offer month (`OFFER_MONTH_ONLY`) and `month` isn't one, for its expired status; None
+    otherwise (also before its first offer month)."""
+    if row.option not in OFFER_MONTH_ONLY or month in row.offers:
+        return None
+    return max((offer for offer in row.offers if offer < month), default=None)
 
 
 def is_open(config: ConfigVersion, option: UnlockOption, month: int, goal: LifeGoal | None) -> bool:

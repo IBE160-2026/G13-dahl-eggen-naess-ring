@@ -10,15 +10,16 @@
 // «Du sa ja takk.», «Du sa nei takk.», «Tilbudet gjaldt bare i juni.», or a no's reason.
 //
 // While it is open, «Ja takk» and «Nei takk» send `answer_work_offer` with the offer's kind;
-// while one saves it reads «Lagrer …» and the other is locked, offline both are locked and
+// while one saves it reads «Lagrer …» (then «Prøver fortsatt …», EXPERIENCE «Still trying»)
+// and the other is locked, offline both are locked and
 // described by the offline bar, and with the engine's `locked_reason` (the turn lock) both
 // are locked buttons with that reason. On success the answer is announced and focus goes to
 // the status line, which now says the answer. A refusal (`offer_not_open`) is the chrome line.
 import { useRouter } from "next/navigation";
 import { useRef } from "react";
 import type { PlayerView } from "@/shared/api/client";
-import { sendAction, type PendingAction } from "@/shared/api/game";
-import { LOGGED_OUT_HREF, SAVING_MESSAGE, offerAnsweredMessage } from "@/shared/api/messages";
+import { savingMessage, sendAction, type PendingAction } from "@/shared/api/game";
+import { LOGGED_OUT_HREF, offerAnsweredMessage } from "@/shared/api/messages";
 import { Button } from "@/shared/ui/Button/Button";
 import { announce } from "@/shared/ui/LiveRegion/announce";
 import { LockedButton } from "@/shared/ui/LockedButton/LockedButton";
@@ -92,7 +93,7 @@ export function WorkOfferCard({
         aria-describedby={offline ? OFFLINE_BAR_ID : undefined}
         onClick={() => void answer(choice)}
       >
-        {mine ? SAVING_MESSAGE : label}
+        {mine ? savingMessage(pendingAction) : label}
       </Button>
     );
   }

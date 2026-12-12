@@ -17,7 +17,11 @@ this order:
   is set, and open again once it isn't (`shared/engine/open_options.py`'s `option_taken`,
   which `explain`'s savings target asks too, Story 9.5);
 - `locked`: before its month («fra 18 år», never takeable: FR-18, NFR-7);
-- `expired`: after its last month (the experience after 56);
+- `expired`: after its last month (the experience after 56), or, for an option taken only
+  in an offer month (`unlocks.OFFER_MONTH_ONLY`: the summer job), outside one after its
+  first offer (#378), so it is locked as `take_job` refuses it; taken in that offer month,
+  it reads `taken` instead. Its text names the last
+  month, or the lapsed offer month, with the year when that lies in another calendar year;
 - `blocked`: a condition's derived flag isn't set, with the condition's own line;
 - `missing_money`: the price is more than the money a choice can use (FR-45: the current
   account plus savings, `ledger.money_for_choices`), or, for an option bought after debt
@@ -64,7 +68,7 @@ from pydantic import BaseModel
 
 from app.shared.engine import ledger
 from app.shared.engine.actions import ActionModel
-from app.shared.engine.choices import record_choice
+from app.shared.engine.choices import ChoicesSection, record_choice
 from app.shared.engine.content_model import (
     MOPED_OPTION,
     WORK_OPTIONS,
@@ -85,6 +89,7 @@ from app.shared.engine.state import GameCore, section
 from app.shared.engine.unlocks import (
     has_closed,
     has_opened,
+    lapsed_offer,
     last_month,
     require_open,
     row_for,
@@ -120,6 +125,9 @@ class OptionState:
     missing: int = 0
     # The unmet condition's line while `blocked`.
     reason: str | None = None
+    # The last month it could be taken while `expired` (its last month, or the lapsed
+    # offer month), else None.
+    last: int | None = None
 
 
 class OptionView(BaseModel):
@@ -167,7 +175,14 @@ def option_state(
     if not has_opened(row, month):
         return OptionState("locked", row, price)
     if has_closed(row, month):
-        return OptionState("expired", row, price)
+        return OptionState("expired", row, price, last=last_month(row))
+    lapsed = lapsed_offer(row, month)
+    if lapsed is not None:
+        # Taken in the lapsed offer month (work's `take_job` records it there): the offer
+        # was accepted, not missed, so it reads `taken` with its `held` line.
+        if _taken_in(state, item.id, lapsed):
+            return OptionState("taken", row, price)
+        return OptionState("expired", row, price, last=lapsed)
     flags = derived_flags_set(facts)
     unmet = next((c for c in item.requires if c.flag not in flags), None)
     if unmet is not None:
@@ -178,11 +193,25 @@ def option_state(
     return OptionState("available", row, price)
 
 
+def _taken_in(state: BaseModel, option: str, month: int) -> bool:
+    """Whether an `option` choice record for `option` was made in `month`."""
+    return any(
+        record.kind == "option" and record.event_id == option and record.month == month
+        for record in section(state, ChoicesSection).records
+    )
+
+
 def _text(library: LibraryVersion, key: str, params: Mapping[str, str] | None = None) -> str:
     return render(library.text(PHONE_TEXTS, f"option.{key}").text, params or {})
 
 
-def _status_text(library: LibraryVersion, item: OpenOption, shown: OptionState) -> str | None:
+def _status_text(
+    library: LibraryVersion,
+    config: ConfigVersion,
+    item: OpenOption,
+    shown: OptionState,
+    month: int,
+) -> str | None:
     match shown.status:
         case "locked":
             return TEASER_AGE.format(age=shown.row.age)
@@ -193,8 +222,11 @@ def _status_text(library: LibraryVersion, item: OpenOption, shown: OptionState) 
         case "taken":
             return item.held if item.held is not None else _text(library, "taken")
         case "expired":
-            last = last_month(shown.row)
-            return _text(library, "expired", {"month": format_month(last)}) if last else None
+            if shown.last is None:
+                return None
+            start_year = config.figures.start_year.value
+            name = format_month(shown.last, open_month=month, start_year=start_year)
+            return _text(library, "expired", {"month": name})
         case _:
             return None
 
@@ -225,7 +257,7 @@ def option_view(
         price=shown.price,
         price_text=format_kroner(shown.price) if shown.price is not None else None,
         status=shown.status,
-        status_text=_status_text(library, item, shown),
+        status_text=_status_text(library, config, item, shown, month),
         action_label=item.action,
         locked=shown.status != "available" or not can_act(state, facts),
     )

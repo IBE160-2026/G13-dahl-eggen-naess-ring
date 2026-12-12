@@ -12,9 +12,12 @@ from collections.abc import Sequence
 from types import MappingProxyType
 from typing import Any
 
+import pytest
 from pydantic import BaseModel
 
-from app.shared.engine.context import KernelContext
+from app.shared.engine.choices import record_choice
+from app.shared.engine.content_model import EffectParams
+from app.shared.engine.context import NO_EFFECTS, EffectTable, KernelContext
 from app.shared.engine.draws import Draws, DrawStore, follow_up_delay_key, selection_key, store_key
 from app.shared.engine.facts import default_facts
 from app.shared.engine.follow_ups import (
@@ -27,15 +30,17 @@ from app.shared.engine.follow_ups import (
     may_take,
     waiting,
 )
-from app.shared.engine.kernel import KernelBuilder
+from app.shared.engine.kernel import Kernel, KernelBuilder
 from app.shared.engine.selection import (
     EVENT_ORDER,
     Candidate,
+    SelectionError,
     SelectionSection,
     eligible_events,
     select_month,
 )
 from app.shared.engine.state import new_state, section, with_section
+from app.shared.engine.view import teaser_for
 from app.shared.tests.engine_fixtures import (
     FOLLOW_UP_PAIR,
     figures,
@@ -70,13 +75,16 @@ BOTH = library(extra_events={**FOLLOW_UP_PAIR, **SECOND_PAIR})
 BOTH_SET = frozenset({"lent_money", "lent_game"})
 
 
-def _ctx(flags: frozenset[str] = LENT, lib: Any = LIB) -> KernelContext:
+def _ctx(
+    flags: frozenset[str] = LENT, lib: Any = LIB, effects: EffectTable = NO_EFFECTS
+) -> KernelContext:
     facts = dict(default_facts()) | {"content_flags": flags}
     return KernelContext(
         content=lib,
         config=fixture_config(),
         facts=MappingProxyType(facts),
         draws=Draws(SEED),
+        effects=effects,
     )
 
 
@@ -359,3 +367,120 @@ def test_an_opener_is_drawable_only_while_its_longest_delay_lands_by_58() -> Non
     assert "E-010" in _drawable(52)
     assert "E-010" not in _drawable(55)
     assert "E-010" not in _drawable(58)
+
+
+# --- Which flag was cleared (#378) ------------------------------------------------------
+
+
+class _Money(EffectParams):
+    amount: int
+
+
+class _Flag(EffectParams):
+    flag: str
+    text: str
+
+    def flags_set(self) -> frozenset[str]:
+        return frozenset({self.flag})
+
+
+def _effects_kernel() -> Kernel:
+    """The fixtures' pair's effect kinds, typed by stand-in handlers (the real ones are
+    `life`'s): only `flag_set` sets a flag."""
+    builder = KernelBuilder()
+    builder.add_slice("stub")
+    for kind, params in (("money", _Money), ("flag_set", _Flag), ("flag_clear", _Flag)):
+        builder.add_effect_handler(kind, params, lambda *_: True, lambda state, *_: state)
+    return builder.build()
+
+
+EFFECTS = _effects_kernel().effects
+# E-011 requires a second flag E-010 never sets.
+TWO_FLAGS = library(
+    extra_events={
+        **FOLLOW_UP_PAIR,
+        "E-011": FOLLOW_UP_PAIR["E-011"] | {"requires_flags": ["lent_money", "asked_back"]},
+    }
+)
+
+
+def _chose(state: Any, option: int = 0, month: int = 4) -> Any:
+    """The state with E-010 chosen with `option` in `month` (option 0 sets `lent_money`)."""
+    state, _ = record_choice(
+        state, month=month, event_id="E-010", event_version=1, option=option, stress=0, social=0
+    )
+    return state
+
+
+def _select_with(state: Any, month: int, flags: frozenset[str], lib: Any) -> Any:
+    ctx = _ctx(flags, lib, EFFECTS)
+    return select_month(state, ctx, month, [_drawn_events], [], [_proposing()])
+
+
+def test_a_required_flag_the_opener_never_set_drops_it_as_no_fit() -> None:
+    """E-010 set `lent_money`, which is still set; `asked_back` was never set, so the
+    follow-up doesn't fit, but no flag was cleared."""
+    state = _select_with(_chose(_state(_waiting(8))), 10, LENT, TWO_FLAGS)
+    assert (_items(state)[0].status, _items(state)[0].reason) == ("dropped", "no_fit")
+
+
+def test_the_openers_flag_cleared_drops_it_as_flag_cleared_with_two_flags() -> None:
+    state = _select_with(_chose(_state(_waiting(8))), 10, frozenset(), TWO_FLAGS)
+    assert (_items(state)[0].status, _items(state)[0].reason) == ("dropped", "flag_cleared")
+
+
+def test_with_no_record_for_the_opener_any_required_flag_not_set_is_flag_cleared() -> None:
+    state = _select_with(_state(_waiting(8)), 10, LENT, TWO_FLAGS)
+    assert (_items(state)[0].status, _items(state)[0].reason) == ("dropped", "flag_cleared")
+
+
+def test_both_flags_set_it_arrives() -> None:
+    flags = frozenset({"lent_money", "asked_back"})
+    state = _select_with(_chose(_state(_waiting(8))), 10, flags, TWO_FLAGS)
+    assert _event(state) == "E-011"
+
+
+def test_drop_waiting_in_60_tells_no_fit_from_flag_cleared() -> None:
+    state = _chose(_state(_waiting(58)))
+    dropped = drop_waiting(state, _ctx(LENT, TWO_FLAGS, EFFECTS), 60)
+    assert [(i.status, i.reason) for i in _items(dropped)] == [("dropped", "no_fit")]
+
+
+def _teaser_kind(state: Any, flags: frozenset[str], month: int = 56) -> str | None:
+    facts = MappingProxyType(dict(default_facts()) | {"content_flags": flags})
+    teaser = teaser_for(
+        LIB, fixture_config(), month, "save_big", state, facts=facts, effects=EFFECTS
+    )
+    return teaser.kind if teaser is not None else None
+
+
+def test_the_boomerang_hint_shows_while_the_openers_flag_is_set() -> None:
+    assert _teaser_kind(_chose(_state(_waiting(57))), LENT) == "boomerang"
+
+
+def test_no_boomerang_hint_once_the_openers_flag_is_cleared() -> None:
+    """#378: the follow-up will be dropped `flag_cleared`, so nothing is coming back: the
+    ending's teaser shows in 56, and nothing in 54."""
+    state = _chose(_state(_waiting(57)))
+    assert _teaser_kind(state, frozenset()) == "ending"
+    assert _teaser_kind(state, frozenset(), month=54) is None
+
+
+def test_the_hint_shows_while_one_waiting_follow_up_still_can_come_back() -> None:
+    other = _waiting(57, id="E-013", opener="E-012")
+    state = _chose(_state(_waiting(57), other))
+    facts = MappingProxyType(dict(default_facts()) | {"content_flags": frozenset({"lent_game"})})
+    teaser = teaser_for(BOTH, fixture_config(), 56, "save_big", state, facts=facts, effects=EFFECTS)
+    # E-011's flag is cleared; E-013 has no record for its opener and its flag is set.
+    assert teaser is not None and teaser.kind == "boomerang"
+
+
+def test_a_follow_up_proposer_giving_another_candidate_raises() -> None:
+    """#378: a `follow_up` proposer that gives something else than a `FollowUpCandidate`
+    is a bug, so the step raises instead of losing the follow-up without a word."""
+
+    def wrong(state: BaseModel, ctx: KernelContext, month: int) -> list[Candidate]:
+        return [Candidate(id="E-011", version=1)]
+
+    with pytest.raises(SelectionError, match="gave a StoredItem, not a follow-up"):
+        select_month(_state(), _ctx(), 10, [_drawn_events], [], [wrong])

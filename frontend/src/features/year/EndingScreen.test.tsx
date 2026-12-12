@@ -230,3 +230,29 @@ describe("EndingScreen, «Forenklet» (Story 9.3)", () => {
     expect(screen.queryByRole("button", { name: /^Forenklet:/ })).toBeNull();
   });
 });
+
+// #378: the gate's chrome line, which FocusManager reads after the heading, shows on the
+// ending too, under «Spill på nytt», with no «Prøv igjen» (the ending sends nothing).
+describe("EndingScreen, the chrome line (AD-17)", () => {
+  const OTHER_DEVICE = "Spillet ble oppdatert på en annen enhet.";
+
+  it("shows the chrome line under «Spill på nytt»", () => {
+    render(
+      <EndingScreen
+        view={COMPLETED_VIEW}
+        ending={REAL_WIN}
+        onPlayAgain={vi.fn()}
+        chrome={OTHER_DEVICE}
+      />,
+    );
+    const button = screen.getByRole("button", { name: "Spill på nytt" });
+    const line = screen.getByText(OTHER_DEVICE);
+    expect(button.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Prøv igjen" })).toBeNull();
+  });
+
+  it("shows none without one", () => {
+    show(REAL_WIN);
+    expect(screen.queryByText(OTHER_DEVICE)).toBeNull();
+  });
+});

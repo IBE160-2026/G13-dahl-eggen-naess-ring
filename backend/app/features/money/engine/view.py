@@ -649,9 +649,11 @@ class _Kept(dict[str, str]):
 def cost_title(
     state: BaseModel, library: LibraryVersion, cause: str, nickname: str | None
 ) -> str | None:
-    """The title of the event whose choice `cause` (`choice:<seq>`) started a cost; None
-    when there is no such choice or the library lacks the event. With no `nickname` (an
-    upcoming-cost provider has none, Story 9.4) a `{nickname}` is left as written."""
+    """The title of the event whose choice `cause` (`choice:<seq>`) started a cost, or for
+    an open option's choice (kind `option`: the moped's insurance and fuel, #378) the
+    option's name; None when there is no such choice or the library lacks the event or
+    option. With no `nickname` (an upcoming-cost provider has none, Story 9.4) a
+    `{nickname}` is left as written."""
     kind, _, rest = cause.partition(":")
     if kind != CHOICE or not rest.isdigit():
         return None
@@ -659,10 +661,16 @@ def cost_title(
     record = next((r for r in section(state, ChoicesSection).records if r.seq == seq), None)
     if record is None:
         return None
-    try:
-        title = library.event(record.event_id).title
-    except ContentIdMissing:
-        return None
+    if record.kind == "option":
+        item = library.options.get(record.event_id)
+        if item is None:
+            return None
+        title = item.name
+    else:
+        try:
+            title = library.event(record.event_id).title
+        except ContentIdMissing:
+            return None
     return render(title, _Kept(nickname=nickname) if nickname is not None else _Kept())
 
 

@@ -5,7 +5,8 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { GameApiResult, GameRequest, PlayerView } from "@/shared/api/client";
+import type { GameAction, GameApiResult, GameRequest, PlayerView } from "@/shared/api/client";
+import { savingMessage, type PendingAction } from "@/shared/api/game";
 import { JOB_QUIT_MESSAGE } from "@/shared/api/messages";
 import {
   APRIL_DONE_VIEW,
@@ -51,6 +52,8 @@ vi.mock("@/shared/ui/LiveRegion/announce", () => ({
 }));
 
 const { JobStatus } = await import("./JobStatus");
+const { Job } = await import("./Job");
+const { InvitationAnswer } = await import("@/features/work/InvitationAnswer");
 const { PhoneStatus } = await import("../mobil/PhoneStatus");
 const { reset } = await import("@/shared/api/reset");
 
@@ -783,5 +786,96 @@ describe("/jobb, «Forenklet» (Story 9.3)", () => {
     );
     const info = screen.getByRole("button", { name: "Forenklet: Timer og lønn" });
     expect(info.parentElement).toBe(h1.parentElement);
+  });
+});
+
+// #378, EXPERIENCE «Still trying»: on /jobb's buttons «Prøver fortsatt …» replaces «Lagrer …»
+// in the same place once the pending action is still trying.
+describe("/jobb, still trying (issue 378)", () => {
+  const pending = (action: GameAction, stillTrying: boolean): PendingAction => ({
+    action,
+    request: {} as never,
+    stillTrying,
+  });
+
+  function showSaving(view: PlayerView, action: GameAction, stillTrying = true) {
+    render(
+      <Job
+        view={view}
+        job={view.job!}
+        pendingAction={pending(action, stillTrying)}
+        offline={false}
+        chrome={null}
+      />,
+    );
+  }
+
+  it("savingMessage reads «Lagrer …», then «Prøver fortsatt …»", () => {
+    expect(savingMessage(null)).toBe("Lagrer …");
+    expect(savingMessage(pending({ type: "quit_job" }, false))).toBe("Lagrer …");
+    expect(savingMessage(pending({ type: "quit_job" }, true))).toBe("Prøver fortsatt …");
+  });
+
+  it("«Ta jobben» reads «Prøver fortsatt …»", () => {
+    showSaving(APRIL_DONE_VIEW, { type: "take_job", option: OFFER.option });
+    const offer = screen.getByRole("region", { name: OFFER.title });
+    expect(within(offer).getByRole("button", { name: "Prøver fortsatt …" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
+  });
+
+  it("«Ta jobben» reads «Lagrer …» before it is still trying", () => {
+    showSaving(APRIL_DONE_VIEW, { type: "take_job", option: OFFER.option }, false);
+    expect(screen.getByRole("button", { name: "Lagrer …" })).toBeInTheDocument();
+  });
+
+  it("an hours request reads «Prøver fortsatt …»", () => {
+    showSaving(HELD_VIEW, { type: "ask_hours", direction: "fewer" });
+    expect(screen.getByRole("button", { name: "Prøver fortsatt …" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Spør om flere timer" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
+  });
+
+  it("«Avslutt ekstravaktene» reads «Prøver fortsatt …»", () => {
+    showSaving(
+      { ...HELD_VIEW, job: { ...HELD, extra_shifts: SHIFTS } },
+      { type: "end_extra_shifts" },
+    );
+    expect(screen.getByRole("button", { name: "Prøver fortsatt …" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Avslutt ekstravaktene" })).toBeNull();
+  });
+
+  it("an employer offer's answer reads «Prøver fortsatt …»", () => {
+    showSaving(OFFER_VIEW, { type: "answer_work_offer", offer: "hours", answer: "yes" });
+    const card = screen.getByRole("region", { name: "Flere timer" });
+    expect(within(card).getByRole("button", { name: "Prøver fortsatt …" })).toBeInTheDocument();
+    expect(within(card).getByRole("button", { name: "Nei takk" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
+  });
+
+  it("an invitation's «Legg i planen» reads «Prøver fortsatt …»", () => {
+    const activity = { ...APRIL_DONE_VIEW.plan!.activities[0], locked_reason: null };
+    const action: GameAction = {
+      type: "place_activity",
+      activity: activity.id,
+      slot: null,
+      plan_version: APRIL_DONE_VIEW.plan_version,
+    };
+    render(
+      <InvitationAnswer
+        view={{ ...APRIL_DONE_VIEW, plan: { ...APRIL_DONE_VIEW.plan!, locked_reason: null } }}
+        activity={activity}
+        monthName="april"
+        current
+        pendingAction={pending(action, true)}
+        offline={false}
+      />,
+    );
+    expect(screen.getByRole("button", { name: "Prøver fortsatt …" })).toBeInTheDocument();
   });
 });
