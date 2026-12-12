@@ -249,25 +249,30 @@ the screen is usable within 10 s.
 
 The backend writes one access line per request, with `duration_ms`, the server time of the
 request (`backend/app/shared/api/middleware.py`). A month is a `continue`, the
-`POST /api/game/actions` that moves to the next month. The access line says neither which
-action a request was nor whose it was, so measure it apart from everyone else:
+`POST /api/game/actions` that moves to the next month. That request's access line also
+carries `action`, the action's type (`"continue"`), and `replayed`, which is `true` when a
+retry of the same request was answered from the action log without running the month again
+(#485). Neither field says whose request it was, and no access line carries a player's
+email, nickname or `user_id`. So the months can be picked out of any window of the log, with
+other players' traffic in it:
 
-1. Before the testers start, and nowhere near the daily check (06:15 UTC), agree with the
-   team that nobody else plays in the window (sections A-E are done before or after). Play a
-   test user alone for at least 20 months, tapping once per action, and write down the start
-   and end time (UTC). Keep DevTools → Network open with «Preserve log» on.
-2. Right after the window, read the lines from a checkout of the deployed commit, with
-   `--since` reaching back past the start (for example `2h` for a window that started under
-   two hours ago):
+1. Make sure there are months in the log. Before the testers start, play the test user from
+   section E for at least 20 months; others may play at the same time. Once the playtest
+   runs, the testers' own months count, and any window will do. Write down the window (UTC)
+   you read.
+2. Read the lines from a checkout of the deployed commit, with `--since` reaching back past
+   the start of the window (for example `2h` for a window that started under two hours ago):
    `railway logs --service backend --since 2h --json > ~/playtest-data/access.jsonl`
-   (outside the repo; the file has no email or password, but it stays out of git).
-3. Keep the lines whose `logger` is `app.access`, `method` is `POST`, `path` is
-   `/api/game/actions` and whose `ts` is in your window. They come in the order you sent
-   them, so the n-th line is the n-th action in the Network panel: keep the ones whose
-   request body has `"type":"continue"`. If the number of lines differs from the number of
-   action requests in the Network panel (a retry, an aborted request, or someone else
-   played), throw the run away and do it again.
-4. Sort the continue times and take the nearest-rank p90 (with 20 samples, the 18th).
+   (outside the repo; the file has no email or password, but it also holds the backend's
+   other lines, some with a `user_id`, so it stays out of git).
+3. Keep the lines whose `logger` is `app.access`, `action` is `continue`, `status` is `200`
+   and `replayed` is `false`, and whose `ts` is in your window. A refused `continue` (status
+   409 or 422) has no `replayed`, and a replay is not a month, so neither counts. Lines
+   written before #485 was deployed have no `action` and are left out.
+4. Count them: at least 20 are needed. With fewer, widen `--since` or play more months,
+   and read the log again before taking the p90.
+5. Sort their `duration_ms` and take the nearest-rank p90: with n samples, the
+   ceil(0.9 × n)-th smallest (with 20 samples, the 18th). Write the slowest one in «Max».
 
 The CI gate (`backend/tests/test_month_p90.py`) is only the regression bound; this row is the
 measurement NFR-9 asks for.

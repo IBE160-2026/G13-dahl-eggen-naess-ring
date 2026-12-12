@@ -128,6 +128,12 @@ FACTS: Mapping[str, FactDeclaration] = MappingProxyType(
         # `credit`: its run exists, the selection stored its crisis event for the month, and
         # it hasn't ended. The view's `pending` row `crisis_step` reads it.
         "crisis_open": FactDeclaration("crisis_open", "bool", False),
+        # The open crisis step may offer the payment plan (Story 7.8, FR-32b, #498), provided
+        # by `credit`: a crisis is open, the card owes something, no plan runs and the plan's
+        # first instalment lands by month 60. Whether the stored crisis event has the
+        # option's text is content, left to the reader: `explain`'s D20 checks it. Not a
+        # derived flag: no content reads it.
+        "payment_plan_offered": FactDeclaration("payment_plan_offered", "bool", False),
         # What the applied activities of the open month's game year cost, by activity kind
         # (FR-57, worked example 25, Story 9.5), provided by `work`: `(kind, kroner)` for
         # each kind with a cost above 0, sorted by kind. Applied only, never planned.

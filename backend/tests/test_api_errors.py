@@ -166,6 +166,9 @@ def test_access_line_has_no_query_and_no_client_address(
     assert line["status"] == 200
     assert isinstance(line["duration_ms"], float)
     assert len(line["request_id"]) == 32
+    # Only the game action's line names an action (#485).
+    assert "action" not in line
+    assert "replayed" not in line
     text = json.dumps(line)
     assert "example.com" not in text
     assert "testclient" not in text  # TestClient's client host
