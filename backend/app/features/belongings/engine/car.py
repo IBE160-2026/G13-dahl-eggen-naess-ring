@@ -31,11 +31,13 @@ sending the state in use clears it (undo). It is no choice record: a record of k
 `car_fuel`, on the card first while card use is on and it fits (`ledger.card_use`). The
 ticket (from 18) and the moped's costs are charged as before: the fuel comes on top.
 `borrows_car` is the open month's state: false in the month borrowing is started, true
-through the month it is stopped in (the month it was paid for). Month 60 is locked in the
-view only, like the spending level: a pick then has no month to apply to.
+through the month it is stopped in (the month it was paid for). Month 60 is locked: a
+pick then has no month to apply to, so the view locks the control with its reason and
+`borrow_car` refuses it (#458, as `ask_hours` refuses a request with no month left).
 
 `borrow_car` refuses before anything changes (NFR-7): `wrong_step` while the start's setup
-is open, then `invalid_option` without the car licence.
+is open, then `invalid_option` without the car licence, then `invalid_option` in month 60,
+either way (a start or a stop would only apply from month 61).
 """
 
 from collections.abc import Mapping
@@ -63,7 +65,7 @@ from app.shared.engine.context import KernelContext
 from app.shared.engine.draws import DrawStore, car_licence_gift_key, store_key
 from app.shared.engine.refusals import ActionRefused
 from app.shared.engine.selection import MessageCandidate, MessagesSection
-from app.shared.engine.state import section, with_section
+from app.shared.engine.state import LAST_MONTH, GameCore, section, with_section
 from app.shared.engine.unlocks import has_opened, row_for
 
 BORROWS_CAR = "borrows_car"
@@ -211,6 +213,9 @@ def apply_borrow_car[S: BaseModel](state: S, action: BorrowCarAction, ctx: Kerne
     if not ctx.facts["gift_done"]:
         raise ActionRefused("wrong_step")
     if not holds(state, "car"):
+        raise ActionRefused("invalid_option")
+    # Month 60: a pick applies from next month, and there is none (#458).
+    if section(state, GameCore).current_month >= LAST_MONTH:
         raise ActionRefused("invalid_option")
 
     # Every refusal is above; the write follows. The state in use clears a pick (undo).

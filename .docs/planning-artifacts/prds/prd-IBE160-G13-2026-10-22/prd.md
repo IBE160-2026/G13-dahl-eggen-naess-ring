@@ -626,6 +626,7 @@ A month has two parts. When it opens, the engine runs rule 1 up to interest on s
 - **Result screens:** an option's result shows that option's own effect. The month's wellbeing and the BSU deduction are worked out when the player continues, and the December summary marks the deduction as expected.
 - Every request that changes the game names the month it belongs to. A request for an earlier month, such as one from another device, is refused (NFR-7). Continuing also carries the version of the month plan the device showed. If the plan has changed since, for example on another device, the server refuses and the device reloads (NFR-7). Placing or removing an activity or a one-off shift, and «same as last month», carry it too, so a device showing an older plan can't change an evening that has changed since.
 - **Month 60:** actions that only take effect the next month, such as an hours offer or the spending level, are hidden or marked as having no effect, and the slot and upcoming-cost previews are empty.
+  - (As built, #458, 2026-12-12) Borrowing the car (`borrow_car`), like asking for more or fewer hours (`ask_hours`), is locked in the view and also refused by the backend (`invalid_option`), because its pick would only apply from month 61. The other next-month actions are still accepted, with no effect.
 - After month 60, the player goes to the ending (FR-41). Month 60's summary says that continuing ends this life. A playthrough counts as completed once its ending is calculated.
 
 #### FR-13: Play an active month
