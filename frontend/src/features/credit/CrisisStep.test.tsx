@@ -118,6 +118,7 @@ function show(
       <p id={OFFLINE_BAR_ID}>Ingen nett.</p>
       <CrisisStep
         view={VIEW}
+        room={null}
         step={props.step ?? STEP}
         pendingAction={props.pendingAction ?? null}
         offline={props.offline ?? false}

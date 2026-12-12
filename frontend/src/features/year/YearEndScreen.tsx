@@ -9,12 +9,12 @@
 // the hub with the line that everything is saved. Nothing here sends a request, so nothing
 // locks the player out. The chips get no `role="status"`: the gate change announces the
 // heading in the one live region. The timeline's «Året ›» and its month bar lead to /aaret
-// (Story 4.2).
+// (Story 4.2). The mirror shows the view's room (FR-34), as every Hjem scene does (#289).
 import type { PlayerView } from "@/shared/api/client";
 import { Button } from "@/shared/ui/Button/Button";
 import { GateTop } from "@/shared/ui/GateTop/GateTop";
 import { Icon } from "@/shared/ui/Icon/Icon";
-import { Scene } from "@/shared/ui/Scene/Scene";
+import { Scene, type SceneRoom } from "@/shared/ui/Scene/Scene";
 import { Timeline, YEAR_HREF } from "@/shared/ui/Timeline/Timeline";
 import { Teaser } from "./Teaser";
 import styles from "./YearEndScreen.module.css";
@@ -30,17 +30,26 @@ const ROW_ICONS = { up: "check", down: "down", same: "dash" } as const;
 type YearEndScreenProps = {
   view: PlayerView;
   end: YearEnd;
+  /** The view's room (`view.room`), passed down by the route (FR-34); required, so a
+   * surface that forgets it fails the type check rather than showing an empty room (#289). */
+  room: SceneRoom | null;
   onContinue: () => void;
   onDone: () => void;
 };
 
-export function YearEndScreen({ view, end, onContinue, onDone }: YearEndScreenProps) {
+export function YearEndScreen({ view, end, room, onContinue, onDone }: YearEndScreenProps) {
   const teaser = end.teaser;
   return (
     <div className={styles.yearEnd}>
       <GateTop />
       {view.calendar && <Timeline calendar={view.calendar} yearHref={YEAR_HREF} />}
-      <Scene art="glad" alt={end.scene.alt} marker={end.scene.marker} look={view.life?.look} />
+      <Scene
+        art="glad"
+        alt={end.scene.alt}
+        marker={end.scene.marker}
+        look={view.life?.look}
+        room={room}
+      />
       <h1 tabIndex={-1} className={styles.heading}>
         {end.heading}
       </h1>

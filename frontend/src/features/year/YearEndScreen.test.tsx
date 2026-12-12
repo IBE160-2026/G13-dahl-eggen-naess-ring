@@ -1,17 +1,40 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { LAST_MONTH_VIEW, YEAR_END, YEAR_END_VIEW } from "@/shared/test/fixtures/envelopes";
+import {
+  LAST_MONTH_VIEW,
+  ROOM,
+  ROOM_ALT,
+  YEAR_END,
+  YEAR_END_VIEW,
+} from "@/shared/test/fixtures/envelopes";
 import { CHANGED_LABEL, YearEndScreen, type YearEnd } from "./YearEndScreen";
 
 function show(end: YearEnd = YEAR_END, view = YEAR_END_VIEW) {
   const onContinue = vi.fn();
   const onDone = vi.fn();
-  render(<YearEndScreen view={view} end={end} onContinue={onContinue} onDone={onDone} />);
+  render(
+    <YearEndScreen view={view} end={end} room={null} onContinue={onContinue} onDone={onDone} />,
+  );
   return { onContinue, onDone };
 }
 
 describe("YearEndScreen (surface 23)", () => {
+  it("shows the view's room in the mirror, its alt after the scene's own (FR-34, issue 289)", () => {
+    render(
+      <YearEndScreen
+        view={YEAR_END_VIEW}
+        end={YEAR_END}
+        room={ROOM}
+        onContinue={vi.fn()}
+        onDone={vi.fn()}
+      />,
+    );
+    const name = screen.getByRole("img").getAttribute("aria-label") ?? "";
+    expect(name.startsWith(YEAR_END.scene.alt)).toBe(true);
+    expect(name.endsWith(` ${ROOM_ALT}`)).toBe(true);
+  });
+
   it("shows the heading, the year's chips, what changed and the moped licence teaser (ci-aarsslutt)", () => {
     show();
     expect(screen.getByRole("heading", { level: 1, name: "2026 er over" })).toBeInTheDocument();
@@ -95,6 +118,7 @@ describe("YearEndScreen (surface 23)", () => {
       <YearEndScreen
         view={YEAR_END_VIEW}
         end={{ ...YEAR_END, money_rows: [tax, { id: "money.bsu_deduction", text: line }] }}
+        room={null}
         onContinue={vi.fn()}
         onDone={vi.fn()}
       />,

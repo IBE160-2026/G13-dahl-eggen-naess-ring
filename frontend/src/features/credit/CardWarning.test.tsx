@@ -90,6 +90,7 @@ function show(
       <p id={OFFLINE_BAR_ID}>Ingen nett.</p>
       <CardWarning
         view={VIEW}
+        room={null}
         warning={props.warning ?? WARNING}
         pendingAction={props.pendingAction ?? null}
         offline={props.offline ?? false}
