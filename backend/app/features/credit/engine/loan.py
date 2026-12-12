@@ -39,7 +39,8 @@ order 5, before the card bill: every interest before any instalment or bill), an
 the instalment (order 30, after the card bill and the family loan's instalment) by FR-45's
 row `consumer_loan_instalment` under `system:consumer_loan`: covered from savings, then
 charged even below 0. Each month is stored as a `LoanMonth`. The loan ends when nothing is
-left; what is left at 20 is debt (`goals.debt`, rule 13).
+left; what is left at 20 is debt (`goals.debt`, rule 13), so «Avdrag igjen»
+(`instalments_by_last`, shared with the payment plan) counts none past month 60 (#467).
 
 **Paying off early** `pay_loan{amount}` (a money action, FR-45): `wrong_step`, `no_loan`,
 then `amount_not_whole`, `amount_not_positive` and `amount_out_of_range` above the lower of
@@ -156,6 +157,23 @@ def instalment_due(after_interest: int, payment: int, last: bool) -> int:
     """The instalment: the whole balance after interest in the term's `last` month or when
     it is at most the payment, else the payment."""
     return after_interest if last or after_interest <= payment else payment
+
+
+def instalments_by_last(
+    month: int, balance: int, rate: Decimal, payment: int, last_of_term: int
+) -> int:
+    """How many instalments are left after the open `month` on `balance` at the monthly
+    `rate`: the months until nothing is left, paying `payment` each month and the rest in
+    the term's last (`last_of_term`), but none after month 60 (rule 13: what is left then is
+    debt). The consumer loan's and the payment plan's «Avdrag igjen» both count with it
+    (#467)."""
+    count = 0
+    while balance > 0 and month < LAST_MONTH:
+        month += 1
+        count += 1
+        after = balance + loan_interest(balance, rate)
+        balance = after - instalment_due(after, payment, month >= last_of_term)
+    return count
 
 
 def schedule(config: ConfigVersion, amount: int, term: int) -> list[LoanStep]:

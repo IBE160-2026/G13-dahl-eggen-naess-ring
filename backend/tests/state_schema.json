@@ -269,7 +269,7 @@
         "type": "object"
       },
       "Card": {
-        "description": "The card taken (FR-26, rule 5): the month it was taken in, its limit in kroner, how\nits bill is paid (a change applies from the next bill: the open month's has run), the\noverdue amount (the minimums not paid, still owed first), how many bills in a row\nmissed their minimum, the choice record taking it made (`choice:<seq>`, FR-48), and\nwhether card use («Bruk kortet», Story 7.2) is on: off when the card is taken, so the\nplayer decides when purchases go on it; a card from before Story 7.2 loads with it off.",
+        "description": "The card taken (FR-26, rule 5): the month it was taken in, its limit in kroner, how\nits bill is paid (a change applies from the next bill: the open month's has run), the\noverdue amount (the minimums not paid, still owed first), how many bills in a row\nmissed their minimum, the choice record taking it made (`choice:<seq>`, FR-48), and\nwhether card use («Bruk kortet», Story 7.2) is on: off when the card is taken, so the\nplayer decides when purchases go on it; a card from before Story 7.2 loads with it off.\n`paid_down` (A-21, #414): a payment outside the bill («Betal ekstra», the crisis month's\noverdue payment, the payment plan) left the card at 0 since the last bill; the next bill\nclears it and stores it as `CardBill.fresh`. A stored card loads with it off.",
         "properties": {
           "choice_seq": {
             "title": "Choice Seq",
@@ -288,6 +288,11 @@
             "default": 0,
             "title": "Overdue",
             "type": "integer"
+          },
+          "paid_down": {
+            "default": false,
+            "title": "Paid Down",
+            "type": "boolean"
           },
           "payment": {
             "$ref": "#/$defs/CardPayment"
@@ -312,7 +317,7 @@
         "type": "object"
       },
       "CardBill": {
-        "description": "What the debt step did when `month` opened (rule 5): the balance it found, the\ninterest it charged first (0 when the whole balance was paid), the month's minimum,\nwhat the payment choice asked for (`due`, the overdue amount included), what the\naccounts paid, and whether this month's minimum was missed.",
+        "description": "What the debt step did when `month` opened (rule 5): the balance it found, the\ninterest it charged first (0 when the whole balance was paid), the month's minimum,\nwhat the payment choice asked for (`due`, the overdue amount included), what the\naccounts paid, and whether this month's minimum was missed. `fresh` (A-21, #414): the\ncard was paid to 0 outside the bill since the last bill (`Card.paid_down`), so the card\nwarning treats this bill as the first after one that left nothing. A stored bill loads\nwith it off.",
         "properties": {
           "balance": {
             "title": "Balance",
@@ -321,6 +326,11 @@
           "due": {
             "title": "Due",
             "type": "integer"
+          },
+          "fresh": {
+            "default": false,
+            "title": "Fresh",
+            "type": "boolean"
           },
           "interest": {
             "title": "Interest",
