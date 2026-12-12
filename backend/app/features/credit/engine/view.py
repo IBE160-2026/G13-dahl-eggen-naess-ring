@@ -69,7 +69,10 @@ loan and holds one of two things:
   interest when that is less or it is the term's last), «Avdrag igjen» and «Rente denne
   måneden» (the open month's interest, 0 kr with none), and the early payoff's range: 1 kr
   to the lower of what is left and what the accounts hold, locked with «Du har ingen
-  penger å betale med.» or the turn lock.
+  penger å betale med.» or the turn lock. `rest_note` is the crisis text `plan.rest`
+  (T-795, «Det som er igjen når du fyller 20, blir gjeld.», as the payment plan's step
+  has it) while the life is active and the instalments left by month 60 don't pay the
+  loan off (`loan.walk_to_last`, the same walk as «Avdrag igjen»; rule 13, #493).
 
 `build_loan_instalment_row` is the month summary's row «Avdrag på forbrukslånet» with the
 instalment the open month charged.
@@ -93,6 +96,7 @@ from app.features.credit.engine.card import (
     credit_section,
     extra_max,
 )
+from app.features.credit.engine.crisis import CRISIS_TEXTS
 from app.features.credit.engine.family import (
     FAMILY_HELP,
     PAYOFF_MIN,
@@ -104,12 +108,12 @@ from app.features.credit.engine.family import (
 from app.features.credit.engine.loan import (
     CONSUMER_LOAN,
     LoanQuote,
-    instalments_by_last,
     loan_cap,
     loan_left,
     monthly_rate,
     next_instalment,
     quote,
+    walk_to_last,
 )
 from app.features.credit.engine.loan import PAYOFF_MIN as LOAN_PAYOFF_MIN
 from app.features.credit.engine.loan import PAYOFF_STEP as LOAN_PAYOFF_STEP
@@ -416,6 +420,9 @@ class LoanCurrentView(BaseModel):
     # «Betal ned lånet».
     payoff_label: str
     payoff: ExtraPaymentView
+    # «Det som er igjen når du fyller 20, blir gjeld.» (T-795) when the instalments left by
+    # month 60 don't pay the loan off (rule 13, #493); null otherwise and after the life.
+    rest_note: str | None
 
 
 class LoanPartView(BaseModel):
@@ -945,10 +952,11 @@ def _loan_month(state: BaseModel, month: int) -> tuple[int, int]:
     return (record.interest, record.instalment) if record is not None else (0, 0)
 
 
-def _instalments_left(state: BaseModel, config: ConfigVersion, loan: ConsumerLoan) -> int:
-    """How many instalments are left: the months until nothing is left, paying the payment
-    each month and the rest in the term's last, but none after month 60 (rule 13, #467)."""
-    return instalments_by_last(
+def _by_last(state: BaseModel, config: ConfigVersion, loan: ConsumerLoan) -> tuple[int, int]:
+    """How many instalments are left, the months until nothing is left, paying the payment
+    each month and the rest in the term's last, but none after month 60 (rule 13, #467); and
+    what is still owed after them, debt at 20 (#493). One walk, so the two never disagree."""
+    return walk_to_last(
         section(state, GameCore).current_month,
         loan_left(state),
         monthly_rate(config),
@@ -973,6 +981,8 @@ def _loan_current(
     if locked is None and ledger.money_for_choices(state) <= 0:
         locked = _text(library, "locked.no_money")
     high = loan_payoff_max(state)
+    active = section(state, GameCore).status == "active"
+    instalments, rest = _by_last(state, config, loan)
     rows = [
         CardRowView(
             label=_text(library, "row.rate"),
@@ -981,7 +991,7 @@ def _loan_current(
     ]
     # In the last month, or once the life is over (ended early or finished), no instalment
     # comes: what is left is debt at 20 (worked example 18g).
-    if month < LAST_MONTH and section(state, GameCore).status == "active":
+    if month < LAST_MONTH and active:
         rows += [
             CardRowView(
                 label=_text(library, "loan.row_next"),
@@ -989,7 +999,7 @@ def _loan_current(
             ),
             CardRowView(
                 label=_text(library, "loan.row_left"),
-                value=str(_instalments_left(state, config, loan)),
+                value=str(instalments),
             ),
         ]
     rows.append(CardRowView(label=_text(library, "row.interest"), value=format_kroner(interest)))
@@ -1008,6 +1018,13 @@ def _loan_current(
                 RANGE_ERROR,
             ),
             locked_reason=locked,
+        ),
+        # T-795 while the life is active and something is still owed after the instalments
+        # «Avdrag igjen» counts (rule 13, #493); in month 60 that is all that is left.
+        rest_note=(
+            render(library.text(CRISIS_TEXTS, "plan.rest").text, {})
+            if active and rest > 0
+            else None
         ),
     )
 

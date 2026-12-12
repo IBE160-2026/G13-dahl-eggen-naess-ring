@@ -1929,6 +1929,8 @@ export interface components {
             /** Payoff Label */
             payoff_label: string;
             payoff: components["schemas"]["ExtraPaymentView"];
+            /** Rest Note */
+            rest_note: string | null;
         };
         /**
          * LoanOfferView
