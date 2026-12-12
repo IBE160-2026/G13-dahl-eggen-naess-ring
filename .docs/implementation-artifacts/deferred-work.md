@@ -568,7 +568,7 @@ The review rested on three lenses (adversarial, edge-case, verification-gap). Th
   summary: Texts T-820–T-832 (kind `belongings` and the explain keys `system.car_fuel`/`share.car_fuel`), M-180, M-181 and the item «Billappen» are drafts for the group (NFR-8); T-831's wording was not given by the spec. T-833–T-839 stay reserved, unused. `car_licence_gift_chance` 0.50 is a tuning value.
   evidence: Spec 8.5 «Texts (drafts, NFR-8)» and «Choices made without asking».
 - source_spec: `.docs/implementation-artifacts/spec-8-5-get-the-car-licence-and-borrow-the-car.md`
-  summary: No browser test of the car: no seeded test player can borrow it (test-v1 has no paid licence item and `ci-siste` is month 60, where the control is locked). It is covered by `backend/tests/test_car.py` (whole kernel on v1) and the jsdom tests of `CarPanel` and `/penger`.
+  summary: No browser test of the car: no seeded test player can borrow it (test-v1 has no paid licence item and `ci-siste` is month 60, where the control is locked and, since #458 (2026-12-12), `borrow_car` is refused `invalid_option`). It is covered by `backend/tests/test_car.py` (whole kernel on v1) and the jsdom tests of `CarPanel` and `/penger`.
   evidence: Spec 8.5 «No e2e».
 - source_spec: `.docs/implementation-artifacts/spec-8-5-get-the-car-licence-and-borrow-the-car.md`
   summary: No car events yet: `borrows_car` opens M-054 «Biltur med venner» (A-022), but the car events FR-30 names are content for Stories 8.9 and 8.10. The ending (FR-42) doesn't count the fuel as a choice's money, since borrowing is no choice record; whether «Låne bilen» should show on the ending is for the group.
@@ -597,6 +597,15 @@ The review rested on three lenses (adversarial, edge-case, verification-gap). Th
 - source_spec: `.docs/implementation-artifacts/spec-fiks-kreditt-for-frysen.md`
   summary: A consumer loan taken late shows «Avdrag igjen» counted only to month 60 (#467), but the loan card has no line saying the rest becomes debt at 20, as the payment plan has with T-795. Adding it needs a new text, a field on the loan's view part and a frontend change.
   evidence: Review of fiks/kreditt-for-frysen (Blind Hunter finding 8); `credit/engine/view.py` `_loan_current`.
+
+## Deferred from: spec-fiks-bil-maaned-60.md (2026-12-12)
+
+- source_spec: `.docs/implementation-artifacts/spec-fiks-bil-maaned-60.md`
+  summary: A slow BSU withdrawal whose sheet is closed (offline with ×, then back online, or after leaving the bank and coming back) shows no «Prøv igjen» anywhere: the transfer section leaves out its own whenever `bsu_withdraw` is pending, and the offline bar has none while an action is pending. #458 fixed the same gap for the moped's sell sheet (`sellSheetOpen` in `Bank.tsx`).
+  evidence: Review of fiks/bil-maaned-60 (Edge Case Hunter). Pre-existing since Story 3.2; the fix would track the BSU sheet's open state the same way.
+- source_spec: `.docs/implementation-artifacts/spec-fiks-bil-maaned-60.md`
+  summary: In month 60 the view's `no_effect_actions` still lists `borrow_car` (and `ask_hours`), though the backend now refuses both with `invalid_option`. No frontend code reads the list.
+  evidence: Review of fiks/bil-maaned-60 (Blind Hunter, verification gap, intent audit). The list comes from `kernel.next_month_actions` (`shared/engine/view.py`); excluding refused actions needs a change in the shared engine, and `kernel.py` was frozen this round.
 
 ## Deferred from: Story 10.3 part 1, the freeze checks (2026-12-12)
 

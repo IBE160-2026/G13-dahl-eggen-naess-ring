@@ -48,6 +48,8 @@ type OpenOptionsProps = {
   stillTrying?: boolean;
   /** Where focus goes when the last option leaves the list. */
   onEmptied?: () => void;
+  /** The sell sheet opened or closed: while it is open its «Prøv igjen» is the only one. */
+  onSheetOpenChange?: (open: boolean) => void;
 };
 
 export function OpenOptions({
@@ -61,6 +63,7 @@ export function OpenOptions({
   selling = false,
   stillTrying = false,
   onEmptied,
+  onSheetOpenChange,
 }: OpenOptionsProps) {
   const router = useRouter();
   const heading = useRef<HTMLHeadingElement>(null);
@@ -88,6 +91,7 @@ export function OpenOptions({
   function openConfirm(next: boolean) {
     confirmingRef.current = next;
     setConfirming(next);
+    onSheetOpenChange?.(next);
   }
 
   /** The sheet closed (Esc, the scrim, ×, «Avbryt» or after the answer). */

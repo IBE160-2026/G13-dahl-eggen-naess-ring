@@ -44,7 +44,11 @@
 // Story 5.4: «Kan kjøpes eller selges» (`OpenOptions`) after the everyday costs, from the
 // view's `phone.options`, locked like «Flytt». Story 8.3 adds the moped's rows and the moped
 // owned with «Selg» and its sheet, from the view's `belongings` part; while the sale saves,
-// its confirm button says why the bank's controls are locked.
+// its confirm button says why the bank's controls are locked. A slow action that has its own
+// «Prøv igjen» has the only one: the transfer leaves out its own for a BSU withdrawal (the
+// BSU sheet), a sale while the sell sheet is open (#458) and a car send (the car's pill). A
+// sale whose sheet is closed (offline, or after coming back to the bank) keeps the
+// transfer's.
 //
 // Story 7.1: the credit card (`credit`'s `CardPanel`) right after the accounts: its offer
 // from 18, then the card panel. The card's amount refusals show at its own fields, so the
@@ -197,6 +201,8 @@ export function Bank({
   // The withdrawal the sheet was opened for: it stays mounted after the BSU closes, so it
   // can close and hand focus on (the view's `bsu_withdraw` is null by then).
   const [opened, setOpened] = useState<BankPart["bsu_withdraw"]>(null);
+  // The moped's sell sheet is open (`OpenOptions` tells): its «Prøv igjen» is the only one.
+  const [sellSheetOpen, setSellSheetOpen] = useState(false);
   const confirmingRef = useRef(false);
   const focusAccountsOnClose = useRef(false);
   const field = useRef<HTMLInputElement>(null);
@@ -235,6 +241,10 @@ export function Bank({
           ? undefined
           : SAVING_BUTTON_ID;
   const moveSaving = saving && !withdrawing && !otherSaving;
+  // The transfer's still-trying «Prøv igjen», unless the action has its own on screen: the
+  // BSU sheet, the sell sheet while it is open (#458) and the car's pill each show one, so
+  // one is on screen at a time.
+  const transferRetry = stillTrying && !withdrawing && !borrowing && !(selling && sellSheetOpen);
 
   // An amount refusal belongs to this visit: leaving the bank drops it, and so does coming
   // back. While the bank is on screen an amount refusal goes to its field; a transfer still
@@ -546,11 +556,8 @@ export function Bank({
         {direction.kind === "bsu_deposit" && bank.bsu_note && (
           <p className={styles.note}>{bank.bsu_note}</p>
         )}
-        {(chrome || (stillTrying && !withdrawing && !borrowing)) && (
-          <ChromeLine
-            className={styles.chromeGap}
-            onRetry={stillTrying && !withdrawing && !borrowing ? retryNow : undefined}
-          >
+        {(chrome || transferRetry) && (
+          <ChromeLine className={styles.chromeGap} onRetry={transferRetry ? retryNow : undefined}>
             {chrome}
           </ChromeLine>
         )}
@@ -584,6 +591,7 @@ export function Bank({
         selling={selling}
         stillTrying={stillTrying}
         onEmptied={() => monthHeading.current?.focus()}
+        onSheetOpenChange={setSellSheetOpen}
       />
 
       {view.belongings?.car && (

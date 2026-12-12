@@ -396,6 +396,18 @@ def test_without_the_licence_borrowing_is_refused() -> None:
     assert _refused(_borrow, _opened(MISS)) == "invalid_option"
 
 
+def test_in_month_60_borrowing_is_locked_and_refused_either_way() -> None:
+    """The matrix rows «Borrow in month 60» and «Stop in month 60» (#458): the view locks
+    the car and `borrow_car` is refused with nothing changed, as a pick would only apply
+    from month 61."""
+    borrowing = _until(_with_money(_borrowed(), 50_000, 50_000), 60)
+    assert _month(borrowing) == 60
+    car = _view(borrowing).belongings.car
+    assert (car.borrowing, car.locked) == (True, True)
+    assert _refused(lambda s: _borrow(s, False), borrowing) == "invalid_option"
+    assert _refused(_borrow, borrowing) == "invalid_option"
+
+
 def test_with_a_moped_the_month_has_its_costs_and_the_car_and_listed_them_before() -> None:
     """AC 2: the car borrowed while a moped is owned; April (month 40, a fuel month) has the
     moped's insurance and fuel and the car's 658 kr, no ticket, and month 39 listed the

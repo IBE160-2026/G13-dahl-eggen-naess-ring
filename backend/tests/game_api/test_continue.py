@@ -25,8 +25,10 @@ from tests.game_api.support import (
 )
 from tests.helpers import (
     avatar_body,
+    borrow_car_body,
     continue_body,
     event_body,
+    give_car_licence,
 )
 
 # --- continue to the next month (Story 2.6) -------------------------------------------------
@@ -244,6 +246,24 @@ def test_month_60_completes_the_life_and_later_actions_are_game_ended(
     ):
         refused = client.post(ACTIONS, json=body)
         assert_game_refusal(refused, 409, ErrorCode.game_ended, shown)
+    assert game_rows(sql, gifting["account"]["email"]) == before
+
+
+def test_borrowing_the_car_in_month_60_is_invalid_option_and_saves_nothing(
+    client: TestClient, gifting: dict[str, Any], sql: SqlRunner
+) -> None:
+    """#458: a pick in month 60 would only apply from month 61, so `borrow_car` is refused
+    either way with the view, as the bank already locks it."""
+    state = _play_to(client, _past_gift(client, gifting, spend=False), 60)
+    state = _answer_pending(client, state)
+    give_car_licence(sql, state["playthrough_id"], 37)
+    shown = client.get("/api/game").json()["state"]
+    assert shown["belongings"]["car"]["locked"] is True
+    before = game_rows(sql, gifting["account"]["email"])
+    for borrow in (True, False):
+        body = borrow_car_body(state["playthrough_id"], borrow, month=60)
+        response = client.post(ACTIONS, json=body)
+        assert_game_refusal(response, 422, ErrorCode.invalid_option, shown)
     assert game_rows(sql, gifting["account"]["email"]) == before
 
 
