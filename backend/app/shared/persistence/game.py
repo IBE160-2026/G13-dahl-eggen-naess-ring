@@ -464,10 +464,7 @@ async def _apply_action(
         # The row lock makes a second request with this id wait and then find the log
         # row above; never commit if it happens anyway.
         raise RuntimeError("the action_log insert conflicted under the playthrough lock")
-    logger.info(
-        "game action applied",
-        extra={"user_id": str(user_id), "action": action_json.get("type")},
-    )
+    logger.info("game action applied", extra={"user_id": str(user_id)})
     return GameAnswer(
         view=view(
             state,
