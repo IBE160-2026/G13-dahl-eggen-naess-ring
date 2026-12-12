@@ -32,11 +32,12 @@ Starte Story 7.8 «Split my card debt into a payment plan» med `bmad-build`, og
   - DB-testene `tests/game_api` og `test_seed.py` mot lifemode-db-1: 188 passed og 1 ustabil (se #469).
 - `sprint-status.yaml` er ikke rørt, fordi specen sier det. Status settes i en egen status-PR, som før.
 - PR-en skal ha `Closes #432` og vise til #426 (D20-utløseren er utsatt dit).
+- Etter `/code-review high` (kl. 09): brukeren valgte å rette funn 11 i 7.8. Avdragene telles bare til måned 60, og den nye teksten T-795 sier at resten blir gjeld når du fyller 20. Commits `684b8ee8` og `ab610c6f` (triage-loggen). Backend 984 passed; ruff, format og lint-imports er rene. #467 er snevret inn til forbrukslånet.
 
 ### Åpne punkter
 - Nettlesertesten `nedbetalingsplan.spec.ts` er ikke kjørt, og stien kan feile uten jobb før kortet (#466)
-- Plan og forbrukslån tatt sent viser avdrag etter måned 60 (#467)
+- Forbrukslån tatt sent viser avdrag etter måned 60; planen er rettet (#467)
 - «igjen hver måned» trekker ikke fra lånenes avdrag (#468)
 - Ustabile databasetester i `tests/game_api` (#469)
-- Godkjenn utkast-tekstene T-780–T-794 og valget «Del opp hele kortgjelden» (#470)
+- Godkjenn utkast-tekstene T-780–T-795 og valget «Del opp hele kortgjelden» (#470)
 - D20-utløseren for nedbetalingsplanen følges i #426
