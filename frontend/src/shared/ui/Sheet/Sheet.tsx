@@ -13,10 +13,14 @@
 // labelled form leaves it out.
 // The browser fires a dialog's `close` event in a later task, while Chromium has already
 // given focus back to the opener: a key pressed in between reopened nothing, and the late
-// event then shut the sheet (#314). So when the sheet closes itself (the scrim, ×, or a
+// event then shut the sheet (#314). So when the sheet closes itself (the scrim, ×, Esc, or a
 // parent setting open=false) it does its close work at once, and the `close` event does it
-// only for a close the browser started (Esc). A `close` event that comes while the dialog
-// is open again belongs to the close before the reopen, and is ignored.
+// only for a close the browser started itself. Esc (and Android's back gesture) fires
+// `cancel`: the sheet prevents the browser's own close where the browser lets it, and closes
+// itself, so Enter on the opener right after reopens it (#343). The closes left to the
+// `close` event are a non-cancelable `cancel` on a locked sheet (Android's back pressed
+// twice), which opens it again, and a `<form method="dialog">` submit. A `close` event that
+// comes while the dialog is open again belongs to the close before the reopen, and is ignored.
 // While `lockedBy` is set (a save is out) the player can't close it: Esc, × and the
 // scrim do nothing.
 import {
@@ -28,6 +32,7 @@ import {
   type MouseEvent,
   type PointerEvent,
   type ReactNode,
+  type SyntheticEvent,
 } from "react";
 import { Icon } from "../Icon/Icon";
 import styles from "./Sheet.module.css";
@@ -160,8 +165,9 @@ export function Sheet({ open, onClose, title, describedBy, lockedBy, children }:
       closedHereRef.current = false;
       return;
     }
-    // The browser closed it (Esc, or Android's back pressed twice). A locked sheet opens
-    // again.
+    // The browser closed it itself: after a `cancel` it couldn't prevent while locked
+    // (Android's back pressed twice), or a `<form method="dialog">` submit. A locked sheet
+    // opens again.
     if (open && locked) {
       dialogRef.current?.showModal();
       return;
@@ -169,9 +175,20 @@ export function Sheet({ open, onClose, title, describedBy, lockedBy, children }:
     finishClose();
   }
 
-  /** Stops Esc at the key: browsers honour a prevented `cancel` only the first times. */
+  /** Stops a locked sheet's Esc at the key, so it never reaches `cancel`: browsers honour a
+   * prevented `cancel` only the first times, then close the dialog anyway. */
   function handleKeyDown(event: KeyboardEvent<HTMLDialogElement>) {
     if (locked && event.key === "Escape") event.preventDefault();
+  }
+
+  /** Esc or the back gesture: the sheet closes itself, at once, as with × and the scrim. The
+   * browser's own close is prevented where it lets us; where it doesn't (a non-cancelable
+   * `cancel`), it finds the dialog closed already. A locked sheet stays open. A `cancel` that
+   * bubbles up from a control inside (a file picker dismissed) is not the sheet's. */
+  function handleCancel(event: SyntheticEvent<HTMLDialogElement>) {
+    if (event.target !== event.currentTarget) return;
+    event.preventDefault();
+    if (!locked) closeHere();
   }
 
   function handlePointerDown(event: PointerEvent<HTMLDialogElement>) {
@@ -193,9 +210,7 @@ export function Sheet({ open, onClose, title, describedBy, lockedBy, children }:
       aria-labelledby={titleId}
       aria-describedby={describedBy}
       onClose={handleClose}
-      onCancel={(event) => {
-        if (locked) event.preventDefault();
-      }}
+      onCancel={handleCancel}
       onKeyDown={handleKeyDown}
       onPointerDown={handlePointerDown}
       onClick={handleClick}
