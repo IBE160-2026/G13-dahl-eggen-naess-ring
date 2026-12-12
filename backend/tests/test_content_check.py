@@ -10,13 +10,16 @@ from types import MappingProxyType
 
 import pytest
 
-from app import cli
+from app import cli, seeded_runs
 from app.features.life.engine.gift import eligible_gift_options
 from app.shared.content.check import EffectHandlers
 from app.shared.content.check_runner import (
+    CRISIS_GATE,
+    CRISIS_TRIGGER_AGES,
     GAME_AGES,
     GATE_KINDS,
     OFFER_GATE,
+    PLAYTEST_MINIMUM,
     WAIVABLE_GATES,
     GateResult,
     invitation_year_gate,
@@ -38,12 +41,20 @@ from app.shared.engine.kernel import EffectHandler
 from app.shared.tests.engine_fixtures import (
     UNLOCK_TABLE,
     WORK_VALUES,
+    crisis_event,
     expected_gift_options,
     flag_clear,
     flag_set,
     money,
 )
-from tests.content_fixtures import EFFECTS, Tree, event, message, open_options
+from tests.content_fixtures import (
+    EFFECTS,
+    Tree,
+    crisis_events,
+    event,
+    message,
+    open_options,
+)
 
 
 @pytest.fixture
@@ -70,16 +81,18 @@ def test_valid_tree_passes_and_size_gates_only_warn(
         "WARN  library/v1: mechanisms before and after 18 [mechanisms_around_18]: 1 (minimum 2); "
         "missing: fixed_costs (before 18 and from 18)"
     ) in out
-    assert "content check passed: 0 schema errors, 0 failed gates, 10 warnings" in out
+    # Story 10.3: the tree has no crisis event.
+    assert (
+        "WARN  library/v1: crisis events per trigger and age [crisis_events]: 0 (minimum 9); "
+        "missing: below_zero at 15, below_zero at 16"
+    ) in out
+    assert "content check passed: 0 schema errors, 0 failed gates, 11 warnings" in out
     assert "content check took " in out
 
 
 def test_size_gates_fail_once_the_library_is_frozen(tree: Tree) -> None:
     tree.configs["v1"]["figures"]["check_min_regular_events"]["value"] = 50
-    tree.library["manifest"]["frozen"] = True
-    tree.library["manifest"]["fingerprint"] = collect_content(tree.write(), EFFECTS).fingerprints[
-        "library/v1"
-    ]
+    tree.freeze()
     report = run_content_check(tree.write(), EFFECTS)
     assert report.errors == []
     gate = report.gate("v1", "regular events")
@@ -108,13 +121,10 @@ def test_the_offer_gate_counts_rows_with_an_offer_message(tree: Tree) -> None:
 
 
 def test_the_offer_gate_fails_once_the_library_is_frozen(tree: Tree) -> None:
-    tree.library["manifest"]["frozen"] = True
-    tree.library["manifest"]["fingerprint"] = collect_content(tree.write(), EFFECTS).fingerprints[
-        "library/v1"
-    ]
     for figure in ("check_min_regular_events", "check_min_events_per_year"):
         tree.configs["v1"]["figures"][figure]["value"] = 1
     tree.configs["v1"]["figures"]["check_min_boomerang_pairs"]["value"] = 1
+    tree.freeze()
     report = run_content_check(tree.write(), EFFECTS)
     assert report.errors == []
     gate = report.gate("v1", OFFER_GATE)
@@ -342,6 +352,11 @@ def test_repo_content_passes_the_content_check() -> None:
     offers = report.gate("v1", OFFER_GATE)
     assert (offers.actual, offers.limit, offers.passed) == (8, 8, True)
     assert report.gate("test-v1", OFFER_GATE).actual == 0
+    # Story 10.3 (#406): both libraries have a crisis event for each rule 8 trigger at
+    # each age it can occur.
+    for name in ("v1", "test-v1"):
+        crisis = report.gate(name, CRISIS_GATE)
+        assert (crisis.actual, crisis.limit) == (9, 9), name
     # Story 5.5: v1's one pair (E-006, E-007) is reachable as tuned and fits every month
     # it may be pushed to (no note), and the check reports the LK20 aims without failing.
     assert not any("follow-up E-007" in note for note in report.notes)
@@ -909,20 +924,13 @@ def test_repo_options_are_v1s_experience_with_its_offer_message() -> None:
 # --- Story 8.11: gate kinds, waivers and the new library gates --------------------------
 
 
-def _freeze(tree: Tree, *waived: str) -> None:
-    """The library frozen with `waived` in its manifest and the fingerprint it then has."""
-    manifest = tree.library["manifest"]
-    manifest["frozen"] = True
-    manifest["waived_gates"] = list(waived)
-    manifest.pop("fingerprint", None)
-    manifest["fingerprint"] = collect_content(tree.write(), EFFECTS).fingerprints["library/v1"]
-
-
 def _small_minimums(tree: Tree) -> None:
-    """Minimums the tree meets but for its offer messages, invitations and mechanisms."""
+    """Minimums the tree meets but for its offer messages, invitations and mechanisms; the
+    crisis events added, so the crisis gate passes (Story 10.3)."""
     figures = tree.configs["v1"]["figures"]
     for name in ("check_min_regular_events", "check_min_events_per_year"):
         figures[name]["value"] = 1
+    tree.library["events"] |= crisis_events()
 
 
 def test_a_gate_has_an_id_and_a_kind_and_only_the_open_option_gate_blocks_unfrozen() -> None:
@@ -940,11 +948,15 @@ def test_a_gate_has_an_id_and_a_kind_and_only_the_open_option_gate_blocks_unfroz
     }
     assert set(GATE_KINDS) - WAIVABLE_GATES == {
         "offer_messages",
+        "crisis_events",
         "open_options",
         "goal_reachability",
         "hollow_win",
         "months_without_event",
     }
+    # Story 10.3: the playtest minimum's eight parts; two are schema errors, no gate line.
+    assert PLAYTEST_MINIMUM == set(GATE_KINDS) - WAIVABLE_GATES | {"schema", "basic_activities"}
+    assert not PLAYTEST_MINIMUM & WAIVABLE_GATES
 
     def gate(
         gate_id: str,
@@ -982,7 +994,7 @@ def test_a_frozen_library_fails_every_failing_gate_but_a_waived_one(
     tree: Tree, capsys: pytest.CaptureFixture[str]
 ) -> None:
     _small_minimums(tree)
-    _freeze(tree)
+    tree.freeze()
     report = run_content_check(tree.write(), EFFECTS)
     failed = {g.id for g in report.gates if g.failed}
     assert failed == {
@@ -991,7 +1003,7 @@ def test_a_frozen_library_fails_every_failing_gate_but_a_waived_one(
         "invitations_per_year",
         "mechanisms_around_18",
     }
-    _freeze(tree, "invitation_activities", "invitations_per_year", "mechanisms_around_18")
+    tree.freeze("invitation_activities", "invitations_per_year", "mechanisms_around_18")
     report = run_content_check(tree.write(), EFFECTS)
     assert report.errors == []
     assert {g.id for g in report.gates if g.failed} == {"offer_messages"}
@@ -1010,32 +1022,33 @@ def test_a_waived_size_gate_lets_a_frozen_library_pass(tree: Tree) -> None:
     for index, option in enumerate(offered, start=10):
         tree.library["messages"][f"M-0{index}"] = _offer(f"M-0{index}", option)
     tree.library["options"] = open_options(*offered)
-    _freeze(tree, "invitation_activities", "invitations_per_year", "mechanisms_around_18")
+    tree.freeze("invitation_activities", "invitations_per_year", "mechanisms_around_18")
     report = run_content_check(tree.write(), EFFECTS)
     assert report.errors == []
     assert report.ok
     assert cli.main(["content", "check", "--root", str(tree.root), "--no-runs"]) == 0
 
 
-def test_the_check_refuses_a_waiver_of_the_playtest_minimum(
-    tree: Tree, capsys: pytest.CaptureFixture[str]
+@pytest.mark.parametrize("part", sorted(PLAYTEST_MINIMUM))
+def test_the_check_refuses_a_waiver_of_each_part_of_the_playtest_minimum(
+    tree: Tree, capsys: pytest.CaptureFixture[str], part: str
 ) -> None:
-    _freeze(tree, "goal_reachability", "open_options")
+    """AD-7, Story 10.3: none of the eight parts may be waived, `schema` and
+    `basic_activities` (no gate line) refused by name too."""
+    tree.freeze(part)
     report = run_content_check(tree.write(), EFFECTS)
     assert report.errors == [
-        "library/v1/manifest.yaml: waived_gates: 'goal_reachability' can't be waived; it is "
-        "part of the playtest minimum (minimum)",
-        "library/v1/manifest.yaml: waived_gates: 'open_options' can't be waived; it is part "
-        "of the playtest minimum (open_option)",
+        f"library/v1/manifest.yaml: waived_gates: {part!r} can't be waived; it is part of the "
+        "playtest minimum"
     ]
     assert cli.main(["content", "check", "--root", str(tree.root), "--no-runs"]) == 1
-    assert "ERROR library/v1/manifest.yaml: waived_gates: 'goal_reachability'" in (
+    assert f"ERROR library/v1/manifest.yaml: waived_gates: {part!r} can't be waived" in (
         capsys.readouterr().out
     )
 
 
 def test_the_check_refuses_an_unknown_waiver_naming_the_known_ones(tree: Tree) -> None:
-    _freeze(tree, "nope")
+    tree.freeze("nope")
     [error] = run_content_check(tree.write(), EFFECTS).errors
     assert error.startswith(
         "library/v1/manifest.yaml: waived_gates: 'nope' isn't a gate of the content check "
@@ -1051,7 +1064,7 @@ def test_the_check_refuses_a_waiver_in_an_unfrozen_library(tree: Tree) -> None:
         "library/v1/manifest.yaml: waived_gates: only a frozen library may waive gates; the "
         "freeze PR adds them (AD-7)"
     ]
-    _freeze(tree, "regular_events")
+    tree.freeze("regular_events")
     assert run_content_check(tree.write(), EFFECTS).errors == []
 
 
@@ -1197,3 +1210,106 @@ def test_the_mechanism_gate_wants_an_event_before_and_from_18(tree: Tree, adult:
     assert gate.detail == "missing: fixed_costs (before 18)"
     events["E-004"]["age"] = {"from": "17y0m", "to": "18y5m"}
     assert run_content_check(tree.write(), EFFECTS).gate("v1", "mechanisms_around_18").passed
+
+
+# --- Story 10.3: the freeze checks ---------------------------------------------------------
+
+
+def _frozen_passing(tree: Tree) -> None:
+    """A frozen tree whose every gate passes or is waived (Story 8.11's passing tree)."""
+    _small_minimums(tree)
+    table = tree.configs["v1"]["figures"]["unlock_table"]["value"]
+    offered = [row["option"] for row in table if row.get("offers")]
+    for index, option in enumerate(offered, start=10):
+        tree.library["messages"][f"M-0{index}"] = _offer(f"M-0{index}", option)
+    tree.library["options"] = open_options(*offered)
+    tree.freeze("invitation_activities", "invitations_per_year", "mechanisms_around_18")
+
+
+def test_the_crisis_gate_counts_each_trigger_at_each_age_it_can_occur(
+    tree: Tree, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """#406, FR-32b: below zero 15-19, missed minimum and debt 18-19 (9 cells)."""
+    tree.library["events"] |= crisis_events()
+    gate = run_content_check(tree.write(), EFFECTS).gate("v1", CRISIS_GATE)
+    assert (gate.id, gate.kind, gate.actual, gate.limit, gate.passed) == (
+        "crisis_events",
+        "minimum",
+        9,
+        9,
+        True,
+    )
+    # No debt event at 18: the `general` one covers 18, but a fallback cell is missing.
+    tree.library["events"]["E-132"]["age"] = {"from": "19y0m", "to": "19y11m"}
+    assert cli.main(["content", "check", "--root", str(tree.write()), "--no-runs"]) == 0
+    assert (
+        "WARN  library/v1: crisis events per trigger and age [crisis_events]: 8 (minimum 9); "
+        "missing: debt at 18"
+    ) in capsys.readouterr().out
+
+
+def test_a_crisis_gap_fails_a_frozen_library(
+    tree: Tree, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _frozen_passing(tree)
+    assert cli.main(["content", "check", "--root", str(tree.write()), "--no-runs"]) == 0
+    # The missed-minimum event becomes a second `general` one: a fallback is no fit.
+    tree.library["events"]["E-131"]["trigger"] = "general"
+    tree.freeze("invitation_activities", "invitations_per_year", "mechanisms_around_18")
+    assert cli.main(["content", "check", "--root", str(tree.write()), "--no-runs"]) == 1
+    assert (
+        "FAIL  library/v1: crisis events per trigger and age [crisis_events]: 7 (minimum 9); "
+        "missing: missed_minimum at 18, missed_minimum at 19"
+    ) in capsys.readouterr().out
+
+
+def test_two_events_of_one_trigger_may_split_a_year(tree: Tree) -> None:
+    """A cell is covered when every month of the year is in some event of the trigger."""
+    tree.library["events"] |= crisis_events()
+    tree.library["events"]["E-132"]["age"] = {"from": "18y0m", "to": "18y5m"}
+    tree.library["events"]["E-134"] = crisis_event(
+        "E-134", "debt", age={"from": "18y6m", "to": "19y11m"}
+    )
+    gate = run_content_check(tree.write(), EFFECTS).gate("v1", CRISIS_GATE)
+    assert (gate.actual, gate.limit, gate.detail) == (9, 9, None)
+    # A month left out of both is a gap.
+    tree.library["events"]["E-134"]["age"] = {"from": "18y7m", "to": "19y11m"}
+    gate = run_content_check(tree.write(), EFFECTS).gate("v1", CRISIS_GATE)
+    assert (gate.actual, gate.detail) == (8, "missing: debt at 18")
+
+
+def test_the_crisis_gate_reads_the_same_table_as_the_report() -> None:
+    assert CRISIS_TRIGGER_AGES == seeded_runs.CRISIS_TRIGGER_AGES
+
+
+def test_a_frozen_library_needs_a_frozen_config(
+    tree: Tree, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """AD-7, NFR-4: a frozen library naming an unfrozen config is a schema error; the
+    config isn't hashed into the library, so freezing it keeps the library's fingerprint."""
+    tree.freeze()
+    library = tree.library["manifest"]["fingerprint"]
+    tree.configs["v1"]["manifest"]["frozen"] = False
+    tree.configs["v1"]["manifest"].pop("fingerprint")
+    assert collect_content(tree.write(), EFFECTS).fingerprints["library/v1"] == library
+    assert cli.main(["content", "check", "--root", str(tree.root), "--no-runs"]) == 1
+    assert (
+        "ERROR library/v1/manifest.yaml: frozen: the library is frozen, but its config 'v1' "
+        "isn't frozen"
+    ) in capsys.readouterr().out
+    tree.freeze()
+    assert run_content_check(tree.write(), EFFECTS).errors == []
+
+
+def test_a_frozen_template_that_gains_a_placeholder_fails_and_a_rewording_passes(
+    tree: Tree, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """AD-13, #123: each text's placeholder names are in the fingerprint; its words aren't."""
+    _frozen_passing(tree)
+    tree.library["messages"]["M-001"]["text"] = "Hallo igjen, {nickname}!"
+    assert cli.main(["content", "check", "--root", str(tree.write()), "--no-runs"]) == 0
+    tree.library["messages"]["M-001"]["text"] = "Hallo igjen i {month}, {nickname}!"
+    assert cli.main(["content", "check", "--root", str(tree.write()), "--no-runs"]) == 1
+    assert (
+        "ERROR library/v1/manifest.yaml: fingerprint: the version is frozen and its fingerprint"
+    ) in capsys.readouterr().out

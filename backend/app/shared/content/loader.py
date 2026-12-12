@@ -4,9 +4,13 @@
 checks every item through `check_item`, computes each version's fingerprint, and raises
 `ContentLoadError` with every error it found, so a broken file stops startup.
 `collect_content(root, effects)` returns what loaded and the errors instead; the content
-check and `cli content fingerprint` use it. `effects` is the kernel's effect table
-(`Kernel.effect_table`): an event's effects are typed with it, and `lists.yaml` must
-name each kind's owner as the kernel has it (AD-21).
+check and `cli content fingerprint` use it. A version's fingerprint is kept only when
+every file of it loaded and passed its checks; the only errors it may still have are the
+freeze's own (the fingerprint mismatch, a frozen library naming an unfrozen config), so
+the freeze workflow can print it (Story 10.3). A frozen library needs a frozen config
+(AD-7, NFR-4); the config isn't hashed into the library, each keeps its own fingerprint.
+`effects` is the kernel's effect table (`Kernel.effect_table`): an event's effects are
+typed with it, and `lists.yaml` must name each kind's owner as the kernel has it (AD-21).
 
 Layout: `config/vN/{manifest,figures}.yaml`; `library/vN/{manifest,lists}.yaml`,
 `events/<id>.yaml`, `texts/<id>.yaml`, `room/<id>.yaml` (Story 8.1),
@@ -106,7 +110,8 @@ class LoadResult:
 
     content: ContentSet
     errors: list[str] = field(default_factory=list)
-    # Every computed fingerprint, also for a version with an error (`cli content fingerprint`).
+    # The fingerprint of each complete version: every file loaded and checked, with no
+    # error left but the freeze's own (`cli content fingerprint`, Story 10.3).
     fingerprints: dict[str, str] = field(default_factory=dict)
 
 
@@ -187,20 +192,26 @@ def _check_frozen(
 
 def _load_config(
     collector: _Collector, name: str, folder: Path, fingerprints: dict[str, str]
-) -> ConfigVersion | None:
+) -> tuple[ConfigVersion | None, bool]:
+    """The config, when every file loaded and checked, and whether it has no error at all.
+    A config whose only error is its freeze mismatch is returned, so its libraries are
+    checked against it and the freeze workflow gets every fingerprint."""
     before = len(collector.errors)
     _unexpected(collector, folder, CONFIG_FILES)
     ctx = CheckContext()
     manifest = collector.item(folder / "manifest.yaml", "config_manifest", ctx)
     figures = collector.item(folder / "figures.yaml", "figures", ctx)
-    if not isinstance(manifest, ConfigManifest) or not isinstance(figures, ConfigFigures):
-        return None
+    if (
+        not isinstance(manifest, ConfigManifest)
+        or not isinstance(figures, ConfigFigures)
+        or len(collector.errors) > before
+    ):
+        return None, False
     computed = fingerprint(manifest, [("figures", "figures", figures)])
     fingerprints[f"config/{name}"] = computed
     _check_frozen(collector, folder, manifest, computed)
-    if len(collector.errors) > before:
-        return None
-    return ConfigVersion(name=name, manifest=manifest, figures=figures, fingerprint=computed)
+    config = ConfigVersion(name=name, manifest=manifest, figures=figures, fingerprint=computed)
+    return config, len(collector.errors) == before
 
 
 def _item_files(collector: _Collector, folder: Path, what: str) -> list[Path]:
@@ -266,6 +277,10 @@ def _load_library(
     fingerprints: dict[str, str],
     effects: EffectHandlers,
 ) -> LibraryVersion | None:
+    """The library, when it has no error (`collect_content` keeps it only when its config
+    has none either). `configs` are the configs every file of which loaded and checked (a
+    freeze mismatch allowed): the library is checked against its named one, and gets a
+    fingerprint only with it."""
     before = len(collector.errors)
     _unexpected(collector, folder, LIBRARY_ENTRIES)
     empty = CheckContext(effects=effects)
@@ -377,7 +392,12 @@ def _load_library(
         if len(message_parsed) == len(message_raws):
             collector.add(message_folder, invitation_errors(activity_parsed, message_parsed))
 
-    if not isinstance(manifest, LibraryManifest) or lists is None:
+    if (
+        not isinstance(manifest, LibraryManifest)
+        or lists is None
+        or config is None
+        or len(collector.errors) > before
+    ):
         return None
     events.sort(key=lambda event: event.id)
     texts.sort(key=lambda text: text.id)
@@ -397,7 +417,16 @@ def _load_library(
     computed = fingerprint(manifest, items)
     fingerprints[f"library/{name}"] = computed
     _check_frozen(collector, folder, manifest, computed)
-    if len(collector.errors) > before or manifest.config not in configs:
+    if manifest.frozen and not config.manifest.frozen:
+        collector.add(
+            folder / "manifest.yaml",
+            [
+                f"frozen: the library is frozen, but its config {manifest.config!r} isn't "
+                "frozen; freeze the config in the same change, with its own fingerprint "
+                "(AD-7, NFR-4)"
+            ],
+        )
+    if len(collector.errors) > before:
         return None
     return LibraryVersion(
         name=name,
@@ -424,20 +453,25 @@ def collect_content(root: Path, effects: EffectHandlers) -> LoadResult:
     _unexpected(collector, root, {"config", "library"})
 
     config_dirs = _version_dirs(collector, root / "config")
+    # `checked`: every file loaded and checked, a freeze mismatch allowed (the libraries
+    # are checked against these); `configs`: no error at all (the content set).
+    checked: dict[str, ConfigVersion] = {}
     configs: dict[str, ConfigVersion] = {}
     for name, folder in config_dirs:
-        config = _load_config(collector, name, folder, fingerprints)
+        config, clean = _load_config(collector, name, folder, fingerprints)
         if config is not None:
-            configs[name] = config
+            checked[name] = config
+            if clean:
+                configs[name] = config
 
     config_names = {name for name, _ in config_dirs}
     library_dirs = _version_dirs(collector, root / "library")
     libraries: dict[str, LibraryVersion] = {}
     for name, folder in library_dirs:
         library = _load_library(
-            collector, name, folder, configs, config_names, fingerprints, effects
+            collector, name, folder, checked, config_names, fingerprints, effects
         )
-        if library is not None:
+        if library is not None and library.manifest.config in configs:
             libraries[name] = library
 
     # A game needs a play version of each; test-vN folders don't count.

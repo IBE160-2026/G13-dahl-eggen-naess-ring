@@ -18,7 +18,8 @@
   `build_kernel()` since they need every slice's registrations. `--no-runs` leaves the
   runs out. It prints one report and the time it took, and exits 1 iff a gate fails.
 - `python -m app.cli content fingerprint [--root <path>]`: each version's fingerprint,
-  for the manifest of a version being frozen (AD-7).
+  for the manifest of a version being frozen (AD-7). Only a version whose files all
+  loaded and checked gets one; any error exits 1 (Story 10.3).
 - `python -m app.cli clear-game-data [--yes]`: delete every playthrough, action log row and
   seen disclosure (Story 9.3); accounts are kept (AD-7, #123). Outside `local`/`ci` it
   needs `--yes`.
@@ -251,6 +252,10 @@ def content_check(root: Path, *, runs: bool = True) -> int:
 
 
 def content_fingerprint(root: Path) -> int:
+    """Each version's fingerprint, only for a version every file of which loaded and
+    checked; its only errors left may be the freeze's own (the fingerprint mismatch, a
+    frozen library naming an unfrozen config), so the freeze workflow prints the values to
+    write. Every error goes to stderr, and any error exits 1 (AD-7, Story 10.3)."""
     result = collect_content(root, build_kernel().effect_table)
     for version, value in result.fingerprints.items():
         print(f"{version} {value}")
