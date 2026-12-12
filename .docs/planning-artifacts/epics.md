@@ -2541,6 +2541,8 @@ So that this year of my life feels different (FR-17, FR-19, NFR-8).
 
 **Note (Story 8.9, 2026-12-11):** Story 7.7 wasn't merged when 8.9 was built, so 8.9 wrote no crisis events. This story writes the crisis events for years 4 and 5: at least one per rule 8 trigger at each age it can occur, each with an option to ask family and one to ignore the crisis (PRD addendum «Crisis event schema»).
 
+**Done (Story 8.10, 2026-12-11):** Story 7.7 merged while 8.10 was in review, so 8.10 writes the crisis events for years 4 and 5 after all: one more per adult trigger (E-372-E-374), beside 7.7's starters E-130-E-132.
+
 **Acceptance Criteria:**
 
 **Given** `content/library/v1/` and in-game year 5 (months 49-60)
@@ -2560,6 +2562,8 @@ So that this year of my life feels different (FR-17, FR-19, NFR-8).
 **Given** the game with zero AI calls
 **When** a playthrough is played end to end
 **Then** it works with the library alone (F6)
+
+**As built (2026-12-11, spec 8.10):** 12 regular events E-360-E-371 for age 19 and three crisis events E-372-E-374 for ages 18-19, approved by the content lead (SE, #249). 9 regular events are flag-free, cover the year and aren't follow-ups (E-360, E-361, E-363-E-369); E-361 opens the boomerang pair `headphones_complaint` (a complaint under forbrukerkjøpsloven § 27) from the option the seeded reference runs take, and E-362 follows it with two free ways. E-370 (the tax return) is 19y3m-19y9m, as E-289 at 17, and E-371 (the pay slip) requires `has_job`. Every amount is an existing config figure, or for E-367 (a day's help at 19) the game's hourly wage from 18 times 7.5 hours, cited; `figures.yaml` is unchanged. The crisis events add one per adult trigger (below zero, missed minimum, debt) beside 7.7's starters E-130-E-132, with the same engine option texts. No new invitations (v1 has 15 at age 19). Left open: crisis events before 18 and car events (#457). With main: 66 regular events, 12 boomerang pairs, every mechanism before and after 18; events at 19 go from 7 to 16.
 
 ### Story 8.11: Check the content on every pull request
 

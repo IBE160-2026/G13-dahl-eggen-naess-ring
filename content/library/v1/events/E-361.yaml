@@ -1,0 +1,42 @@
+# Year 5 (age 19), Story 8.10: the opener of the pair `headphones_complaint` (E-362
+# follows). Forbrukerkjøpsloven § 27: the buyer may complain for two years, five for a
+# thing meant to last clearly longer. Approved by the content lead (SE, #249, 2026-12-11).
+id: E-361
+version: 1
+type: regular
+title: Hodetelefonene sluttet å virke
+text: >-
+  De trådløse hodetelefonene du kjøpte i fjor, har sluttet å virke på den ene siden. Du
+  har fortsatt kvitteringen på e-posten.
+mechanisms: [unexpected_expenses]
+age: {from: 19y0m, to: 19y11m}
+boomerang:
+  pair: headphones_complaint
+  role: opener
+  delay: {min: 2, max: 3}
+teaching_point: Går noe i stykker før det burde, kan du klage til butikken. Det kalles å reklamere.
+lk20: [SAK01-01]
+source:
+  - citation: "Forbrukerkjøpsloven § 27 (lovdata.no): the buyer may complain for two years after the purchase, five years for a thing meant to last clearly longer"
+    seen: 2026-12-11
+options:
+  - text: Klage til butikken der du kjøpte dem
+    effects:
+      - kind: flag_set
+        flag: headphones_complained
+        text: Du har klaget på hodetelefonene.
+    stress: 1
+    social: 0
+    result: Du sendte en klage til butikken.
+    marker: Klaget
+    tip: Legg ved kvitteringen og skriv kort hva som er feil.
+  - text: Bruke de gamle hodetelefonene med ledning
+    stress: 1
+    social: 0
+    result: Du bruker de gamle hodetelefonene.
+    marker: Med ledning
+  - text: Ikke gjøre noe med det
+    stress: 2
+    social: 0
+    result: Du lever med lyd på én side.
+    marker: Én side

@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 11-26-2026 14:41
-last_updated: 12-11-2026 22:13
+last_updated: 12-12-2026 00:38
 project: IBE160-G13
 project_key: NOKEY
 tracking_system: file-system
@@ -104,11 +104,12 @@ development_status:
   7-4-ask-my-family-for-help: done
   7-5-know-before-i-continue-whether-a-crisis-is-coming: done
   7-6-get-a-card-warning: done
-  7-7-get-through-a-crisis-month: backlog
+  7-7-get-through-a-crisis-month: done
   7-8-split-my-card-debt-into-a-payment-plan: backlog
   epic-7-retrospective: optional
 
-  epic-8: in-progress
+  # Content lead (PRD §4.4, #249): SE (Sara-se-dev), from 2026-12-11 (E1 in the Epic 5 retro).
+  epic-8: done
   8-1-see-my-belongings-in-the-room: done
   8-2-take-the-moped-licence: done
   8-3-buy-own-and-sell-a-moped: done
@@ -117,8 +118,8 @@ development_status:
   8-6-play-the-events-of-year-1-age-15: done
   8-7-play-the-events-of-year-2-age-16: done
   8-8-play-the-events-of-year-3-age-17: done
-  8-9-play-the-events-of-year-4-age-18: backlog
-  8-10-play-the-events-of-year-5-age-19: backlog
+  8-9-play-the-events-of-year-4-age-18: done
+  8-10-play-the-events-of-year-5-age-19: done
   8-11-check-the-content-on-every-pull-request: done
   epic-8-retrospective: optional
 
@@ -328,21 +329,21 @@ action_items:
     action: "D6: split HjemStatus.test.tsx by hub state and test_game_api.py by action
       (G1)."
     owner: "next hardening PR"
-    status: open
+    status: done
     ref: ".docs/implementation-artifacts/epic-4-retro-2026-12-11.md"
   - id: "epic-4-retro-item-26-d7-add-an-e2e-test-for-the-ending-with-c"
     epic: 4
     action: "D7: add an e2e test for the ending with ci-ferdig: the facts, the three
       choices, axe and «Spill på nytt». It doesn't need to wait for 10.5 (R7, #383)."
     owner: "next hardening PR"
-    status: open
+    status: done
     ref: ".docs/implementation-artifacts/epic-4-retro-2026-12-11.md"
   - id: "epic-5-retro-item-27-e1-decide-249-who-writes-the-events-how"
     epic: 5
     action: "E1: decide #249 (who writes the events, how many, prices and mechanisms),
       and start 8.6-8.10 with events and follow-ups for months 34-58 (R1, R3, #386)."
     owner: "SE"
-    status: open
+    status: done
     ref: ".docs/implementation-artifacts/epic-5-retro-2026-12-11.md"
   - id: "epic-5-retro-item-28-e2-add-a-confirm-sheet-to-the-60-000-kr"
     epic: 5
@@ -362,5 +363,5 @@ action_items:
     action: "E4: split phone.spec.ts into shorter tests, so WebKit has room within
       the time limit (P7)."
     owner: "next hardening PR"
-    status: open
+    status: done
     ref: ".docs/implementation-artifacts/epic-5-retro-2026-12-11.md"

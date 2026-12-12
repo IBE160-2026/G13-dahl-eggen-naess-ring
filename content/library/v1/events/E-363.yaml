@@ -1,0 +1,36 @@
+# Year 5 (age 19), Story 8.10. Approved by the content lead (SE, #249, 2026-12-11).
+id: E-363
+version: 1
+type: regular
+title: Fotballkamp med Jonas
+text: >-
+  Jonas har to billetter til fotballkamp på søndag. Han spør om du vil kjøpe den ene.
+mechanisms: [everyday_spending]
+age: {from: 19y0m, to: 19y11m}
+sender:
+  id: jonas
+  text: Jeg har en billett til kampen på søndag. Vil du ha den?
+teaching_point: Studentrabatt og ungdomspris gjør det billigere å være med på mye.
+lk20: [SAF01-05]
+source:
+  - param: price_football_match
+options:
+  - text: Kjøpe billetten av Jonas
+    # Paid to Jonas (as a Vipps between friends), not to a shop: not card-payable, as
+    # lending to Jonas in E-006 isn't.
+    effects:
+      - {kind: money, amount: -200}
+    stress: -2
+    social: 4
+    result: Du var på fotballkamp med Jonas.
+    marker: På kamp
+  - text: Se kampen på TV hjemme hos Jonas
+    stress: -1
+    social: 3
+    result: Dere så kampen hjemme hos Jonas.
+    marker: Kamp på TV
+  - text: Si nei takk
+    stress: 0
+    social: -1
+    result: Du sa nei til kampen.
+    marker: Sa nei
