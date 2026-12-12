@@ -375,6 +375,39 @@ def test_the_end_screen_lists_the_plan_after_its_step() -> None:
     step = lines.index("Krise end.step Del opp")
     plan_line = f"Krise end.plan {format_kroner(payment)} 12 måneder"
     assert lines[step + 1] == plan_line
+    # Taken in month 40, all 12 instalments come by month 60: no line that the rest is debt.
+    assert "Krise plan.rest" not in lines
+
+
+# --- a plan that runs past month 60 (rule 13) -----------------------------------------------
+
+LATE = 55
+
+
+def test_a_late_plan_names_the_months_by_60_and_that_the_rest_is_debt() -> None:
+    state = _crisis(LATE, card=9000, use_on=False)
+    payment = plan_payment(CONFIG, _book(state).card.amount)
+    note = _offered(state)["payment_plan"].note
+    assert note is not None
+    # Months 56-60: five of the twelve instalments.
+    assert note.startswith(f"Krise plan.note {format_kroner(payment)} 5 måneder ")
+    assert note.endswith("Krise plan.rest")
+    # The term and the payment stay the 12-month annuity.
+    taken = _step(state, "payment_plan")
+    plan = _credit(taken).plan
+    assert plan is not None and (plan.term, plan.payment) == (12, payment)
+    ended = _view(_step(taken, "ignore")).crisis.ended
+    assert ended is not None
+    lines = [line.text for line in ended.lines]
+    plan_line = lines.index(f"Krise end.plan {format_kroner(payment)} 5 måneder")
+    assert lines[plan_line + 1] == "Krise plan.rest"
+
+
+def test_instalments_left_never_count_past_month_60() -> None:
+    state = _with_plan(_started(LAST_MONTH - 2, current=20000), 9000, taken=LATE)
+    rows = {row.label: row.value for row in _view(state).payment_plan.rows}
+    # Months 59 and 60 are left; the rest is debt at 20.
+    assert rows["Kort loan.row_left"] == "2"
 
 
 # --- the debt steps ------------------------------------------------------------------------

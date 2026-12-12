@@ -2261,12 +2261,15 @@ CRISIS_PLACEHOLDERS: dict[str, frozenset[str]] = {
     "end.step": frozenset({"option"}),
     "end.button": frozenset(),
     # Story 7.8, the payment plan (rule 15, FR-32b): the option's note (the monthly
-    # instalment and the months, then what the player has left each month, then the line
-    # when that is below the instalment), and the end screen's line after the plan.
+    # instalment and the months it is charged by month 60, then what the player has left
+    # each month, then the line when that is below the instalment), the end screen's line
+    # after the plan, and the line under both when the term runs past month 60 (rule 13:
+    # the rest becomes debt at 20).
     "plan.note": frozenset({"amount", "months"}),
     "plan.left": frozenset({"amount"}),
     "plan.short": frozenset(),
     "end.plan": frozenset({"amount", "months"}),
+    "plan.rest": frozenset(),
 }
 CRISIS_TEXT_KEYS: tuple[str, ...] = tuple(CRISIS_PLACEHOLDERS)
 # The BSU's texts in the bank and the year end (Story 3.2), each with the placeholders its

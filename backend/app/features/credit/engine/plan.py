@@ -25,6 +25,12 @@ the whole balance after interest in the term's last month or when that is at mos
 payment. Each month is stored as a `PlanMonth`. When nothing is left the plan ends, and the
 card is no longer blocked.
 
+**Month 60 ends it** (rule 13): only months M + 1 to 60 charge an instalment, so a plan
+taken in months 49-59 has `months_by_last` = 60 − M of its term's instalments, and what is
+left at 20 is debt. The option's note and the end screen name those months and add that the
+rest becomes debt (`plan.rest`); «Avdrag igjen» (`instalments_left`) counts none past 60.
+The term and the payment stay the 12-month annuity.
+
 **Paying off early** `pay_payment_plan{amount}` (a money action, FR-45): `wrong_step`,
 `no_payment_plan`, then `amount_not_whole`, `amount_not_positive` and `amount_out_of_range`
 above the lower of what is left and what the current account and savings hold. It pays at
@@ -59,7 +65,7 @@ from app.shared.engine.context import KernelContext
 from app.shared.engine.crisis_options import CrisisOption
 from app.shared.engine.ledger import LedgerSection
 from app.shared.engine.refusals import ActionRefused
-from app.shared.engine.state import GameCore, section, with_section
+from app.shared.engine.state import LAST_MONTH, GameCore, section, with_section
 
 # The system causes of the plan's money (AD-9): its interest, and the move of the card
 # balance into it, its instalments and its early payoff.
@@ -109,6 +115,12 @@ def is_last(plan: PaymentPlan, month: int) -> bool:
     return month >= plan.taken_month + plan.term
 
 
+def months_by_last(taken_month: int, term: int) -> int:
+    """The instalments a plan taken in `taken_month` charges by month 60 (rule 13): its
+    term, or fewer when the life ends first."""
+    return max(min(term, LAST_MONTH - taken_month), 0)
+
+
 def next_instalment(state: BaseModel, config: ConfigVersion, plan: PaymentPlan) -> int:
     """The instalment the next month's debt step will charge if nothing is paid early
     before then. The bank's «Neste avdrag» and next month's upcoming costs both read it."""
@@ -120,12 +132,13 @@ def next_instalment(state: BaseModel, config: ConfigVersion, plan: PaymentPlan) 
 
 def instalments_left(state: BaseModel, config: ConfigVersion, plan: PaymentPlan) -> int:
     """How many instalments are left: the months until nothing is left, paying the payment
-    each month and the rest in the term's last."""
+    each month and the rest in the term's last, but none after month 60 (rule 13: what is
+    left then is debt)."""
     month = section(state, GameCore).current_month
     rate = plan_rate(config)
     balance = plan_left(state)
     count = 0
-    while balance > 0:
+    while balance > 0 and month < LAST_MONTH:
         month += 1
         count += 1
         after = balance + loan_interest(balance, rate)
