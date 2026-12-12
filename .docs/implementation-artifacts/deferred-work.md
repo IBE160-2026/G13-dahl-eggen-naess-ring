@@ -276,7 +276,7 @@ The review rested on three lenses (adversarial, edge-case, verification-gap). Th
 ## Deferred from: code review of spec-gh-337-herding-sesjonslogg-issues-6.md (2026-12-09)
 
 - source_spec: `.docs/implementation-artifacts/spec-gh-337-herding-sesjonslogg-issues-6.md`
-  summary: Esc closes `Sheet` through the late `close` event, so Enter on the opener before that event still loses the reopen, as #314 did for × and the scrim.
+  summary: (Resolved 2026-12-12 in `fiks/sheet-esc-enter`, #343: Esc closes at once through `cancel`; vitest and e2e cover Esc then Enter.) Esc closes `Sheet` through the late `close` event, so Enter on the opener before that event still loses the reopen, as #314 did for × and the scrim.
   evidence: Pre-existing; herding 6 kept Esc on the `close` event (Code Map). Settle it by handling `cancel` (preventDefault, then the same immediate close work) and an e2e test that presses Esc then Enter.
 
 ## Deferred from: spec-5-1-read-my-messages-on-the-phone.md (2026-12-08)

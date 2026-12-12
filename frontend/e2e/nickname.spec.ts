@@ -145,6 +145,43 @@ test("the sheet takes focus, and the scrim and × close it with focus back on th
   await expect(row(page)).toBeFocused();
 });
 
+test("Esc and Enter right after open the sheet again (#343)", async ({ page }) => {
+  await logInByApi(page);
+  await openMenu(page);
+  await row(page).focus();
+  await page.keyboard.press("Enter");
+  await waitForSheet(page);
+  await expect.poll(() => focusInSheet(page)).toBe(true);
+
+  // The browser fires `close` in a later task, and two key presses from here are separate
+  // round trips, so the race can't be hit by timing. Hold the first `close` event back
+  // instead (as the vitest test does), so Enter surely lands before it.
+  await page.evaluate(() => {
+    const hold = (event: Event) => {
+      event.stopImmediatePropagation();
+      (window as unknown as { heldClose?: EventTarget | null }).heldClose = event.target;
+      window.removeEventListener("close", hold, true);
+    };
+    window.addEventListener("close", hold, true);
+  });
+  await page.keyboard.press("Escape");
+  await expect(sheet(page)).toBeHidden();
+  await expect(row(page)).toBeFocused();
+  // Against the old code, Esc left the close work to the held event: the sheet still counted
+  // as open, Enter did nothing, and the held event would then have shut it for good.
+  await page.keyboard.press("Enter");
+  await waitForSheet(page);
+
+  // The held event comes late: it belongs to the close before the reopen and changes nothing.
+  await page.evaluate(() => {
+    const held = window as unknown as { heldClose?: EventTarget | null };
+    held.heldClose?.dispatchEvent(new Event("close"));
+    held.heldClose = null;
+  });
+  await expect(sheet(page)).toBeVisible();
+  await expect.poll(() => focusInSheet(page)).toBe(true);
+});
+
 test("/meny with the nickname sheet open fits and passes axe at every width", async ({
   page,
   baseURL,

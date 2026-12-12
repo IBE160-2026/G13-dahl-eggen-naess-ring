@@ -18,6 +18,17 @@ all codes. So an engine test counts as the case's own test. A row's level is its
 
 Keep this file up to date: a story that adds or changes a refusal adds its row here.
 
+**Checked in CI.** `backend/tests/test_nfr7_coverage.py` reads the Test column and fails,
+naming the row, when a named file or test is gone, a row can't be read, or the rows aren't
+numbered 1..N in order. A pytest node id must be one pytest collects. A test named without
+a `[id]` passes if any of its parameters is collected. `::test_b` is another test in the
+same file, and `[3]` another parameter of the test before it. The «title» after a
+`frontend/…` file must be the title of an `it(` or `test(` call in it, outside a comment;
+a title with «» of its own is written as is, ««Året ›» opens the year», so they must pair
+up. A row must start with its number. A rename or a deletion updates the row in the same
+PR. Run it with
+`cd backend && uv run pytest tests/test_nfr7_coverage.py`.
+
 ## Refusals
 
 ### Turn and month
