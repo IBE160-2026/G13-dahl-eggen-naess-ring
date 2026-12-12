@@ -65,6 +65,7 @@ from app.shared.engine.content_model import (
     UnlockRow,
 )
 from app.shared.engine.context import KernelContext
+from app.shared.engine.facts import derived_flags_set
 from app.shared.engine.format import (
     format_kroner,
     format_month,
@@ -336,7 +337,7 @@ class TargetChoice(BaseModel):
     price: int
     price_text: str
     status: Literal["locked", "open"]
-    # «Kan kjøpes fra januar 2029.» or «Kan kjøpes nå.»
+    # «Kan kjøpes fra januar 2029.», «Kan kjøpes nå.», or a condition's line it still lacks.
     status_text: str
     # It is the target pinned now.
     pinned: bool
@@ -356,13 +357,13 @@ class SavingsTargetView(BaseModel):
     # The price, the money counted, the planned activities (when they change it) and what is
     # missing (when above 0); empty with none pinned.
     rows: list[TargetRow]
-    # When it can be bought: «Kan kjøpes fra januar 2029.» or «Kan kjøpes nå.»; null with
-    # none pinned.
+    # When it can be bought: «Kan kjøpes fra januar 2029.», «Kan kjøpes nå.», or the line of
+    # a condition it still lacks («Du trenger mopedlappen først.»); null with none pinned.
     status_text: str | None
     # «Etter planlagte aktiviteter» and «Før planen: 79,8 %.», when the plan changes the sum.
     after_plan: str | None
     before_plan: str | None
-    # The line with none pinned; null with one.
+    # The line with none pinned (another when nothing is left to pick); null with one.
     empty: str | None
     # The note of a target cleared since the last pin; null with none.
     cleared: str | None
@@ -384,10 +385,18 @@ def _row(library: LibraryVersion, key: str, amount: int, text: str | None = None
 
 
 def _status_text(
-    library: LibraryVersion, config: ConfigVersion, target: Target, status: str, month: int
+    library: LibraryVersion,
+    config: ConfigVersion,
+    facts: Mapping[str, object],
+    target: Target,
+    status: str,
+    month: int,
 ) -> str:
     if status == "open":
-        return _text(library, "target.open")
+        # Open but not yet buyable: the first unmet condition's line, as the bank's row says.
+        flags = derived_flags_set(facts)
+        unmet = next((c for c in target.item.requires if c.flag not in flags), None)
+        return unmet.missing if unmet is not None else _text(library, "target.open")
     start_year = config.figures.start_year.value
     name = format_month(opens_at(target.row), open_month=month, start_year=start_year)
     return _text(library, "target.opens", {"month": name})
@@ -426,7 +435,7 @@ def _choices(
                     price=target.price,
                     price_text=format_kroner(target.price),
                     status=status,
-                    status_text=_status_text(library, config, target, status, month),
+                    status_text=_status_text(library, config, facts, target, status, month),
                     pinned=target.key == pinned_key,
                 )
             )
@@ -485,7 +494,8 @@ def build_savings_target(
             status_text=None,
             after_plan=None,
             before_plan=None,
-            empty=_text(library, "target.none"),
+            # With nothing left to pick, the card says so rather than asking for a pick.
+            empty=_text(library, "target.none" if choices else "target.none_left"),
             cleared=cleared,
             sheet_intro=intro,
             choices=choices,
@@ -500,7 +510,7 @@ def build_savings_target(
         tenths=tenths,
         percent_text=percent_text(tenths),
         rows=rows,
-        status_text=_status_text(library, config, target, status, core.current_month),
+        status_text=_status_text(library, config, facts, target, status, core.current_month),
         after_plan=after_plan,
         before_plan=before_plan,
         empty=None,

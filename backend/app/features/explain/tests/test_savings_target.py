@@ -18,6 +18,7 @@ from app.features.explain.engine.savings_target import (
     ExplainSection,
     PinSavingsTargetAction,
     SavingsTargetView,
+    after_savings_action,
     apply_pin_savings_target,
     build_savings_target,
     catalogue,
@@ -28,7 +29,7 @@ from app.features.explain.engine.savings_target import (
 from app.features.explain.engine.view import ExplainPart
 from app.shared.engine.actions import ActionModel, StartAction
 from app.shared.engine.choices import ChoicesSection, record_choice
-from app.shared.engine.content_model import ContentSet, LibraryVersion
+from app.shared.engine.content_model import ContentSet, LibraryVersion, OptionCondition
 from app.shared.engine.context import KernelContext
 from app.shared.engine.draws import Draws
 from app.shared.engine.facts import merged_facts
@@ -274,8 +275,39 @@ def test_with_none_pinned_the_panel_has_the_line_and_the_sheet() -> None:
     assert licence.price_text == kr(12000)
 
 
+def test_with_nothing_left_to_pick_the_panel_says_so() -> None:
+    """Every target taken: no choice left, so the card doesn't ask for a pick."""
+    held = ("has_moped_licence", "owns_moped", "has_car_licence")
+    panel = _panel(with_section(_at(_started(), 40), FakeSection(held=held)))
+    assert panel.target is None and panel.choices == []
+    assert panel.empty == "Det er ikke noe mer å spare til nå."
+
+
+def test_an_open_target_with_an_unmet_condition_shows_the_conditions_line() -> None:
+    """The moped needs the moped licence: open, but its line says what is missing, as the
+    bank's row does, and «Kan kjøpes nå.» once the licence is held."""
+    needs = OptionCondition(flag="has_moped_licence", missing="Du trenger mopedlappen først.")
+    moped = LIBRARY.options["moped"].model_copy(update={"requires": [needs]})
+    lib = LIBRARY.model_copy(update={"options": {**LIBRARY.options, "moped": moped}})
+    state = _pin(_at(_started(), 20), "moped_used")
+    panel = build_savings_target(state, state, lib, CONFIG, merged_facts(state, KERNEL))
+    assert panel is not None
+    assert panel.status_text == "Du trenger mopedlappen først."
+    used = next(c for c in panel.choices if c.key == "moped_used")
+    assert (used.status, used.status_text) == ("open", "Du trenger mopedlappen først.")
+    licensed = with_section(state, FakeSection(held=("has_moped_licence",)))
+    panel = build_savings_target(licensed, licensed, lib, CONFIG, merged_facts(licensed, KERNEL))
+    assert panel is not None and panel.status_text == "Kan kjøpes nå."
+
+
 def test_goal_1_cant_pin_the_experience() -> None:
     assert _refused(_at(_started(), 50), "experience") == "invalid_option"
+
+
+def test_a_life_that_is_over_locks_the_pin() -> None:
+    state = _started()
+    core = section(state, GameCore)
+    assert _panel(with_section(state, core.model_copy(update={"status": "ended"}))).locked
 
 
 def test_pinning_during_the_setup_is_the_wrong_step() -> None:
@@ -429,6 +461,17 @@ def test_a_closed_target_reads_as_cleared_with_its_own_note() -> None:
         panel.cleared == "Den store opplevelsen kan ikke kjøpes lenger, så sparemålet er fjernet."
     )
     assert _proposed(closed) == []
+
+
+def test_the_hook_stores_a_closed_target_after_any_action() -> None:
+    """Closed: after its last month, the next slice action's hook stores the clear."""
+    pinned = _pin(_at(_started("experience"), 50), "experience")
+    closed = _at(pinned, 57)
+    action = FakeTakeAction(type="fake_take", option="moped_licence", flag="has_moped_licence")
+    stored = section(after_savings_action(closed, action, _ctx(closed)), ExplainSection)
+    assert stored.savings_target is None
+    assert stored.cleared is not None
+    assert (stored.cleared.target, stored.cleared.reason) == ("experience", "closed")
 
 
 def test_buying_a_moped_clears_its_target_and_a_sale_brings_nothing_back() -> None:

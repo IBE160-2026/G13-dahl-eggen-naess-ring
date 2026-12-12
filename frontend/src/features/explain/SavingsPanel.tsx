@@ -89,7 +89,11 @@ function TargetCard({ view, target, pendingAction, offline }: TargetCardProps) {
   const sending = pendingAction?.action.type === "pin_savings_target";
   const saving = pendingAction !== null;
   const stillTrying = sending && (pendingAction?.stillTrying ?? false);
-  const choice = picked ?? target.target ?? target.choices[0]?.key ?? null;
+  // A pick that left the list (the view refreshed while the sheet was open) falls back.
+  const listed = picked !== null && target.choices.some((item) => item.key === picked);
+  const choice = (listed ? picked : null) ?? target.target ?? target.choices[0]?.key ?? null;
+  // The target pinned now is no change: «Velg» stays locked until another is picked.
+  const unchanged = choice !== null && choice === target.target;
 
   function onClose() {
     setOpen(false);
@@ -105,7 +109,7 @@ function TargetCard({ view, target, pendingAction, offline }: TargetCardProps) {
   }
 
   async function choose() {
-    if (saving || offline || choice === null) return;
+    if (saving || offline || choice === null || unchanged) return;
     const action: PinAction = { type: "pin_savings_target", target: choice as PinAction["target"] };
     const outcome = await sendAction(action, view);
     if (outcome === "logged-out") {
@@ -204,7 +208,7 @@ function TargetCard({ view, target, pendingAction, offline }: TargetCardProps) {
             variant="primary"
             block
             saving={sending}
-            locked={offline || choice === null || (saving && !sending)}
+            locked={offline || choice === null || (!sending && (saving || unchanged))}
             aria-describedby={offline ? OFFLINE_BAR_ID : undefined}
             onClick={() => void choose()}
           >

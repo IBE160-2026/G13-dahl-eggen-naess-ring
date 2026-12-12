@@ -1,0 +1,8 @@
+# The bank's savings target (Story 9.5, FR-57, UX-DR23): the line with no target pinned and none left to pick (all taken or closed).
+# A draft the group may polish.
+id: T-817
+version: 1
+kind: explain
+key: target.none_left
+placeholders: []
+text: "Det er ikke noe mer å spare til nå."

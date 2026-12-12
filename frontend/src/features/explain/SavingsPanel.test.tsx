@@ -205,6 +205,35 @@ describe("the savings target", () => {
     expect(announce).toHaveBeenCalledWith("Sparemål: Mopedlappen");
   });
 
+  it("keeps «Velg» locked while the target pinned now is the one picked", async () => {
+    show(PINNED);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: CHANGE_LABEL }));
+    const sheet = screen.getByRole("dialog", { name: SHEET_TITLE });
+    const choose = within(sheet).getByRole("button", { name: CHOOSE_LABEL });
+    expect(choose).toHaveAttribute("aria-disabled", "true");
+    await user.click(choose);
+    expect(sendAction).not.toHaveBeenCalled();
+    await user.click(within(sheet).getByRole("radio", { name: /Mopedlappen/ }));
+    expect(choose).not.toHaveAttribute("aria-disabled");
+  });
+
+  it("falls back to the pinned target when the pick leaves the list", async () => {
+    const { rerender } = render(
+      <SavingsPanel view={viewWith(PINNED)} pendingAction={null} offline={false} />,
+    );
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: CHANGE_LABEL }));
+    await user.click(screen.getByRole("radio", { name: /Mopedlappen/ }));
+    // The view refreshes with the moped licence taken: it is no longer a choice.
+    const left = { ...PINNED, choices: CHOICES.filter((c) => c.key !== "moped_licence") };
+    rerender(<SavingsPanel view={viewWith(left)} pendingAction={null} offline={false} />);
+    const sheet = screen.getByRole("dialog", { name: SHEET_TITLE });
+    expect(within(sheet).getByRole("radio", { name: /Billappen/ })).toBeChecked();
+    await user.click(within(sheet).getByRole("button", { name: CHOOSE_LABEL }));
+    expect(sendAction).not.toHaveBeenCalled();
+  });
+
   it("closes the sheet to the heading on a refusal, announcing nothing", async () => {
     show(NONE);
     const user = userEvent.setup();
@@ -229,6 +258,15 @@ describe("the savings target", () => {
 });
 
 describe("«Aktiviteter i år»", () => {
+  it("comes directly after the savings target card", () => {
+    show(PINNED);
+    const heading = screen.getByRole("heading", { level: 2, name: PINNED.heading });
+    const card = heading.closest("section")!;
+    const toggle = screen.getByRole("button", { name: ACTIVITIES_LABEL });
+    expect(card.nextElementSibling).not.toBeNull();
+    expect(card.nextElementSibling!.contains(toggle)).toBe(true);
+  });
+
   it("opens in place with each kind's spend and the year's sum", async () => {
     show(null);
     const user = userEvent.setup();
