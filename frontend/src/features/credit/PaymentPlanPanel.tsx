@@ -15,8 +15,10 @@
 //
 // The send is a money action with the Saving state, locked offline (described by the
 // offline bar); an amount refusal shows at the field, any other refusal is the chrome line.
-// When the payment ends the plan the panel goes away (and the card is no longer blocked),
-// so focus moves to the card heading or, with no card, to the accounts.
+// After a payment focus stays on the amount field. When the field is gone it moves to the
+// plan's heading (a payment that leaves the accounts at 0 locks «Betal» while the plan still
+// shows) or, once the payment ended the plan and the panel went away (the card no longer
+// blocked), to the card heading or, with no card, to the accounts.
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { PlayerView } from "@/shared/api/client";
@@ -99,7 +101,9 @@ function RunningPlan({
         if (input?.isConnected) input.focus();
         else
           (
-            document.getElementById("bank-card") ?? document.getElementById("bank-accounts")
+            document.getElementById(PLAN_HEADING_ID) ??
+            document.getElementById("bank-card") ??
+            document.getElementById("bank-accounts")
           )?.focus();
       });
       return;

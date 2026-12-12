@@ -54,6 +54,9 @@
 // Story 7.3: the consumer loan (`LoanPanel`) after the family loan, from 18: what the player
 // can borrow and the loan sheet («Se hva et lån koster»), or the loan running with «Betal ned
 // lånet» (`pay_loan`).
+// Story 7.8: the payment plan (`PaymentPlanPanel`) after the consumer loan, while a plan from
+// a crisis month runs: what is left, the next instalment, and «Betal ned planen»
+// (`pay_payment_plan`).
 // Story 9.3: the bank's «Forenklet» disclosures (the rates, the BSU, the automatic transfer,
 // a negative balance, the first wage and tax), one note at a time under the h1, then behind
 // the (i) beside it.

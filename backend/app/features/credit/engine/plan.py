@@ -86,8 +86,11 @@ def plan_rate(config: ConfigVersion) -> Decimal:
 
 
 def plan_payment(config: ConfigVersion, amount: int) -> int:
-    """The plan's monthly payment for `amount` kroner over config's term (rule 4)."""
-    return annuity_payment(amount, config.figures.payment_plan_term.value, plan_rate(config))
+    """The plan's monthly payment for `amount` kroner over config's term (rule 4), at least
+    1 kr: a card balance of a few kroner rounds the annuity down to 0, and an instalment of 0
+    would never pay the plan."""
+    payment = annuity_payment(amount, config.figures.payment_plan_term.value, plan_rate(config))
+    return max(payment, 1)
 
 
 def plan_left(state: BaseModel) -> int:

@@ -4,4 +4,4 @@ version: 1
 kind: crisis
 key: plan.left
 placeholders: [amount]
-text: "Du har {amount} igjen hver måned etter de faste kostnadene."
+text: "Du har {amount} igjen av lønna hver måned etter kostnadene."

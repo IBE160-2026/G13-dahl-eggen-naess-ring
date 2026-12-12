@@ -128,7 +128,9 @@ async function intoCardDebt(request: APIRequestContext, shown: Shown): Promise<S
   shown = await act(request, shown, { type: "take_card", payment: { mode: "minimum" } });
   shown = await act(request, shown, { type: "set_card_use", on: true });
   shown = await act(request, shown, { type: "set_spending_level", level: "high" });
-  shown = await act(request, shown, { type: "quit_job" });
+  // The path takes the part-time job only when it is offered: with none held, quitting is
+  // refused `no_job`.
+  if (shown.job?.current) shown = await act(request, shown, { type: "quit_job" });
   const savings = account(shown, "savings");
   if (savings > 0)
     shown = await act(request, shown, { type: "transfer", source: "savings", amount: savings });

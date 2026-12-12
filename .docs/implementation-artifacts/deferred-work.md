@@ -570,3 +570,9 @@ The review rested on three lenses (adversarial, edge-case, verification-gap). Th
 - source_spec: `.docs/implementation-artifacts/spec-8-5-get-the-car-licence-and-borrow-the-car.md`
   summary: A document already past month 37 when this story is deployed gets its draw in its next month, and on a miss `belongings`' proposer sends M-180 then, since `phone`'s offer proposer sends it only in month 37 (a slight extension of the spec, so each player still gets one family message). A late gift brings M-181 as usual. Between the deploy and that month, such a player has no car licence and the paid one is refused (no stored draw). (Review of PR #450: the bank now shows «Billappen» blocked with «Familien har ikke sagt ennå om de gir deg billappen.» then, since the item requires `car_licence_gift_missed`.)
   evidence: `belongings/engine/car.py` `propose_car_licence_message`.
+- source_spec: `.docs/implementation-artifacts/spec-7-8-split-my-card-debt-into-a-payment-plan.md`
+  summary: A payment plan taken in months 49–59 (and a consumer loan taken late) shows «12 måneder» in the crisis note and the end screen, and «Avdrag igjen» counts instalments past month 60, though what is left at 20 is debt (rule 13).
+  evidence: `plan.instalments_left` and the consumer loan's `view._instalments_left` both loop until the balance is 0, with no stop at `LAST_MONTH`; one fix should cover both (Story 7.8 review, finding 11).
+- source_spec: `.docs/implementation-artifacts/spec-7-8-split-my-card-debt-into-a-payment-plan.md`
+  summary: «What is left each month» in the payment plan's crisis note leaves out the consumer and family loans' instalments, so with a loan running it is too high and «Avdraget trekkes hver måned, også når pengene ikke strekker til» may not show.
+  evidence: `plan.left_each_month` is the wage after tax less the month's booked `out/costs` (the spec's definition); the loans' instalments are `internal/transfer` (Story 7.8 review, finding 3).

@@ -244,6 +244,16 @@ def test_worked_example_12_a_10_000_kr_plan_over_12_months() -> None:
     assert merged_facts(state, KERNEL)["has_payment_plan"] is False
 
 
+def test_a_plan_of_a_few_kroner_pays_at_least_1_kr_a_month_and_ends() -> None:
+    """5 kr rounds the annuity down to 0 kr: the payment is 1 kr, so every instalment is
+    charged and the plan ends."""
+    assert plan_payment(CONFIG, 5) == 1
+    state = _with_plan(_started(ADULT, current=1000), 5, taken=ADULT)
+    state = _months(state, 5)
+    assert [record.instalment for record in _credit(state).plan_months] == [1] * 5
+    assert (_credit(state).plan, _book(state).payment_plan.amount) == (None, 0)
+
+
 # --- the crisis option ---------------------------------------------------------------------
 
 
@@ -267,6 +277,20 @@ def test_the_note_says_instalments_are_charged_when_too_little_is_left() -> None
     state = _crisis(card=9000, use_on=False, after_tax=500)
     note = _offered(state)["payment_plan"].note
     assert note is not None and note.endswith("Krise plan.short")
+
+
+def test_what_is_left_each_month_is_the_wage_after_tax_less_the_months_costs() -> None:
+    state = _crisis(card=9000, use_on=False, after_tax=2500)
+    payment = plan_payment(CONFIG, _book(state).card.amount)
+    # The wage after tax is above the instalment, what is left after 2 000 kr of the open
+    # month's booked costs is below it.
+    assert 2500 > payment > 500
+    book = _book(state)
+    state = with_section(state, book.model_copy(update={"totals": {"out": {"costs": 2000}}}))
+    note = _offered(state)["payment_plan"].note
+    assert note is not None
+    assert f"Krise plan.left 500{NBSP}kr" in note
+    assert note.endswith("Krise plan.short")
 
 
 @pytest.mark.parametrize(
@@ -511,6 +535,11 @@ def test_what_is_left_at_20_is_debt() -> None:
     assert section(state, GameCore).current_month == LAST_MONTH
     left = _book(state).payment_plan.amount
     assert left > 0 and debt(state) == left
+    # The last month, still active: no instalment comes, so the bank shows no «Neste avdrag»
+    # and no «Avdrag igjen».
+    assert section(state, GameCore).status == "active"
+    rows = _view(state).payment_plan.rows
+    assert [row.label for row in rows] == ["Kort row.rate", "Kort row.interest"]
 
 
 def test_a_loan_can_be_taken_only_below_the_cap_less_the_plan() -> None:

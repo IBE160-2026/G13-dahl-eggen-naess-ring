@@ -145,6 +145,30 @@ describe("the payment plan panel", () => {
     await waitFor(() => expect(announce).toHaveBeenCalledWith(PAID_MESSAGE));
   });
 
+  it("moves focus to the plan's heading when the payment locks «Betal»", async () => {
+    const locked: Plan = {
+      ...PLAN,
+      payoff: { ...PLAN.payoff, locked_reason: "Du har ingen penger å betale med." },
+    };
+    let rerenderLocked = () => {};
+    sendAction.mockImplementation(async () => {
+      snapshot = { refusal: null, envelope: { state: { bank: { entries: [] } } } };
+      // The accounts are at 0 after the payment: the next view locks «Betal».
+      rerenderLocked();
+      return "sent";
+    });
+    const { rerender } = render(
+      <PaymentPlanPanel view={viewWith(PLAN)} pendingAction={null} offline={false} />,
+    );
+    rerenderLocked = () =>
+      rerender(<PaymentPlanPanel view={viewWith(locked)} pendingAction={null} offline={false} />);
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText(PAYOFF_LABEL), "2000");
+    await user.click(screen.getByRole("button", { name: "Betal" }));
+    const heading = screen.getByRole("heading", { level: 2, name: PLAN_HEADING });
+    await waitFor(() => expect(heading).toHaveFocus());
+  });
+
   it("shows an amount refusal at the field with the refused view's range", async () => {
     sendAction.mockImplementation(async () => {
       snapshot = {

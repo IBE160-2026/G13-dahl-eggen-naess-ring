@@ -2,7 +2,7 @@
 title: 'Story 7.8: Split my card debt into a payment plan'
 type: 'feature'
 created: '2026-12-11'
-status: 'in-progress'
+status: 'done'
 baseline_revision: '5d930f1e66ac21acbf251ea22642c1e1e93240c1'
 review_loop_iteration: 0
 followup_review_recommended: false
@@ -79,17 +79,17 @@ Cites: FR-32b, FR-32c, FR-45, FR-57, FR-39, NFR-7, NFR-8, AD-6, AD-9, AD-13, AD-
 ## Tasks & Acceptance
 
 **Execution:**
-- `content/config/{v1,test-v1}/figures.yaml`, `content_model.py`, `engine_fixtures.py` -- add `payment_plan_term` 12 after `card_fixed_step`, validated to 1-36.
-- `ledger.py`, `goals.py`, `causes.py` -- add the debt, the rows, the causes and `move_debt` (carry the parts; refuse a move above what the source owes).
-- `credit/engine/plan.py` (new) -- `start_plan`, `apply_plan_interest`, `apply_plan_instalment`, `PayPaymentPlanAction`/`apply_pay_payment_plan`, `has_payment_plan`, `plan_left`, `next_instalment`, `instalments_left`, `left_each_month`.
-- `section.py`, `crisis_month.py`, `crisis.py`, `crisis_view.py`, `card.py`, `view.py`, `loan.py`, `upcoming.py`, `contrib.py` -- as in the Code Map.
-- `credit/engine/plan_view.py` (new) -- the view part `payment_plan` and the month summary row.
-- `refusals.py`, `errors.py`, `game.py` -- the two codes.
-- `money/engine/view.py` -- the entry kinds.
-- `content/library/{v1,test-v1}/texts/T-780…T-794` and `events/E-130…E-133` -- the texts and the option text.
+- [x] `content/config/{v1,test-v1}/figures.yaml`, `content_model.py`, `engine_fixtures.py` -- add `payment_plan_term` 12 after `card_fixed_step`, validated to 1-36.
+- [x] `ledger.py`, `goals.py`, `causes.py` -- add the debt, the rows, the causes and `move_debt` (carry the parts; refuse a move above what the source owes).
+- [x] `credit/engine/plan.py` (new) -- `start_plan`, `apply_plan_interest`, `apply_plan_instalment`, `PayPaymentPlanAction`/`apply_pay_payment_plan`, `has_payment_plan`, `plan_left`, `next_instalment`, `instalments_left`, `left_each_month`.
+- [x] `section.py`, `crisis_month.py`, `crisis.py`, `crisis_view.py`, `card.py`, `view.py`, `loan.py`, `upcoming.py`, `contrib.py` -- as in the Code Map.
+- [x] `credit/engine/plan_view.py` (new) -- the view part `payment_plan` and the month summary row.
+- [x] `refusals.py`, `errors.py`, `game.py` -- the two codes.
+- [x] `money/engine/view.py` -- the entry kinds.
+- [x] `content/library/{v1,test-v1}/texts/T-780…T-794` and `events/E-130…E-133` -- the texts and the option text.
 - Regenerate `kernel_order.txt`, `state_schema.json`, `openapi.json`, `schema.d.ts` and the view fixtures.
-- `frontend/src/features/credit/PaymentPlanPanel.tsx` (+ test) and the `Bank.tsx` line.
-- `frontend/e2e/nedbetalingsplan.spec.ts` (new) -- play to a crisis with card debt through the API, take «Del opp hele kortgjelden», and see the plan on /penger with the switch blocked; axe and the widths.
+- [x] `frontend/src/features/credit/PaymentPlanPanel.tsx` (+ test) and the `Bank.tsx` line.
+- [x] `frontend/e2e/nedbetalingsplan.spec.ts` (new) -- play to a crisis with card debt through the API, take «Del opp hele kortgjelden», and see the plan on /penger with the switch blocked; axe and the widths.
 - Tests: `credit/tests/test_plan.py` (worked example 12, taking it, the instalments below 0, the last instalment, payoff, refusals with null and omitted, `card_blocked`, the option hidden in month 60 and while a plan runs, #432 in the cap and net debt, the upcoming row equal to what M+1 books, an old document loads); kernel and API member tables; the ledger test of `move_debt`.
 
 **Acceptance Criteria:**
@@ -100,8 +100,33 @@ Cites: FR-32b, FR-32c, FR-45, FR-57, FR-39, NFR-7, NFR-8, AD-6, AD-9, AD-13, AD-
 ## Spec Change Log
 
 - 2026-12-12 (resume): the branch now merges `main` (Story 8.10, Tiltak D6/D7/E4). `tests/test_game_api.py` was split into `tests/game_api/`, so the `pay_payment_plan` member of `VALID_ACTIONS` lives in `tests/game_api/test_contract.py`. Story 8.10 added three crisis events for ages 18–19 in v1 (E-372 below_zero, E-373 missed_minimum, E-374 debt). They get the same `engine_options.payment_plan: Del opp hele kortgjelden` line as E-130–E-133 (no version bump, as for those); otherwise an 18- or 19-year-old who meets them is never offered the plan. «Texts and events» above covers them too.
+- 2026-12-12 (review): the plan's payment is at least 1 kr (`plan_payment` = max(annuity, 1)): on a card balance of 1–5 kr the annuity rounds to 0, and an instalment of 0 kr would make the next month's debt step fail. T-792 (`plan.left`) now reads «Du har {amount} igjen av lønna hver måned etter kostnadene.», since the figure subtracts all of the month's booked costs, not only the fixed ones.
 
 ## Review Triage Log
+
+### 2026-12-12 — Review pass (blind hunter, edge-case hunter, verification gap)
+
+| # | Finding | Verdict | Evidence | Route |
+|---|---|---|---|---|
+| 1 | `plan_payment` rounds to 0 kr for a card balance of 1–5 kr; M+1's instalment is 0 and `ledger.pay` raises (edge) | medium | `annuity_payment(5, 12, 0.226/12)` = round(0.47) = 0; `instalment_due(5, 0, False)` = 0; `ledger._checked` refuses amount ≤ 0, so `continue` fails | patch: payment at least 1 kr, with a test |
+| 2 | T-792 says «etter de faste kostnadene», but `left_each_month` subtracts all booked `out/costs` (blind) | low | `plan.py` `left_each_month` reads `totals["out"]["costs"]`, which also holds event purchases and everyday costs | patch: reword the draft text |
+| 3 | `left_each_month` leaves out the consumer and family loans' instalments (`internal/transfer`) (blind) | low | True, but it is the spec's definition (Design Notes «What is left each month»), a hint figure; reading the loans' causes adds branches. With #2 the text no longer claims more than it counts | rejected (recorded in deferred-work) |
+| 4 | The cost subtraction in `left_each_month` is never exercised (blind, verification gap) | low | The test kernel books no `out/costs` (`test_plan.py` says so) | patch: test with costs booked |
+| 5 | The month-60 branch of the bank's plan rows is untested with an active game (verification gap, blind) | low | Only `status="ended"` is tested; dropping `month < LAST_MONTH` passes every test | patch: test in month 60 |
+| 6 | Focus jumps to the card heading after a partial payoff that leaves the accounts at 0 (edge) | low | The locked branch replaces the form, so `field.current` is disconnected while the panel stays | patch: focus the plan heading first |
+| 7 | e2e `intoCardDebt` sends `quit_job` with no job held (edge) | medium | `next()` takes the part-time job only when offered; `quit_job` without a job is `409 no_job`, and `act` expects 200 | patch: send it only with a job |
+| 8 | `Bank.tsx`'s panel comment has no Story 7.8 line (blind) | low | Direct correction | patch |
+| 9 | The end screen calls the card «better» though the debt only moved (blind, edge) | false | `end.net_debt` (which includes the plan, #432) is shown as unchanged on the same screen, and `end.plan` follows the step line | rejected |
+| 10 | The end screen's plan line disappears if the plan is paid off in the same month (blind, edge) | low | Needs money ≥ the whole plan in the crisis month; the fix needs the plan's figures stored on the step (a new field) | rejected |
+| 11 | A plan taken in months 49–59 shows «12 måneder» and an «Avdrag igjen» past month 60 (blind, edge) | low | True; the consumer loan's `_instalments_left` (`view.py:950`) does the same, so a fix belongs to both | deferred |
+| 12 | No plan identity; `plan_months` shared by all plans; `amount` unread (blind) | false | No named harm: at most 60 records, the view guards the month (`month > plan.taken_month`), and `amount` is the plan's record | rejected |
+| 13 | The card's bill after the plan may count a missed minimum again (blind) | false | `apply_card_bill` resets `missed_months` and `overdue` when the balance is ≤ 0 (`bill.py:61-64`) | rejected |
+| 14 | `PLAN_LOCKED_ENDED`/`_SETUP` hard-coded in the engine (blind) | false | Same pattern as `LOAN_LOCKED_ENDED`/`LOAN_LOCKED_SETUP` in `view.py:172-173` | rejected |
+| 15 | View test gaps: setup lock, setup refusal through the view (blind) | low | Refusal order is tested in `test_pay_payment_plan_refusals_in_order`; the lock text mirrors the loan's | rejected |
+| 16 | e2e never pays through the UI, hard-codes «12 måneder», and walks a drawn path (blind) | low | The spec's e2e task is taking the plan and seeing it with the switch blocked; payoff is covered by Vitest and the API tests; flakiness beyond #7 unverified | rejected |
+| 17 | Panel test gaps, a hard-coded h2 and two names for one panel (blind) | low | Same shape as `LoanPanel`/`FamilyLoanPanel`; no user harm named | rejected |
+| 18 | The contract test stores a plan the game can't reach (blind) | false | The contract test checks the route and envelope of `pay_payment_plan`, not AD-9; `test_kernel._payment_plan` covers a real card balance | rejected |
+| 19 | The blocked text exists in `MESSAGES` and T-783 (blind) | low | Same as the other codes' chrome lines and panel texts | rejected |
 
 ## Design Notes
 
