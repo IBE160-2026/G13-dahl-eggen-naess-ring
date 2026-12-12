@@ -15,7 +15,7 @@
 /* Focus not obscured (2.4.11): a focused row scrolls clear of the fixed tab bar. */
 .inbox :focus,
 .thread :focus {
-  scroll-margin-bottom: 150px;
+  scroll-margin-bottom: var(--focus-clear-bottom);
 }
 
 .title {

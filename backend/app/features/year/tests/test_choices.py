@@ -502,6 +502,17 @@ def test_money_kept_less_the_pengegave_all_saved() -> None:
     assert _choices(state)[0].line == f"Med «Gaming-PC»: {kr('21 295')} mindre."
 
 
+def test_the_pengegaves_line_grows_the_direct_difference_not_the_earned_interest() -> None:
+    """Gift 19 000, half spent (−9 500): the ledger's −9 072 counts the interest the saved
+    half earned (AD-9), but the line grows the direct difference to «Spar alt» (9 500)
+    from month 2 to 60, as if all else were equal (FR-39, D15, #391)."""
+    state = _state([rec(1, 1, "E-000", 1)], {1: -9072}, gift=19000)
+    (choice,) = _choices(state)
+    assert (choice.amount, choice.amount_text) == (-9072, f"{MINUS}{kr('9 072')}")
+    assert choice.line == f"Med «Spar alt»: {kr('10 938')} mer."
+    assert grown(9500, 1, RATE) == 10938
+
+
 def test_money_kept_ties_go_to_the_option_listed_first() -> None:
     """A gift of 30 000 with half spent: saving all (0) and a 30 000 purchase differ alike."""
     gift = gift_event()

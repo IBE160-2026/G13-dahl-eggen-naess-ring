@@ -44,7 +44,10 @@ consumer loan (`loan.next_instalment`) and the family loan (its first stored ins
 as next month's debt step charges them (#468), never below 0. Spending is left out: it is
 a share of what is left (rule 16).
 
-**Fact:** `has_payment_plan` (order 107), the derived flag content reads.
+**Facts:** `has_payment_plan` (order 107), the derived flag content reads, and
+`payment_plan_offered` (order 122, #498, in `crisis_month`): a crisis is open and this
+option is possible and lands by month 60, the engine's part of the step's offer, which
+`explain`'s D20 reads. Not a derived flag: content doesn't read it.
 """
 
 from collections.abc import Mapping

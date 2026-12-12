@@ -1340,8 +1340,30 @@ def test_two_events_of_one_trigger_may_split_a_year(tree: Tree) -> None:
     assert (gate.actual, gate.detail) == (8, "missing: debt at 18")
 
 
-def test_the_crisis_gate_reads_the_same_table_as_the_report() -> None:
-    assert CRISIS_TRIGGER_AGES == seeded_runs.CRISIS_TRIGGER_AGES
+def test_the_crisis_report_reads_the_gate_s_table_and_rule(tree: Tree) -> None:
+    """#499: the report reads the gate's table and judges a cell by its rule, so a year two
+    events of the trigger split `fits`; one the trigger's own and a `general` event split
+    is `via fallback`; a month neither covers is a `gap`."""
+    assert seeded_runs.CRISIS_TRIGGER_AGES is CRISIS_TRIGGER_AGES
+    tree.library["events"] |= crisis_events()
+    # below_zero at 18 is split by its own two events.
+    tree.library["events"]["E-130"]["age"] = {"from": "15y0m", "to": "18y5m"}
+    tree.library["events"]["E-134"] = crisis_event(
+        "E-134", "below_zero", age={"from": "18y6m", "to": "19y11m"}
+    )
+    # debt at 18 is split by its own event and the general one; at 19 only general covers.
+    tree.library["events"]["E-132"]["age"] = {"from": "18y0m", "to": "18y5m"}
+    tree.library["events"]["E-133"]["age"] = {"from": "18y6m", "to": "19y11m"}
+    # missed_minimum's first half of 18 is in no event.
+    tree.library["events"]["E-131"]["age"] = {"from": "19y0m", "to": "19y11m"}
+    library = load_content(tree.write(), EFFECTS).libraries["v1"]
+    assert seeded_runs.crisis_coverage(library) == (
+        "crisis events per trigger and age (rule 8): below_zero: 15 fits, 16 fits, 17 fits, "
+        "18 fits, 19 fits; missed_minimum: 18 gap, 19 fits; debt: 18 via fallback, "
+        "19 via fallback"
+    )
+    gate = run_content_check(tree.write(), EFFECTS).gate("v1", CRISIS_GATE)
+    assert gate.detail == "missing: missed_minimum at 18, debt at 18, debt at 19"
 
 
 def test_a_frozen_library_needs_a_frozen_config(
