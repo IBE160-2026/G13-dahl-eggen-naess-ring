@@ -49,8 +49,17 @@
   background: var(--color-cobalt);
 }
 
+/* The h1 and the (i) of «Forenklet» D20 beside it (#426). */
+.headingRow {
+  margin-top: var(--space-1);
+}
+
 .heading {
   margin-top: var(--space-1);
+}
+
+.headingRow .heading {
+  margin-top: 0;
 }
 
 .text {
