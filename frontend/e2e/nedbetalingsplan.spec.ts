@@ -7,8 +7,10 @@
 // quits the job and puts what the current account and savings hold into the BSU (as far
 // as the year's cap reaches), so purchases go on the card and its bill can't be paid. It
 // continues (ignoring a crisis with no card debt) until a crisis step offers «Del opp hele
-// kortgjelden». Probed on library v1 by playing the kernel this way with eight draw seeds:
-// each reaches one in months 39-52.
+// kortgjelden». Probed on library v1 with 80 API playthroughs of this path against a local
+// stack (2026-12-12): the plan is first offered in months 39-59, and about 1 life in 13 ends
+// at month 60 without it. Then the spec plays the path again with a new account, up to
+// three lives (#507).
 //
 // On /hjem the crisis step's option shows its note (the instalment, the months and what is
 // left each month); choosing it moves the whole card balance into the plan. On /penger the
@@ -31,6 +33,9 @@ const PLAN_OPTION = "payment_plan";
 // the months left by month 60 (rule 13, `months_by_last`).
 const PLAN_TERM = 12;
 const LAST_MONTH = 60;
+/** The lives the path plays at most before it fails: the draws decide whether one offers the
+ *  plan before month 60. */
+const LIVES = 3;
 
 // The view's fields the path reads, loosely typed: the API's own types are the app's.
 type Shown = {
@@ -144,32 +149,54 @@ async function intoCardDebt(request: APIRequestContext, shown: Shown): Promise<S
   return shown;
 }
 
-async function playToThePlan(page: Page): Promise<Shown> {
-  const signUp = await page.request.post("/api/account", {
-    data: {
-      email: uniqueEmail(),
-      password: "riktig hest batteri",
-      nickname: "Jonas",
-      stay_logged_in: false,
-    },
-  });
-  expect(signUp.status()).toBe(204);
-  let shown = await current(page.request);
+/** Plays one life on the path until a crisis step offers the plan, or the life is no longer
+ *  active (it ended at month 60 without one). */
+async function playALife(request: APIRequestContext): Promise<Shown> {
+  let shown = await current(request);
   let indebted = false;
   for (let step = 0; step < 400; step += 1) {
+    if (shown.status !== "none" && shown.status !== "active") break;
     if (!indebted && shown.pending === "none" && (shown.calendar?.month ?? 0) >= CARD_MONTH) {
-      shown = await intoCardDebt(page.request, shown);
+      shown = await intoCardDebt(request, shown);
       indebted = true;
       continue;
     }
     const action = next(shown);
     if (action === null) break;
-    shown = await act(page.request, shown, action);
+    shown = await act(request, shown, action);
   }
-  expect(shown.pending).toBe("crisis_step");
-  expect(planOffered(shown), "no crisis step offered the payment plan").toBe(true);
-  expect(shown.credit?.card?.balance ?? 0).toBeGreaterThan(0);
   return shown;
+}
+
+async function playToThePlan(page: Page): Promise<Shown> {
+  let shown: Shown | undefined;
+  let lives = 0;
+  for (let life = 1; life <= LIVES; life += 1) {
+    lives = life;
+    // A new account for each life: the ended one stays the old account's.
+    if (life > 1) await page.context().clearCookies();
+    const signUp = await page.request.post("/api/account", {
+      data: {
+        email: uniqueEmail(),
+        password: "riktig hest batteri",
+        nickname: "Jonas",
+        stay_logged_in: false,
+      },
+    });
+    expect(signUp.status()).toBe(204);
+    shown = await playALife(page.request);
+    // Only a life that ran to month 60 without the offer is played again: a life that ends
+    // earlier fails on the assertions below.
+    const ended = shown.status !== "none" && shown.status !== "active";
+    if (!ended || shown.calendar?.month !== LAST_MONTH) break;
+  }
+  expect(
+    shown!.pending,
+    `${lives} lives played; the last stopped in month ${shown!.calendar?.month} with status ${shown!.status}`,
+  ).toBe("crisis_step");
+  expect(planOffered(shown!), "no crisis step offered the payment plan").toBe(true);
+  expect(shown!.credit?.card?.balance ?? 0).toBeGreaterThan(0);
+  return shown!;
 }
 
 async function checkEveryWidth(page: Page) {
@@ -188,6 +215,8 @@ test("a crisis month's payment plan: the option, the blocked card and the plan i
 }) => {
   // Several years through the API and two pages at four widths with axe: the slow budget.
   test.slow();
+  // Up to LIVES lives on the path: the extra time is for the extra lives, not a wait for the app.
+  test.setTimeout(test.info().timeout * LIVES);
   const requests = watchRequests(page, baseURL!);
   const before = await playToThePlan(page);
   const owed = before.credit!.card!.balance;
@@ -199,7 +228,8 @@ test("a crisis month's payment plan: the option, the blocked card and the plan i
   const heading = page.getByRole("heading", { level: 1, name: before.crisis!.step!.title });
   await expect(heading).toBeVisible();
   const months = Math.min(PLAN_TERM, LAST_MONTH - (before.calendar?.month ?? 0));
-  const term = `i måneden i ${months} måneder`;
+  // The engine's words: «1 måned» when the plan is offered in month 59 (`months_text`).
+  const term = `i måneden i ${months === 1 ? "1 måned" : `${months} måneder`}`;
   expect(option.note).toContain(term);
   await expect(page.getByText(term).first()).toBeVisible();
   await checkEveryWidth(page);
