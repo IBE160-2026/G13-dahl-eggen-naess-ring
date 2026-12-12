@@ -45,7 +45,7 @@ fail either (FR-58): LK20 coverage over every event, the gift event included
 (`lk20_report`), and the seeded runs' reports.
 """
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from fractions import Fraction
 from pathlib import Path
@@ -69,6 +69,7 @@ from app.shared.engine.content_model import (
     NO_LK20,
     ConfigFigures,
     ContentSet,
+    CrisisEvent,
     DrawnArrival,
     Event,
     LibraryVersion,
@@ -124,8 +125,8 @@ PLAYTEST_MINIMUM: frozenset[str] = frozenset(
     }
 )
 # Rule 8's triggers and the game years each can occur in (FR-32b): below zero from 15, the
-# card's two from 18, when the card opens. `seeded_runs.CRISIS_TRIGGER_AGES` (the report)
-# is the same table; a test checks it.
+# card's two from 18, when the card opens. The gate and `seeded_runs.crisis_coverage` (the
+# report) both read this table, and both judge a cell by `crisis_year_covered` (#499).
 CRISIS_TRIGGER_AGES: tuple[tuple[str, tuple[int, ...]], ...] = tuple(
     (
         trigger,
@@ -394,22 +395,32 @@ def invitation_gates(library: LibraryVersion, figures: ConfigFigures) -> list[Ga
 CRISIS_GATE = "crisis events per trigger and age"
 
 
+def crisis_year_covered(
+    events: Sequence[CrisisEvent], trigger: str, age: int, *, fallback: bool = False
+) -> bool:
+    """True when every month of the game year `age` is inside the age range of some crisis
+    event of `trigger` (two events may split a year), the rule of the gate and the report
+    (#499). With `fallback` the `general` events count too, which the report calls
+    `via fallback`; the gate never does."""
+    triggers = {trigger, "general"} if fallback else {trigger}
+    ranges = [event.age for event in events if event.trigger in triggers]
+    return all(
+        any(r.from_months <= month <= r.to_months for r in ranges)
+        for month in range(age * 12, age * 12 + 12)
+    )
+
+
 def crisis_gate(library: LibraryVersion) -> GateResult:
-    """FR-32b, #406: for each rule 8 trigger and each game year it can occur in, every
-    month of the year inside the age range of some crisis event of that trigger (two
-    events may split a year). A cell only the `general` fallback covers counts as
-    missing: each trigger needs its own event at each age."""
+    """FR-32b, #406: each rule 8 trigger at each game year it can occur in is covered by
+    the trigger's own crisis events (`crisis_year_covered`). A cell only the `general`
+    fallback covers counts as missing: each trigger needs its own event at each age."""
     events = library.crisis_events
-
-    def covered(trigger: str, age: int) -> bool:
-        ranges = [event.age for event in events if event.trigger == trigger]
-        return all(
-            any(r.from_months <= month <= r.to_months for r in ranges)
-            for month in range(age * 12, age * 12 + 12)
-        )
-
     cells = [(trigger, age) for trigger, ages in CRISIS_TRIGGER_AGES for age in ages]
-    missing = [f"{trigger} at {age}" for trigger, age in cells if not covered(trigger, age)]
+    missing = [
+        f"{trigger} at {age}"
+        for trigger, age in cells
+        if not crisis_year_covered(events, trigger, age)
+    ]
     return make_gate(
         library,
         "crisis_events",
