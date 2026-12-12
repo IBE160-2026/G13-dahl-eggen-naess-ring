@@ -16,6 +16,7 @@ fixtures are regenerated (README «Testspillere»).
 import asyncio
 import dataclasses
 import os
+import re
 import uuid
 from collections.abc import Iterator
 from types import SimpleNamespace
@@ -216,6 +217,12 @@ def test_if_empty_after_a_sign_up_makes_every_seed_user_at_its_targets(
     # Every seed user is finished: it has its password.
     hashes = _rows(seed_settings, "SELECT password_hash FROM users")
     assert SEED_UNFINISHED_HASH not in {h for (h,) in hashes}
+    # The step limit (#496) stays far above the longest life: at least ten times its actions.
+    longest = _rows(
+        seed_settings,
+        "SELECT count(*) FROM action_log GROUP BY playthrough_id ORDER BY 1 DESC LIMIT 1",
+    )[0][0]
+    assert longest * 10 <= cli.SEED_MAX_ACTIONS, longest
 
 
 def test_the_ci_targets_are_exact(kernel: Kernel) -> None:
@@ -503,6 +510,56 @@ def test_a_run_cut_short_by_an_error_other_than_a_refusal_stays_unfinished(
     assert not outcome.failed, outcome.lines
     assert any(line.startswith(f"{email} seeded again: ") for line in outcome.lines)
     assert target_misses(scenario, _facts(seed_settings, real_content, kernel, scenario)) == []
+    assert _login(seed_settings, kernel, email) == 204
+
+
+def test_a_life_cut_by_the_step_limit_stays_unfinished_even_with_its_targets_met(
+    first_seed: list[str],
+    seed_settings: Settings,
+    real_content: ContentSet,
+    kernel: Kernel,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # #496: a rule that never stops would hang `seed`; `SEED_MAX_ACTIONS` stops it with a
+    # line naming the user and the month. A cut life is never a full one, so the user gets
+    # no password even when its targets hold at the cut, and the next run plays it again.
+    frozen = _newest(real_content, frozen=True)
+    scenario = SeedScenario(
+        name="trinngrense",
+        seed=1,
+        library_version="test-v1",
+        rule=first_free_option("save_big", 12),
+        targets={"status": "active"},
+    )
+    email = seed_email(scenario.name)
+    # Past the start, the look and the gift, so the cut lands in a later month.
+    monkeypatch.setattr(cli, "SEED_MAX_ACTIONS", 8)
+    cut = asyncio.run(seed_users(seed_settings, frozen, _only(kernel, scenario), if_empty=True))
+    monkeypatch.undo()
+
+    assert cut.failed
+    stopped = [line for line in cut.lines if "the run stopped: " in line]
+    assert len(stopped) == 1, cut.lines
+    match = re.fullmatch(
+        rf"FAILED trinngrense: the run stopped: SeedStepLimitError {re.escape(email)} took 8 "
+        r"actions without its life stopping \(month (\d+)\): its scenario never ends the run",
+        stopped[0],
+    )
+    assert match, stopped[0]
+    # The month named is the one the life stopped in, read back from the user's state.
+    facts = _facts(seed_settings, real_content, kernel, scenario)
+    assert int(match[1]) == facts["month"] > 1, (match[1], facts)
+    # The step limit is the only miss: the targets hold at the cut.
+    assert [line for line in cut.lines if line.startswith("FAILED ")] == stopped
+    assert f"{email} stays unfinished: the next run plays its life again" in cut.lines
+    user = _user(seed_settings, email)
+    assert user.password_hash == SEED_UNFINISHED_HASH
+    assert _rows(seed_settings, "SELECT id FROM sessions WHERE user_id = :u", u=user.id) == []
+    assert _login(seed_settings, kernel, email) == 401
+
+    outcome = asyncio.run(seed_users(seed_settings, frozen, _only(kernel, scenario), if_empty=True))
+    assert not outcome.failed, outcome.lines
+    assert any(line.startswith(f"{email} seeded again: ") for line in outcome.lines)
     assert _login(seed_settings, kernel, email) == 204
 
 

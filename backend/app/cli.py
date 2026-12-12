@@ -120,6 +120,13 @@ SEED_EMAIL_DOMAIN = "lifemode.test"
 SEED_ENVIRONMENTS = ("local", "ci")
 SEED_REFUSED = "Testspillere lages bare i local og ci, ikke i {env}. Ingenting ble endret."
 SEED_COMMAND = "python -m app.cli seed"
+# The most actions a seed user's life may take before `_play_seed` stops it (#496): a rule
+# that never returns None would otherwise hang `seed`, and the entrypoint's background
+# seed, for ever (the CLI has no timeout). The longest life is 180 actions today
+# (`slutt-ekte-seier`: 60 months with events, crises and a job); 2 000 is over ten times
+# that, about 33 a month, so content growth won't reach it, while a stuck rule still stops
+# within a minute or two.
+SEED_MAX_ACTIONS = 2_000
 # The versions every dumped view renders its start screen from, so the fixtures depend
 # only on test content and the engine (AD-20).
 FIXTURE_VERSIONS = ("test-v1", "test-v1")
@@ -349,6 +356,11 @@ def target_misses(scenario: SeedScenario, facts: Mapping[str, Any]) -> list[str]
     return misses
 
 
+class SeedStepLimitError(RuntimeError):
+    """A seed user's life took `SEED_MAX_ACTIONS` actions without stopping (#496). Never a
+    full life, so the user always stays unfinished."""
+
+
 @dataclass
 class SeedOutcome:
     """What `seed` printed and whether it failed."""
@@ -391,7 +403,8 @@ async def _play_seed(
 ) -> None:
     """The scenario's life from month 1, each action through `run_game_request` in its own
     transaction under a session made for the run and deleted after it. Raises on a
-    refusal (`AppError`) or a rule's error.
+    refusal (`AppError`), a rule's error, or `SeedStepLimitError` before action number
+    `SEED_MAX_ACTIONS + 1` (#496).
 
     The actions share one connection, not one each: a life is hundreds of actions, and a
     connection per action ran Windows out of sockets in the tests (WinError 10055, #477).
@@ -425,6 +438,12 @@ async def _play_seed(
                     action = scenario.actions[index] if index < len(scenario.actions) else None
                 if action is None:
                     break
+                if index >= SEED_MAX_ACTIONS:
+                    month = shown.calendar.month if shown.calendar is not None else 1
+                    raise SeedStepLimitError(
+                        f"{seed_email(scenario.name)} took {index} actions without its life "
+                        f"stopping (month {month}): its scenario never ends the run"
+                    )
                 body = adapter.validate_json(
                     json.dumps(_seed_request(scenario.name, index, shown, action))
                 )
@@ -483,7 +502,9 @@ async def seed_users(
     (a replay stopped midway is finished by the next run, with `testspiller`). The whole
     run holds an advisory lock, so two runs never play the same user at once. A run
     stopped short of its targets by an error other than a refusal (`AppError`) gets no
-    password: the user stays unfinished, and the next run plays its life again."""
+    password: the user stays unfinished, and the next run plays its life again. So does
+    one stopped by `SEED_MAX_ACTIONS` (`SeedStepLimitError`), even with its targets met:
+    that is never a full life (#496)."""
     outcome = SeedOutcome()
     if settings.app_env not in SEED_ENVIRONMENTS:
         outcome.failed = True
@@ -573,14 +594,19 @@ async def seed_users(
                 continue
             error = None
             # Only a refusal (`AppError`) is sure to stop the same place again; any other
-            # error (a dropped connection, a timeout, a deadlock) may be gone next time.
+            # error (a dropped connection, a timeout, a deadlock) may be gone next time. The
+            # step limit stops the same place too, but the user stays unfinished all the
+            # same: its life was cut short, not played to an end (#496).
             refused = True
+            # A life cut short by the step limit is never a full one (#496).
+            cut_short = False
             if scenario.starts_a_life:
                 try:
                     await _play_seed(engine, scenario, user_id, settings, content, kernel)
                 except Exception as exc:  # any error in the run is a miss (AD-7)
                     error = f"the run stopped: {type(exc).__name__} {_seed_error(exc)}"
                     refused = isinstance(exc, AppError)
+                    cut_short = isinstance(exc, SeedStepLimitError)
             async with sessionmaker() as db:
                 facts = await read_seed_facts(
                     db, user_id, scenario.nickname, settings, content, kernel
@@ -595,9 +621,10 @@ async def seed_users(
                     say(f"FAILED {scenario.name}: {miss}")
                 else:
                     say(f"WARNING {scenario.name}: {miss} (the newest library is unfrozen)")
-            if error is not None and not refused and target_misses(scenario, facts):
-                # Stopped short by an error that may not come back: the user stays
-                # unfinished (no password), so the next run plays its life again.
+            if cut_short or (error is not None and not refused and target_misses(scenario, facts)):
+                # Stopped short by an error that may not come back, or by the step limit
+                # (targets met or not): the user stays unfinished (no password), so the
+                # next run plays its life again.
                 say(f"{email} stays unfinished: the next run plays its life again")
                 continue
             # The run is over (a miss or a refusal is reported, not retried): the user is
