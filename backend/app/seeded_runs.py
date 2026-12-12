@@ -9,7 +9,15 @@ from `cli.py`'s `registry.build_kernel()`, the composition root (AD-21). It isn'
 registrations.
 
 The runs are deterministic: fixed seeds, and each random choice from
-`random.Random(f"{seed}:{run}")` here in the shell, never in an engine. A run that raises
+`random.Random(f"{seed}:{run}")` here in the shell, never in an engine. Each run of the
+catalogue but the random and same-seed pairs (which keep their fixed seeds) has its own
+seed (#455): the first seed, searched from a start derived from the run's name
+(`run_seed_from`, SHA-256), whose pengegave is `pengegave_min`, so example 20's NOK 10,000
+gift holds in every run while the month draws (`draw_index(seed, month, key)`) differ from
+run to run. One shared seed put every run on the same draw index month after month, so
+some events were met in most runs and others almost never. Goal 1 and goal 3 of a run
+share the seed (the same name). A run whose seed search fails is stopped with the reason;
+the others still play. A run that raises
 (a policy action refused, or a `pending` no policy answers) is caught: the gates that read it
 report «the run stopped» and the check goes on. Story 7.7: a crisis step is answered by the
 policy's `crisis` (careful: the first offered of asking family (until asked), turning the
@@ -33,7 +41,8 @@ The catalogue (FR-9b, worked examples 17b, 20 and 21), per library:
   cheapest paid basic one once a month;
 - the careless runs a, a2, a3, a4, a5, b, d and e of example 21;
 - 4 random-choice pairs and 3 same-seed pairs (first against last unlocked option);
-- a NOK 0 run (the gift spent, no job, no saving), runs with 1-4 free activities, run 21c;
+- a NOK 0 run (the gift spent, no job, no saving), runs with 1-4 free activities, run 21c
+  (played, and as a set state with each fill, FR-33's report, #440);
 - example 17b's money chaser, played (the hollow win must be a win: it must complete and
   reach goal 1).
 
@@ -52,7 +61,9 @@ event and no debt, and with each free evening filled by nothing, by activities a
 effect limits (worked example 26c and d) or by the library's best free basic activities
 (FR-33's report). The money chaser (26c) and the boundary runs at 25 h and 26 h come out
 at the Rule Set's figures on v1's config: 34/37/29 and 42/46/37 with the three goals'
-weights, and 68 and 41, 79 and 52 at the limits.
+weights, and 68 and 41, 79 and 52 at the limits. Careless run 21c (example 21) is a set
+state too (#440): example 20's hours on low spending, 57 without activities with goal 1's
+weights.
 
 Story 7.7 adds a report on the library alone: the crisis events per rule 8 trigger and age
 year (below zero 15-19, the card's two triggers 18-19), whether an event of the trigger
@@ -62,6 +73,7 @@ Goals 1 and 2 are read from one run with goal 1, since no policy depends on the 
 goal 3 needs its own run, since only the experience goal is offered the experience.
 """
 
+import hashlib
 import random
 import re
 import uuid
@@ -134,9 +146,9 @@ from app.shared.engine.wellbeing import (
 # The playthrough ids of the runs: uuid5 under it, so a run is the same every time.
 RUN_NAMESPACE = uuid.UUID("5eed8011-0000-4000-8000-000000000811")
 NICKNAME = "Test"
-# The reference seed is the first from here whose pengegave is `pengegave_min`, so the
-# gift is example 20's NOK 10,000; the careless runs and the reports' runs use it too.
-REFERENCE_SEED_FROM = 20_261_211
+# A run's seed search starts at a number derived from its name (`run_seed_from`) below
+# this bound, so every seed tried stays a non-negative 32-bit integer.
+SEED_FROM_BOUND = 2**31 - 1_000
 # The seeds of the random-choice pairs (two per pair) and of the same-seed pairs.
 RANDOM_PAIR_SEEDS = (
     (20_261_301, 20_261_302),
@@ -147,7 +159,7 @@ RANDOM_PAIR_SEEDS = (
 SAME_SEED_SEEDS = (20_261_401, 20_261_402, 20_261_403)
 # A life takes a few actions a month; a run still active after this many is stuck.
 MAX_ACTIONS = 3_000
-# How many seeds the reference seed's search tries before it gives up.
+# How many seeds a run's seed search tries before it gives up.
 SEED_SEARCH_LIMIT = 500
 
 # FR-46b: at most one active month per run with no eligible event.
@@ -840,12 +852,21 @@ def play(game: Game, spec: RunSpec) -> RunRecord:
     return record
 
 
-def reference_seed(game: Game) -> int:
-    """The first seed from `REFERENCE_SEED_FROM` whose pengegave is `pengegave_min`, read
-    from the gift's view after the start and the look."""
+def run_seed_from(name: str) -> int:
+    """Where the seed search of the run `name` starts: SHA-256 of the name, read as a
+    big-endian integer, below `SEED_FROM_BOUND` (#455)."""
+    digest = hashlib.sha256(name.encode("utf-8")).digest()
+    return int.from_bytes(digest, "big") % SEED_FROM_BOUND
+
+
+def gift_seed(game: Game, name: str) -> int:
+    """The run `name`'s seed: the first from `run_seed_from(name)` whose pengegave is
+    `pengegave_min`, read from the gift's view after the start and the look, so example
+    20's NOK 10,000 gift holds and every other draw differs from run to run (#455)."""
     figures = game.content.configs[game.library.manifest.config].figures
     low = figures.pengegave_min.value
-    for seed in range(REFERENCE_SEED_FROM, REFERENCE_SEED_FROM + SEED_SEARCH_LIMIT):
+    start = run_seed_from(name)
+    for seed in range(start, start + SEED_SEARCH_LIMIT):
         state = game.start("seed", GOAL_1, seed)
         shown = game.show(state)
         if shown.pending == "setup_avatar":
@@ -855,7 +876,7 @@ def reference_seed(game: Game) -> int:
             shown = game.show(state)
         if shown.gift is not None and shown.gift.amount == low:
             return seed
-    raise RunStopped(f"no seed from {REFERENCE_SEED_FROM} draws a pengegave of {low}")
+    raise RunStopped(f"no seed from {start} draws a pengegave of {low}")
 
 
 # --- the catalogue ---------------------------------------------------------------------------
@@ -865,18 +886,24 @@ HOLLOW_WIN = "hollow win (17b)"
 HOLLOW_WIN_KEY = f"{HOLLOW_WIN} (goal 1)"
 
 
-def catalogue(seed: int) -> list[RunSpec]:
-    """Every run of a library, with the reference seed `seed` (Design notes, Story 8.11)."""
+def catalogue(seeds: Callable[[str], int]) -> list[RunSpec]:
+    """Every run of a library (Design notes, Story 8.11). `seeds` gives the seed of each run
+    by its name (`gift_seed`, #455), so goal 1 and goal 3 of a run share it; the random and
+    same-seed pairs keep `RANDOM_PAIR_SEEDS` and `SAME_SEED_SEEDS`."""
+
+    def spec(name: str, goal: LifeGoal, policy: Policy) -> RunSpec:
+        return RunSpec(name, goal, seeds(name), policy)
+
     runs = [
-        RunSpec("reference", GOAL_1, seed, REFERENCE),
-        RunSpec("reference", GOAL_3, seed, goal_3(REFERENCE)),
-        RunSpec("second reference", GOAL_1, seed, SECOND_REFERENCE),
-        RunSpec("second reference", GOAL_3, seed, goal_3(SECOND_REFERENCE)),
+        spec("reference", GOAL_1, REFERENCE),
+        spec("reference", GOAL_3, goal_3(REFERENCE)),
+        spec("second reference", GOAL_1, SECOND_REFERENCE),
+        spec("second reference", GOAL_3, goal_3(SECOND_REFERENCE)),
     ]
     for name, policy in CARELESS.items():
         runs += [
-            RunSpec(f"careless {name}", GOAL_1, seed, policy),
-            RunSpec(f"careless {name}", GOAL_3, seed, goal_3(policy)),
+            spec(f"careless {name}", GOAL_1, policy),
+            spec(f"careless {name}", GOAL_3, goal_3(policy)),
         ]
     for index, pair in enumerate(RANDOM_PAIR_SEEDS, start=1):
         for side, pair_seed in zip("ab", pair, strict=True):
@@ -891,15 +918,14 @@ def catalogue(seed: int) -> list[RunSpec]:
                 f"same seed {index} last", GOAL_1, pair_seed, replace(REFERENCE, events="last")
             ),
         ]
-    runs.append(RunSpec("NOK 0", GOAL_1, seed, NOK_0))
+    runs.append(spec("NOK 0", GOAL_1, NOK_0))
     runs += [
-        RunSpec(f"{slots} slots", GOAL_1, seed, replace(REFERENCE, free_activities=slots))
-        for slots in SLOTS
+        spec(f"{slots} slots", GOAL_1, replace(REFERENCE, free_activities=slots)) for slots in SLOTS
     ]
     runs += [
-        RunSpec("21c", GOAL_1, seed, RUN_21C),
-        RunSpec("21c", GOAL_3, seed, goal_3(RUN_21C)),
-        RunSpec(HOLLOW_WIN, GOAL_1, seed, MONEY_CHASER),
+        spec("21c", GOAL_1, RUN_21C),
+        spec("21c", GOAL_3, goal_3(RUN_21C)),
+        spec(HOLLOW_WIN, GOAL_1, MONEY_CHASER),
     ]
     return runs
 
@@ -951,6 +977,15 @@ BOUNDARY_SETS = (
     SetRun("boundary 25 h", ((19, Decimal(25)),), "normal", summer_jobs=True),
     SetRun("boundary 26 h", ((19, Decimal(26)),), "normal", summer_jobs=True),
     SetRun("boundary 25 h, low spending", ((19, Decimal(25)),), "low", summer_jobs=True),
+)
+# Careless run 21c (worked example 21, FR-33's report, #440): example 20's jobs (the summer
+# jobs, part-time 10 h from month 20, full-time 37.5 h from 55) on low spending. Without
+# activities 57 with goal 1's weights, as the example says.
+RUN_21C_SET = SetRun(
+    "21c",
+    ((20, Decimal(10)), (55, Decimal("37.5"))),
+    "low",
+    summer_jobs=True,
 )
 WEEKS_PER_YEAR = 52
 MONTHS_PER_YEAR = 12
@@ -1061,7 +1096,8 @@ class SetResults:
 
 
 def set_results(game: Game) -> SetResults:
-    """The money chaser (26c) and the boundary runs (26d) on the library's config."""
+    """The money chaser (26c), the boundary runs (26d) and run 21c on the library's
+    config."""
     config = game.content.configs[game.library.manifest.config]
     return SetResults(
         {
@@ -1069,7 +1105,7 @@ def set_results(game: Game) -> SetResults:
                 fill: {goal: set_wellbeing(run, goal, fill, config, game.library) for goal in GOALS}
                 for fill in FILLS
             }
-            for run in (MONEY_CHASER_SET, *BOUNDARY_SETS)
+            for run in (MONEY_CHASER_SET, *BOUNDARY_SETS, RUN_21C_SET)
         }
     )
 
@@ -1428,7 +1464,9 @@ def run_reports(
 
     reports.append(
         f"{where}: run 21c (low spending, the gift kept): "
-        f"{_goals_text(by_key['21c (goal 1)'], by_key['21c (goal 3)'])}"
+        f"{_goals_text(by_key['21c (goal 1)'], by_key['21c (goal 3)'])}; as a set state (rule "
+        f"12 alone, no events), goals 1/2/3 without activities / at the activity limits / with "
+        f"the best free activities: {_set_text(sets, RUN_21C_SET, all_goals=True)}"
     )
     chaser = by_key[HOLLOW_WIN_KEY]
     played = (
@@ -1493,19 +1531,26 @@ def _set_text(sets: SetResults, run: SetRun, *, all_goals: bool = False) -> str:
 def seeded_runs(content: ContentSet, library: LibraryVersion, kernel: Kernel) -> RunResults:
     """Every run of the catalogue on `library`, with its gates and reports."""
     game = Game(content, library, kernel, TypeAdapter(kernel.action_type))
-    try:
-        seed = reference_seed(game)
-    except Exception as exc:  # no reference seed: the runs on it report it (AD-7)
-        error = f"the reference seed search: {_reason(exc)}"
-        # The random and same-seed pairs have their own seeds, so they still play.
-        records = [
-            play(game, spec)
-            if spec.seed != REFERENCE_SEED_FROM
-            else RunRecord(spec, error=None if spec.skipped else error)
-            for spec in catalogue(REFERENCE_SEED_FROM)
-        ]
-    else:
-        records = [play(game, spec) for spec in catalogue(seed)]
+    found: dict[str, int] = {}
+    failed: dict[str, str] = {}
+
+    def seeds(name: str) -> int:
+        """The run's seed, searched once per name; a failed search is kept as the reason
+        and the run gets its search start, never played (AD-7)."""
+        if name not in found:
+            try:
+                found[name] = gift_seed(game, name)
+            except Exception as exc:  # this run reports it; the others still play
+                failed[name] = f"the seed search: {_reason(exc)}"
+                found[name] = run_seed_from(name)
+        return found[name]
+
+    records = [
+        RunRecord(spec, error=None if spec.skipped else failed[spec.name])
+        if spec.name in failed
+        else play(game, spec)
+        for spec in catalogue(seeds)
+    ]
     sets = set_results(game)
     return RunResults(run_gates(game, records, sets), run_reports(game, records, sets))
 
