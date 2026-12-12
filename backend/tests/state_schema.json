@@ -1777,8 +1777,13 @@
         "type": "object"
       },
       "MessageCandidate": {
-        "description": "A message a proposer proposes (Story 5.2): the stored item, its category, whether\nit is drawn, the formatted figures its text needs, and an optional `group` and `rank`\n(a carried message is dropped when a candidate of its group has a higher rank).",
+        "description": "A message a proposer proposes (Story 5.2): the stored item, its category, whether\nit is drawn, the formatted figures its text needs, and an optional `group` and `rank`\n(a carried message is dropped when a candidate of its group has a higher rank). A bank\nmessage that doesn't fit the cap is carried to the next month unless `carry` is false:\nthen it is dropped, and its proposer proposes it again next month if it still holds\n(#473: the savings target's, whose params name a target that may be gone by then).",
         "properties": {
+          "carry": {
+            "default": true,
+            "title": "Carry",
+            "type": "boolean"
+          },
           "category": {
             "enum": [
               "offer",

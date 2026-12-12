@@ -43,7 +43,10 @@ until the price is reached.
 exact amounts (`sum × 100 ≥ t × price`), on the stored state at the selection step (after
 savings interest), and only when it is above the highest one already arrived or carried for
 the same target (`params.key`). Its group is `savings_target` and its rank the threshold.
-Climbing back from below 0 sends 25 % once; re-pinning a target never resends.
+Climbing back from below 0 sends 25 % once; re-pinning a target never resends. A message
+that doesn't fit the month's cap is never carried (`carry=False`, #473): it is dropped, and
+the proposer proposes the threshold of the target pinned then next month, so a carried
+message never names a target the player has since replaced or bought.
 """
 
 from collections.abc import Mapping
@@ -325,6 +328,7 @@ def propose_savings_target_messages(
             params=params,
             group=SAVINGS_TARGET_GROUP,
             rank=passed,
+            carry=False,
         )
     ]
 
