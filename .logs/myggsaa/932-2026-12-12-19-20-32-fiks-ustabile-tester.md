@@ -1,6 +1,6 @@
 # fiks-ustabile-tester
 
-## 2026-12-12 kl. 19:45 — Myggsaa
+## 2026-12-12 kl. 19:20 — Myggsaa
 
 ### Oppgave
 Gjøre to ustabile tester stabile:
