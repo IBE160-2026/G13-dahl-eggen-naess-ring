@@ -109,6 +109,11 @@ deferred: []
   - `[low]` `[reject]` (blind) Two invitations for one activity — as the edge-case row.
   - `[low]` `[patch]` (blind) 5.2's AC asserts nothing — moved to 5.2's «As built» note.
 
+### 2026-12-12 — `/code-review high` on PR #520 (main session)
+- verdicts: 1 finding — high 0, medium 1
+- findings:
+  - `[medium]` `[patch]` `counted` took `record.last_month == month` as proof the month was counted, but it also holds when the month's last recorded action came before its first plan change and that change wasn't recorded (the switch off and on, or `is_test` set and cleared, in one month): the next action added plan seconds with `months_planned` unchanged — `PlaythroughEntry.planned_month` (a working field, left out of the export by `export.ENTRY_WORKING_FIELDS`) now keeps the month counted; gaps count only for that month, and any other month with `plan_version` above 0 is counted first. Tests: `test_a_first_change_the_hook_missed_after_a_recorded_action_still_counts_the_month`, `test_the_working_field_planned_month_is_never_exported`.
+
 ## Design Notes
 
 - **Counts, not lists:** per playthrough, totals are enough for CM-4's thirds; the denominator for the activity counts is the lived months (`highest_month - 1`, or 60 when completed), and `months_planned` is the one for plan time («Planning time», §7.1).
@@ -131,4 +136,5 @@ Status: done
 - **Files:** `playtest/records.py` (fields, `activity_months`, plan time); `work/engine/section.py`, `plan.py` (`invitation_messages_in`), `live.py` (`_with_invitations`), `facts.py`, `contrib.py`; `shared/engine/facts.py`; regenerated `kernel_order.txt`, `state_schema.json`; tests in `playtest/tests/test_records.py`, `work/tests/test_live.py`, `tests/test_playtest_records.py`, `tests/test_playtest_export.py`; docs: PRD FR-50, addendum row #299, spine AD-16, epics 5.2/6.1/6.2/10.1, deferred-work.
 - **Review:** 18 findings patched (9 medium, 9 low; they share five root causes), 4 false and 7 low rejected with reasons above, nothing deferred. Follow-up review: false (no high patched; the medium ones share two root causes, the plan-time count and the invitation coverage, both fixed and tested).
 - **Verification:** pytest on Postgres 17 in an own container: playtest, work, kernel, playtest export/records/cli 333 passed; game_api, bsu, card use, crisis, seed, after-plan, explain, phone, shared 1201 passed. ruff check, ruff format, lint-imports clean.
+- **After `/code-review high` on PR #520:** the plan-time count keys on `planned_month`; playtest, work, kernel and playtest export/records/cli tests 335 passed on Postgres 17; ruff and lint-imports clean.
 - **Residual risk:** playthroughs running at deploy undercount invitations from months lived before it, and their plan time starts at deploy.

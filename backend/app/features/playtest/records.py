@@ -107,6 +107,9 @@ class PlaythroughEntry(BaseModel):
     invitations_applied: int | None = None
     plan_seconds: int | None = None
     months_planned: int | None = None
+    # The hook's working state, not a metric: the month last counted in `months_planned`,
+    # so its plan time counts only once the month is counted. Left out of the export.
+    planned_month: int | None = None
 
 
 class Record(BaseModel):
@@ -211,21 +214,19 @@ def updated(
     # The plan time: the gaps after the month's first plan change (its `plan_version` above
     # 0 before this action), up to and including the continue that ends the month. A month
     # is counted as planned the first time the hook sees it changed: at its first change,
-    # or, when that came before the hook saw the month (the switch turned on, an entry from
-    # before #299), at the first action after; only then do its gaps count, so a month's
-    # plan seconds never come without the month.
+    # or, when that came before the hook saw it (the switch off and on, an entry from before
+    # #299), at the first action after; `planned_month` keeps the month counted, and only
+    # its gaps after that count, so a month's plan seconds never come without the month.
     plan_seconds = entry.plan_seconds or 0
     months_planned = entry.months_planned or 0
+    planned_month = entry.planned_month
     if before is not None and not new_playthrough:
-        counted = (
-            section(before, GameCore).plan_version > 0
-            and record.last_month == month
-            and entry.months_planned is not None
-        )
-        if counted:
-            plan_seconds += gap_s
+        if planned_month == month:
+            if record.last_month == month:
+                plan_seconds += gap_s
         elif after_core.plan_version > 0:
             months_planned += 1
+            planned_month = month
     with_activities, activities_changed = activity_months(after)
 
     completes = not entry.completed and after_core.status == "completed"
@@ -243,6 +244,7 @@ def updated(
             "invitations_applied": invitations_applied,
             "plan_seconds": plan_seconds,
             "months_planned": months_planned,
+            "planned_month": planned_month,
         }
     )
 

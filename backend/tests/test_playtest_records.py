@@ -272,6 +272,7 @@ def test_start_and_look_make_a_row_with_no_first_choice(
             "invitations_applied": 0,
             "plan_seconds": 0,
             "months_planned": 0,
+            "planned_month": None,
         }
     ]
 

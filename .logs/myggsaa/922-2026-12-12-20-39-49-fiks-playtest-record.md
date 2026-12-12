@@ -37,6 +37,10 @@ Arbeidet ble gjort med `bmad-build-auto` i worktreet `fiks-playtest-record` på 
   - playtest, work, kernel og playtest-eksport, -records og -cli: 333 passed. `test_playtest_export` passerte også her.
   - game_api, bsu, card use, krise, seed, after-plan, explain, phone og shared: 1201 passed.
   - ruff, ruff format og lint-imports er grønne.
+- **`/code-review high` på PR #520:** hovedøkta fant ett middels funn, og det er rettet.
+  - En måned kunne fortsatt få plansekunder uten å telles. Det skjedde når den siste registrerte handlingen i måneden kom før en planendring som ikke ble registrert, for eksempel når bryteren ble slått av og på igjen.
+  - Nå husker feltet `planned_month` hvilken måned som er telt. Det er et arbeidsfelt, og eksporten tar det ikke med.
+  - To nye tester. Etter rettelsen: 335 passed på Postgres, og ruff og lint-imports er grønne.
 - **PR-tekst:** `pr-playtest-record.md` i skrapmappa. Hovedøkta lager PR-en.
 
 ### Åpne punkter

@@ -422,6 +422,37 @@ def test_a_month_first_seen_with_its_plan_changed_counts_once_its_seen() -> None
     assert (fresh.playthroughs[0].plan_seconds, fresh.playthroughs[0].months_planned) == (0, 1)
 
 
+def test_a_first_change_the_hook_missed_after_a_recorded_action_still_counts_the_month() -> None:
+    """Review of PR #520: an event choice recorded in month 3 (`plan_version` 0), the place
+    taken while the switch was off (or the account marked a test account), then a remove
+    with the switch on again: the remove counts the month, and only later gaps are plan
+    time."""
+    month = 3
+    opened = state(month)
+    record = apply(None, None, opened, T0)
+    chose = apply(record, _same(opened, month), _same(opened, month), T0 + timedelta(minutes=1))
+    # The place (`plan_version` 0 to 1) is never recorded.
+    removed = apply(
+        chose, _same(opened, month, 1), _same(opened, month, 2), T0 + timedelta(minutes=3)
+    )
+    entry = removed.playthroughs[0]
+    assert (entry.plan_seconds, entry.months_planned, entry.planned_month) == (0, 1, month)
+    continued = apply(
+        removed, _same(opened, month, 2), _same(opened, month + 1), T0 + timedelta(minutes=4)
+    )
+    entry = continued.playthroughs[0]
+    assert (entry.plan_seconds, entry.months_planned) == (60, 1)
+    # The next month's first change counts it too.
+    placed = apply(
+        continued,
+        _same(opened, month + 1),
+        _same(opened, month + 1, 1),
+        T0 + timedelta(minutes=5),
+    )
+    entry = placed.playthroughs[0]
+    assert (entry.plan_seconds, entry.months_planned, entry.planned_month) == (60, 2, month + 1)
+
+
 def test_a_new_life_starts_its_counts_at_zero_and_the_old_entry_keeps_its_own() -> None:
     month = 3
     opened = _lived(state(month), (1, "A-001"))
