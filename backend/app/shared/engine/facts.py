@@ -144,6 +144,11 @@ FACTS: Mapping[str, FactDeclaration] = MappingProxyType(
         # (FR-57, Story 9.5), provided by `work`: only in January of years 2-5 (months 13,
         # 25, 37, 49), and None then too when nothing was spent last year.
         "activity_spend_last_year": FactDeclaration("activity_spend_last_year", "int | None", None),
+        # The invitations that arrived in the playthrough's lived months, and how many of
+        # them had their activity applied in their month (#299), provided by `work`: the
+        # playtest record's CM-4 count (FR-50). Not a derived flag: no content reads them.
+        "invitations_received": FactDeclaration("invitations_received", "int", 0),
+        "invitations_applied": FactDeclaration("invitations_applied", "int", 0),
         # The content flags that are set (`flag_set` and `flag_clear` effects), provided
         # by `life` from its `flags`; the selection step reads them for `requires_flags`
         # and `blocks_flags` beside the derived flags (Story 2.6).

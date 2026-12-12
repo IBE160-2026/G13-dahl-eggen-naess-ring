@@ -47,6 +47,11 @@ charged.
 Story 9.5 adds the fact `activity_spend_this_year` (140): this game year's applied activity
 cost by kind, which `explain`'s «Aktiviteter i år» in the bank reads, and
 `activity_spend_last_year` (141): last year's total, shown in January.
+
+#299 adds the facts `invitations_received` (142) and `invitations_applied` (143): the
+playthrough's invitations in its lived months and how many had their activity applied,
+which the playtest record reads (FR-50's CM-4 count); the `planned_activities` step stores
+them per month.
 """
 
 from app.features.work.engine.crisis import register_crisis_options
@@ -57,6 +62,8 @@ from app.features.work.engine.facts import (
     has_full_time_job,
     has_job,
     has_summer_job,
+    invitations_applied,
+    invitations_received,
     steady_monthly_wage,
     tax_this_year,
     wage_after_tax,
@@ -153,6 +160,9 @@ UPCOMING_TAX_ORDER = 10
 ACTIVITY_SPEND_FACT_ORDER = 140
 # Story 9.5: last year's activity spend, shown in January (a fact has one name per order).
 ACTIVITY_SPEND_LAST_YEAR_FACT_ORDER = 141
+# #299: the invitations received and applied, read by the playtest record (FR-50, CM-4).
+INVITATIONS_RECEIVED_FACT_ORDER = 142
+INVITATIONS_APPLIED_FACT_ORDER = 143
 
 
 def contribute(builder: KernelBuilder) -> None:
@@ -198,6 +208,8 @@ def contribute(builder: KernelBuilder) -> None:
     builder.add_fact(
         "activity_spend_last_year", ACTIVITY_SPEND_LAST_YEAR_FACT_ORDER, activity_spend_last_year
     )
+    builder.add_fact("invitations_received", INVITATIONS_RECEIVED_FACT_ORDER, invitations_received)
+    builder.add_fact("invitations_applied", INVITATIONS_APPLIED_FACT_ORDER, invitations_applied)
     builder.add_view_part("job", JobPart, build_job)
     builder.add_view_part("plan", PlanPart, build_plan)
     builder.add_row(HUB_MONTH, WAGE_CHIP_ROW_ORDER, build_wage_chip)
