@@ -231,6 +231,42 @@ describe("Sheet", () => {
     }
   });
 
+  it.each([
+    ["Esc", "{Escape}"],
+    ["×", null],
+  ])(
+    "closes once per close on %s, Enter and the same again before either late event comes",
+    async (_name, key) => {
+      const { fireLate, restore } = holdCloseEvents();
+      try {
+        const user = userEvent.setup();
+        const onClose = vi.fn();
+        render(<Harness onClose={onClose} />);
+        const opener = await openSheet(user);
+        const closeOnce = async () => {
+          if (key) await user.keyboard(key);
+          else await user.click(screen.getByRole("button", { name: "Lukk" }));
+        };
+        await closeOnce();
+        expect(onClose).toHaveBeenCalledOnce();
+        expect(opener).toHaveFocus();
+        await user.keyboard("{Enter}");
+        expect(dialog().open).toBe(true);
+        await closeOnce();
+        expect(dialog().open).toBe(false);
+        expect(onClose).toHaveBeenCalledTimes(2);
+        expect(opener).toHaveFocus();
+        // Both late events come now: each belongs to a close whose work is done.
+        fireLate();
+        expect(dialog().open).toBe(false);
+        expect(onClose).toHaveBeenCalledTimes(2);
+        expect(opener).toHaveFocus();
+      } finally {
+        restore();
+      }
+    },
+  );
+
   it("closes once on a `cancel` it can't prevent, before the browser's own close", async () => {
     const { fireLate, restore } = holdCloseEvents();
     try {
@@ -250,8 +286,8 @@ describe("Sheet", () => {
       expect(onClose).toHaveBeenCalledOnce();
       expect(opener).toHaveFocus();
 
-      // That late event cleared the flag: a close the browser starts itself after a reopen
-      // still does the close work.
+      // That late event used up the sheet's own close: a close the browser starts itself
+      // after a reopen still does the close work.
       await user.keyboard("{Enter}");
       expect(dialog().open).toBe(true);
       act(() => dialog().close());

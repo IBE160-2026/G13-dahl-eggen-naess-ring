@@ -90,6 +90,11 @@ Paths relative to the worktree `C:\Users\Dahl\Desktop\Ibe160-prosjektmappe\.clau
   - `[low]` `[patch]` Blind Hunter: comments overstate the prevention and don't name the closes left to the `close` event — patched: header and `handleClose` comment say «where the browser lets it» and name a non-cancelable `cancel` on a locked sheet and a `<form method="dialog">` submit.
   - `[low]` `[patch]` Blind Hunter: `handleKeyDown`'s docstring no longer explains why the keydown guard stays — patched: it says the guard keeps a locked sheet's Esc from ever reaching `cancel`.
 
+### 2026-12-12 — /code-review (high) on PR #513
+- verdicts: 1 finding — high 0, medium 1, low 0, false 0, maybe-false 0
+- findings:
+  - `[medium]` `[patch]` Esc, Enter and Esc again before the first `close` event called `onClose` twice and moved focus to the `h1`: `closedHereRef` was one flag, reset on reopen, so the first late event used it up and the second ran `finishClose()` with no opener. The hole was there for × and the scrim after #314; Esc now makes it easy to hit. — patched: `pendingClosesRef` counts the sheet's own closes whose event is still to come (up in `closeHere`, down in `handleClose`, checked before the «open again» test and not reset on reopen); new vitest cases for Esc, Enter, Esc and ×, Enter, × with both events held back fail without it. Checked in a real browser that Chromium, Firefox and WebKit fire one `close` per `close()` also after a reopen, so the count can't leak.
+
 ## Design Notes
 
 `preventDefault()` on a cancelable `cancel` makes the browser skip its own close; with a non-cancelable one (Chromium's close-watcher anti-abuse) the browser goes on to close a dialog that `closeHere()` already closed, which is a no-op by spec. So `closeHere()` alone would also work, but preventing makes the sheet the only closer where the browser lets it. Preventing consumes Chromium's history-action activation, which only decides whether a later `cancel` is cancelable; an unlocked sheet doesn't need that, and a locked one stops Esc at `keydown` already.
@@ -124,3 +129,5 @@ Status: done
 **IDs:** NFR-2, AD-19, AD-20, UX-DR32. Closes #343.
 
 **Residual risks:** a browser that closes the dialog on Esc without firing `cancel` still goes the old way (the late `close` event); none of the three tested browsers does.
+
+**After PR review (2026-12-12, /code-review high):** `closedHereRef` became the count `pendingClosesRef` (see the triage log). Vitest: 72 files, 854 tests pass; typecheck and lint clean. The two new cases fail with the earlier flag.
