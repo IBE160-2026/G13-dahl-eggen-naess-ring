@@ -1,6 +1,6 @@
 # Ustabile tester: krisesteget og ventetiden
 
-## 2026-12-12 kl. 12:23 — Myggsaa
+## 2026-12-12 kl. 12:59 — Myggsaa
 
 ### Oppgave
 Rette de ustabile testene som bremset alle PR-er: testhjelperne som spiller gjennom måneder via API-et svarte ikke på krisesteget (#469), og to Vitest-tester ga opp ventingen etter 1000 ms på CI (#441). Rydde worktreene etter Story 7.8 og 9.5.
@@ -13,7 +13,7 @@ Rette de ustabile testene som bremset alle PR-er: testhjelperne som spiller gjen
 - Fjerne worktreene og de lokale grenene for 7.8 og 9.5, som er merget.
 
 ### Resultat
-- Commit `18291334` på `tester/krisesteg-og-ventetid` (ikke pushet ved skriving):
+- Commit `18291334` på `tester/krisesteg-og-ventetid`:
   - `backend/tests/game_api/support.py`: ny `_answer_pending` svarer på månedens hendelse og så krisesteget; `_play_to` bruker den.
   - `backend/tests/game_api/test_continue.py`: måned 60-testen svarer på det som venter før livet fullføres.
   - `backend/tests/test_playtest_records.py`: `step` ignorerer krisesteget, og ny `settle` brukes før «fortsett» i måned 60.
@@ -23,8 +23,8 @@ Rette de ustabile testene som bremset alle PR-er: testhjelperne som spiller gjen
 - Motorhjelperne i `test_bsu`, `test_costs`, `test_messages` og `test_year_months` bruker faste frø og er ikke endret.
 - Frontend: typecheck, lint og prettier rene; Vitest 1056 passed. Backend: ruff og format rene.
 - Hele backend-suiten lokalt: 3837 passed, 3 failed. Alle tre var WinError 10055 (`test_continue` plan_version[null], `test_contract::test_one_valid_request_per_action_member`, `test_change_nickname::test_combining_letters_are_stored_as_nfc`), og alle består alene.
+- PR #478 «Tester: testhjelperne svarer på krisesteget, og ventingen tåler treg CI»: `/code-review` (high) av egen agent ga ingen funn, ført i PR-en. CI grønn på første kjøring (Backend, Frontend, Compose smoke test, Railway IaC). Merget som `3645743b`; #469 og #441 lukket.
 - Worktreene `story-7.8` og `story-9.5` fjernet, og de lokale grenene `story/7.8-nedbetalingsplan` og `story/9.5-sparemaal` slettet (begge merget i main).
 
 ### Åpne punkter
 - Lokale DB-tester på Windows feiler tilfeldig med WinError 10055, fordi `sql`-fiksturen lager ny event-loop og engine per kall (#477).
-- #469 og #441 lukkes av PR-en.
