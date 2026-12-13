@@ -22,6 +22,9 @@
 # never picks them; only the e2e tests store them (`prepareEvent`, `prepareMessages`).
 # #382 added a paid purchase's confirm sheet (T-970-T-975) and the moped rows' buttons
 # (T-976, T-977), as in library v1, on 2026-12-13.
+# Fiks #462 changed E-132's text and teaching point as in library v1 on 2026-12-13, so
+# the crisis reads the same in both; no fixture or test carries the wording (an exception
+# to the rule above, recorded after review).
 # Unfrozen until the engine's text kinds settle; the size gates warn meanwhile.
 config: test-v1
 frozen: false
