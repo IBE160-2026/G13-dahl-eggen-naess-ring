@@ -2,7 +2,7 @@
 title: 'Fiks: the group decisions of 2026-12-13 (#497, #416, #246, #502, #411)'
 type: 'bugfix'
 created: '2026-12-13'
-status: 'in-progress'
+status: 'in-review'
 baseline_commit: '44c51545fbfd62fbde3fbc903e621d8a8eca79ec'
 route: 'dispatch'
 review_loop_iteration: 0
@@ -65,20 +65,37 @@ warnings: ['multiple-goals']
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] #497: helper, trigger, test, docs (PRD as-built line, epics 7.3/9.3, EXPERIENCE row).
-- [ ] #416: hazard draw, tests, docstrings, spine/epics 6.6 note, `deferred-work.md:523` resolved.
-- [ ] #246: api branches, tests, PRD FR-4 + addendum 36, spine AD-10 + error table, epics 1.7/1.10 AC, openapi + API types.
-- [ ] #502: three YAMLs + `WIDENED`; content check before/after.
-- [ ] #411: field, fact, row, tests, kernel_order, docs (epics 7.2, EXPERIENCE), `deferred-work.md` points 2-3.
+- [x] #497: helper, trigger, test, docs (PRD as-built line, epics 7.3/9.3, EXPERIENCE row).
+- [x] #416: hazard draw, tests, docstrings, spine/epics 6.6 note, `deferred-work.md:523` resolved.
+- [x] #246: api branches, tests, PRD FR-4 + addendum 36, spine AD-10 + error table, epics 1.7/1.10 AC, openapi + API types.
+- [x] #502: three YAMLs + `WIDENED`; content check before/after.
+- [x] #411: field, fact, row, tests, kernel_order, docs (epics 7.2, EXPERIENCE), `deferred-work.md` points 2-3.
 
 **Acceptance Criteria:**
 - Given each matrix row, the targeted tests pass; `content check` has 0 errors and 0 failed gates.
 
 ## Implementation Notes
 
+- Implemented directly in this session, not by a separate implementation subagent: the investigation was already in context, and the caller asked for low machine load.
+- #497: `unlocks.has_been_offered(row, month)`; `_Now.offered` and `_Now.loan_offered` (`offered("consumer_loan") or has_consumer_loan`). The D7 ordering test moved from month 37 to 49.
+- #416: new draw key `extra_shifts:pick` (stored at the month), so a stored `extra_shifts:month` of an older playthrough is never read as a pick; such a year just draws again (pre-playtest, no data to keep). The month-of-the-year draw counts the months left of the year, not the candidates (the future is unknown when it is drawn), so a year whose job ends before December can still lose its offer, less often than before; documented in `offers.py`, the spine and `deferred-work.md`. The test with a job from October fails on the old code for 1 of 12 seeds and passes on the new.
+- #246: `_end_this_session` removed. `at_limit` is a plain `403`; `paused` is `429` with the session kept. The frontend sheets already showed the envelope's message for any other refusal; Vitest cases added.
+- #411: the declined row reuses T-526 (`summary.declined`) and T-527 (`summary.declined_meta`); the frozen intent's «T-525» is a slip (T-525 is the result screen's line). `AppliedActivity.card_declined` has a default, so no `STATE_SCHEMA` step.
+- Generated files: `kernel_order.txt` and `state_schema.json` (`python -m tests.test_kernel`), `openapi.json` and `schema.d.ts`, the hollow-win CI player's actions (`python -m tests.test_ending_players`, `CI_TARGETS` 355 102 -> 353 800) and four view fixtures. No local Postgres login was available, so the fixtures were rendered by replaying the CI lives purely (as `test_ending_players` does) with `state_version` set to the action count; the twelve fixtures that should not change came out byte-identical, which checks the method. CI's `test_seed.py` is the real check.
+- Content check before and after: 0 schema errors, 0 failed gates, 12 WARN (all test-v1, none on v1). The NOTEs for E-241, E-243 and E-288 are gone; E-281's stays.
+
 ## Spec Change Log
 
 ## Review Triage Log
+
+| # | Layer | Finding | Verdict | Evidence / route |
+|---|---|---|---|---|
+| 1 | edge-case | `offers.py` `_drawn_month`: when later months can't apply (job ends, limit, shifts running), the year can still lose its offer | low | Real, and unavoidable without knowing the future; much rarer than before. Patched the docs: the claim now says the chance holds when the year's last month can take the offer. |
+| 2 | edge-case | the docstring and spec claim «the last candidate month always picks itself» | medium | Real: only December (or 59) draws among one month. Patched in `offers.py`, the spine and `deferred-work.md` (the frozen intent keeps its wording; the code docs are exact). |
+| 3 | edge-case | D21/D5 vanish if a consumer loan is paid off before month 49 | false | By design: a disclosure is active while its mechanism is on screen (module docstring), as D8 after a moped is sold; both stay on «Om tallene». |
+| 4 | edge-case | an older playthrough's stored `extra_shifts:month` is ignored | low | Rejected: intentional new key so an old value is never misread; pre-playtest, no stored games to keep (noted in the PR). |
+| 5 | edge-case | the spec names T-525 for the summary row's meta; it is T-527 | low | Rejected (the fix edits this build's spec); recorded in Implementation Notes and the PR. |
+| 6 | verification-gap | no gaps | – | – |
 
 ## Verification
 

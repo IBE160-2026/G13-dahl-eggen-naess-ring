@@ -22,10 +22,13 @@ next month. Every change applies from the month after it is said yes to (FR-49).
     it can come (#416 point 2): while the year's offer is due and hasn't come, each such
     month draws among the months left of the year (to month 59 at most), stored at that
     month, and the offer comes when the draw picks this month. A month where it can't
-    come draws nothing, so the offer moves on to the next one that can; the year's last
-    candidate month always picks itself. So a year brings its offer with the chance
-    `extra_shift_chance` unless the offer can't come in any month left of it (the job
-    ends, or reaches the limit, for the rest of the year). The draws are made only when
+    come draws nothing, so the offer moves on to the next one that can; December (or
+    month 59) picks itself whenever it is reached. So a year whose offer can come in its
+    last month brings it with the chance `extra_shift_chance`, however the months before
+    went. When the offer can't come at the end of the year (the job ends, or reaches the
+    limit, or extra shifts run), the year can still lose it, as often as the draws fall on
+    those last months (the draws count the year's months, not the candidates, since the
+    future isn't known when they are made). The draws are made only when
     the rest holds, and the stored results are the same whenever they are drawn. FR-55's
     required and blocking flags (#416): the library's extra-shift message (the lowest id
     with `answer: extra_shifts`) may name them on its arrival, and the offer comes only
