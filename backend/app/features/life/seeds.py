@@ -222,6 +222,12 @@ CI_SISTE = ignoring_crises(
     CI_CRISIS_MONTHS,
 )
 CI_FERDIG = (*CI_SISTE, *continues(1))
+# Issue #427: a boomerang follow-up (Story 5.5) that waits, for the e2e of «Tidligere valg»
+# (Story 9.2). After April's event, May to July continued: July draws E-006 «Jonas mangler
+# penger», answered by lending him the money (savings pay the 750 kr, FR-45). Then August to
+# October continued: E-007 «Jonas gjør opp» arrives as its follow-up in October and waits,
+# so the event gate, the result and the +750 kr bank row each name the July choice.
+CI_OPPFOLGER = (*CI_HENDELSE_VALGT, *continues(3), choose(0), *continues(3))
 # Story 3.3: from month 37 the mobile and the ticket are charged, and the monthly costs
 # the event options started are charged from the month after each pick, all by FR-45's
 # row `always`. Story 3.4: savings cover them as far as they reach, so the current account
@@ -283,6 +289,20 @@ CI_SCENARIOS: tuple[SeedScenario, ...] = (
         library_version=CI_LIBRARY,
         actions=CI_HENDELSE_VALGT,
         targets={"month": 4, "status": "active", "pending": "none", "balance": 0},
+    ),
+    SeedScenario(
+        name="ci-oppfolger",
+        seed=CI_SEED,
+        library_version=CI_LIBRARY,
+        actions=CI_OPPFOLGER,
+        targets={
+            "month": 10,
+            "age": 15,
+            "status": "active",
+            "pending": "event",
+            "balance": 0,
+            "savings": 8_951,
+        },
     ),
     SeedScenario(
         name="ci-aarsslutt",
