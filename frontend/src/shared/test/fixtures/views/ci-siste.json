@@ -677,8 +677,6 @@
   "nickname": "Mak",
   "no_effect_actions": [
     "answer_work_offer",
-    "ask_hours",
-    "borrow_car",
     "end_extra_shifts",
     "quit_job",
     "set_card_payment",

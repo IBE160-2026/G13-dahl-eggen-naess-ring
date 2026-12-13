@@ -188,6 +188,9 @@ class ActionRegistration:
     # A month-plan action (Story 6.1, AD-4, #123): it carries `plan_version`, which the
     # pipeline checks before the handler (`409 plan_changed`) and raises by 1 after it.
     plan_action: bool = False
+    # Its handler refuses it in month 60 because of the month alone (`invalid_option`;
+    # `ask_hours` from month 59), so the view's month-60 list leaves it out (#505).
+    refused_in_last_month: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -547,6 +550,14 @@ class Kernel:
         """The action types whose effect starts next month (FR-49), sorted."""
         return tuple(a.type for a in self.actions if a.starts_next_month)
 
+    @property
+    def last_month_no_effect_actions(self) -> tuple[str, ...]:
+        """What month 60 lists as having no effect (FR-49, #505), sorted: the actions whose
+        effect starts next month, except those the handler refuses in month 60."""
+        return tuple(
+            a.type for a in self.actions if a.starts_next_month and not a.refused_in_last_month
+        )
+
     def order_lines(self) -> list[str]:
         """The golden listing: every registration with its order and owner."""
         lines = [f"slice {name}" for name in self.slices]
@@ -555,6 +566,7 @@ class Kernel:
             f"action {a.type} owner={a.owner}"
             + (" starts_next_month" if a.starts_next_month else "")
             + (" plan_action" if a.plan_action else "")
+            + (" refused_in_last_month" if a.refused_in_last_month else "")
             + (f" {_qualname(a.handler)}" if a.handler is not None else "")
             for a in self.actions
         ]
@@ -733,6 +745,7 @@ class KernelBuilder:
         *,
         starts_next_month: bool,
         plan_action: bool = False,
+        refused_in_last_month: bool = False,
     ) -> None:
         """An action member of the one union (AD-4); its `type` is a one-value Literal.
 
@@ -740,7 +753,10 @@ class KernelBuilder:
         members (the start, continue, end early) keep their built-in handling in the pipeline. Every
         member says whether its effect starts next month (FR-49): in month 60 the view
         lists those as having no effect. A plan action (Story 6.1) changes the month plan:
-        its model carries `plan_version: int`, which the pipeline checks and raises.
+        its model carries `plan_version: int`, which the pipeline checks and raises. A
+        member whose handler refuses it in month 60 because of the month alone says so
+        (`refused_in_last_month`, #505), and the month-60 list leaves it out: the flag
+        declares the handler's refusal, which the kernel can't see without running it.
         """
         self._check_open()
         annotation = model.model_fields["type"].annotation
@@ -754,7 +770,15 @@ class KernelBuilder:
             if field is None or field.annotation is not int:
                 raise KernelError(f"plan action {tag!r} needs a field plan_version: int")
         self._actions.append(
-            ActionRegistration(tag, model, self._owner, handler, starts_next_month, plan_action)
+            ActionRegistration(
+                tag,
+                model,
+                self._owner,
+                handler,
+                starts_next_month,
+                plan_action,
+                refused_in_last_month,
+            )
         )
 
     def add_start_hook(self, order: int, on_start: Callable[..., BaseModel]) -> None:

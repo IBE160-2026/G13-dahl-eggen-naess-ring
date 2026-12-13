@@ -30,7 +30,12 @@ instead (Story 8.2), which the check wants to be derived flags. An effect applie
 
 from pydantic import BaseModel
 
-from app.shared.engine.content_model import ContentIdMissing, LibraryVersion, RoomState
+from app.shared.engine.content_model import (
+    ContentIdMissing,
+    LibraryVersion,
+    RoomPicture,
+    RoomState,
+)
 from app.shared.engine.context import EffectTable, ViewContext
 from app.shared.engine.facts import event_flags_set
 from app.shared.engine.format import render
@@ -49,8 +54,9 @@ class RoomLayerView(BaseModel):
     layer: str
     # The state id within the layer (`none`, `owned`, `cracked`, ...).
     state: str
-    # The key the frontend maps to its drawing; the car licence reuses the card.
-    picture: str
+    # The key the frontend maps to its drawing, one of `ROOM_PICTURES` (#288); the car
+    # licence reuses the card.
+    picture: RoomPicture
 
 
 class RoomResultView(BaseModel):
