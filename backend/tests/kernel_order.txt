@@ -248,6 +248,7 @@ seed_scenario ci-stille owner=life
 seed_scenario ci-hendelse owner=life
 seed_scenario ci-hendelse-valgt owner=life
 seed_scenario ci-oppfolger owner=life
+seed_scenario ci-kort owner=life
 seed_scenario ci-aarsslutt owner=life
 seed_scenario ci-siste owner=life
 seed_scenario ci-ferdig owner=life

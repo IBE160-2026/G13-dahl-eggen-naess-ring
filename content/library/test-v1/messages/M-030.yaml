@@ -1,0 +1,10 @@
+# Test-only (#392): the invitation to A-008 «Kino» (FR-55, Story 6.2), from Ida, a copy of
+# library v1's M-030. It requires `e2e_only`, which no option sets: never drawn, so the
+# CI seed users keep their messages. `frontend/e2e/invitasjon.spec.ts` stores it.
+id: M-030
+version: 1
+kind: invitation
+sender: ida
+text: "Det kommer en ny film på kino denne måneden. Blir du med?"
+activity: A-008
+arrival: {type: drawn, age: {from: 15y0m, to: 19y11m}, requires_flags: [e2e_only], once: false}

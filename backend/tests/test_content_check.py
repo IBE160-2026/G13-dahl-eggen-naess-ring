@@ -32,6 +32,7 @@ from app.shared.content.paths import CONTENT_ROOT
 from app.shared.engine.content_model import (
     ContentIdMissing,
     CrisisEvent,
+    DrawnArrival,
     DrawnOfferArrival,
     EffectParams,
     FamilyGiftArrival,
@@ -542,9 +543,33 @@ def test_repo_activities_are_catalogue_v1s_seven_basic_ones_in_both_libraries() 
             "A-003",
         ]
         assert library.text("recap", "fact.planned").text == "Planlagt"
-    # Story 6.2: test-v1 has no invitations, so the CI seeds keep their messages.
-    assert {a.availability for a in content.libraries["test-v1"].activities.values()} == {"basic"}
-    assert not [m for m in content.libraries["test-v1"].messages.values() if m.kind == "invitation"]
+    # Story 6.2: test-v1's one invitation activity, A-008, is for the e2e tests only (below).
+
+
+def test_test_v1s_test_only_items_need_a_flag_nothing_sets() -> None:
+    """#463, #392: test-v1's E-900 (family help in an ordinary event) and its invitation
+    M-030 to A-008 are for the e2e tests only (`prepareEvent`, `prepareMessages`). Each
+    requires `e2e_only`, and no event option or open option of test-v1 sets it, so the
+    selection step never draws them and the CI seed users keep their events and messages."""
+    content = load_content(CONTENT_ROOT, EFFECTS)
+    test_v1 = content.libraries["test-v1"]
+    invitation = [a.id for a in test_v1.activities.values() if a.availability == "invitation"]
+    assert invitation == ["A-008"]
+    invitations = [m for m in test_v1.messages.values() if m.kind == "invitation"]
+    assert [m.id for m in invitations] == ["M-030"]
+    assert isinstance(invitations[0].arrival, DrawnArrival)
+    assert invitations[0].arrival.requires_flags == ["e2e_only"]
+    assert test_v1.events["E-900"].requires_flags == ["e2e_only"]
+    refs = [
+        ref
+        for event in test_v1.events.values()
+        for option in getattr(event, "options", None) or ()
+        # A gift option moves money only; a crisis event has engine options, no effects.
+        for ref in getattr(option, "effects", None) or ()
+    ]
+    refs += [ref for item in test_v1.options.values() for ref in item.effects]
+    assert all(ref.typed is not None for ref in refs)
+    assert not any("e2e_only" in ref.typed.flags_set() for ref in refs if ref.typed is not None)
 
 
 def test_repo_invitations_are_catalogue_v1s_fifteen_with_their_friends() -> None:
