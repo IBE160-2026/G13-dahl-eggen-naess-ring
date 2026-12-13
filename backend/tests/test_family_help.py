@@ -1,8 +1,9 @@
 """Family help on the real kernel (Story 7.4, FR-27, rule 4, rule 12, NFR-7): `life` refuses
-the family option in `event_choice` and names `ask_family` for it in the event view; an
-answer with no money keeps the month from closing until another option is chosen; a
-postponed family-loan instalment raises stress by 5 through rule 12's row; and v1's
-library offers asking family in an event that has another free option.
+the family option in `event_choice` and names `ask_family` for it in the event view; any
+answer keeps the month from closing until another option is chosen, and money from family
+pays for that option (#418); a postponed family-loan instalment raises stress by 5 through
+rule 12's row; and v1's library offers asking family in an event that has another free
+option.
 
 A slice's own tests can't import another slice, so these run here on the full kernel and
 the engine fixtures' content with the family event (E-090: a cost, a free option, and
@@ -124,13 +125,29 @@ def test_no_from_family_keeps_the_month_open_for_another_option() -> None:
     assert section(after, GameCore).current_month == 3
 
 
-def test_a_loan_is_the_months_choice_and_its_first_instalment_comes_next_month() -> None:
-    state = _apply(_family_event(LEND_ALL), _ask())
-    assert open_event(state) is None
-    shown = _view(state)
-    # The result screen of the choice, with family's line for it.
-    assert shown.credit.family.results[0].outcomes[0].text.startswith("Kort family.lend_all")
-    after = _continue(state)
+def test_a_loan_keeps_the_event_open_and_pays_for_the_option_chosen_next() -> None:
+    # #418 (the group's option (b), 2026-12-13): mum's money lands at once, the event stays
+    # open, and the repair it pays for is the month's choice, whose result names the money.
+    state = _family_event(LEND_ALL)
+    book = section(state, LedgerSection)
+    current = Balance(amount=1000, parts={"system:wage": 1000})
+    state = with_section(state, book.model_copy(update={"current": current, "savings": Balance()}))
+    # With 1 000 kr the 2 500 kr repair is locked; mum's loan unlocks it.
+    assert _view(state).event.options[0].locked
+    asked = _apply(state, _ask())
+    assert open_event(asked) is not None
+    shown = _view(asked)
+    assert shown.pending == "event"
+    assert not shown.event.options[0].locked
+    assert shown.credit.family.answers[0].text.startswith("Kort family.lend_all")
+    assert _refused(asked, ContinueAction(type="continue", plan_version=0)) == "cannot_continue"
+    repaired = _apply(asked, EventChoiceAction(type="event_choice", option=0))
+    assert open_event(repaired) is None
+    assert section(repaired, LedgerSection).current.amount == 1000
+    # The result screen of the repair, with family's line for the money.
+    lines = _view(repaired).credit.family.results[0].outcomes
+    assert lines[0].text.startswith("Kort family.lend_all")
+    after = _continue(repaired)
     book = section(after, LedgerSection)
     assert book.family_loan.amount == 2500 - 417
     assert cause_link_errors(after) == []
