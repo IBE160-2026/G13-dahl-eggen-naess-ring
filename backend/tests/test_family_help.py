@@ -295,6 +295,16 @@ def test_asking_again_or_choosing_again_moves_no_money_twice() -> None:
     assert _refused(repaired, _ask()) == "already_chosen"
 
 
+def test_family_money_does_not_carry_into_the_next_month() -> None:
+    """Mum's answer belongs to its month: the same event open in month 3 reads 0."""
+    asked = _apply(_card(_money(_family_event(LEND_ALL), 1000)), _ask())
+    assert _family_money(asked) == 2500
+    core = section(asked, GameCore)
+    later = with_section(asked, core.model_copy(update={"current_month": 3}))
+    assert _family_money(later) == 0
+    assert _family_money(with_event(later, FAMILY_EVENT_ID)) == 0
+
+
 def test_only_the_events_own_options_pay_family_money_first() -> None:
     """Any other cost (an open option, a crisis step) gets the plain context: with the fact
     set, a card-payable cost still goes whole on the card."""
