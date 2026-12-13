@@ -48,5 +48,5 @@ options:
         text: Du trakk deg fra spleisen.
     stress: 1
     social: -4
-    result: Du trakk deg fra spleisen.
+    result: Du trakk deg, og de andre måtte betale din del.
     marker: Trakk deg
