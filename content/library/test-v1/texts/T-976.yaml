@@ -1,0 +1,8 @@
+# The moped in the bank (#382): the used moped's button, naming what is bought. The
+# confirm sheet's button reads the same. A draft the group may polish.
+id: T-976
+version: 1
+kind: belongings
+key: moped.used_buy
+placeholders: []
+text: "Kjøp brukt moped"

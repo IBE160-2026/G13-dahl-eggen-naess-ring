@@ -1,0 +1,7 @@
+# A paid purchase's confirm sheet (#382): the current account pays all of it. A draft the group may polish.
+id: T-972
+version: 1
+kind: money
+key: purchase.from_current
+placeholders: []
+text: "Pengene tas fra brukskontoen."

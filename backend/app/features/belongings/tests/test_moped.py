@@ -476,10 +476,31 @@ def test_with_the_licence_and_money_both_rows_are_available_used_first() -> None
         "price_text": f"11{NBSP}645{NBSP}kr",
         "status": "available",
         "status_text": None,
-        "action_label": "Kjøp",
+        "action_label": "Kjøp brukt moped",
         "locked": False,
+        "confirm": {
+            "heading": "Vil du kjøpe dette?",
+            "lines": [
+                f"Brukt moped koster 11{NBSP}645{NBSP}kr.",
+                "Pengene tas fra brukskontoen.",
+                "Kjøpet kan ikke angres.",
+            ],
+            "confirm_label": "Kjøp brukt moped",
+        },
     }
+    assert part.moped_offers[1].action_label == "Kjøp ny moped"
     assert part.moped is None
+
+
+def test_a_row_that_cant_be_bought_has_no_confirm_sheet() -> None:
+    """#382: only an available row asks; a locked, blocked or short row sends nothing."""
+    assert [o.confirm for o in _part(_state(12, current=30_000)).moped_offers] == [None, None]
+    blocked = _part(_state(13, current=30_000, licence=False)).moped_offers
+    assert [o.confirm for o in blocked] == [None, None]
+    assert [o.confirm for o in _part(_state(16, current=4_000, savings=5_000)).moped_offers] == [
+        None,
+        None,
+    ]
 
 
 def test_before_month_13_the_rows_are_locked_from_16() -> None:
@@ -506,8 +527,8 @@ def test_short_of_money_a_row_says_what_it_lacks() -> None:
 
 
 def test_during_the_setup_or_after_the_life_the_rows_are_locked() -> None:
-    assert all(o.locked for o in _part(_state(16, gift_done=False)).moped_offers)
-    assert all(o.locked for o in _part(_state(16, status="completed")).moped_offers)
+    for part in (_part(_state(16, gift_done=False)), _part(_state(16, status="completed"))):
+        assert all(o.locked and o.confirm is None for o in part.moped_offers)
 
 
 def test_with_no_item_there_are_no_rows() -> None:

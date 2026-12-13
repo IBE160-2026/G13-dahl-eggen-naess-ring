@@ -201,8 +201,9 @@ export function Bank({
   // The withdrawal the sheet was opened for: it stays mounted after the BSU closes, so it
   // can close and hand focus on (the view's `bsu_withdraw` is null by then).
   const [opened, setOpened] = useState<BankPart["bsu_withdraw"]>(null);
-  // The moped's sell sheet is open (`OpenOptions` tells): its «Prøv igjen» is the only one.
-  const [sellSheetOpen, setSellSheetOpen] = useState(false);
+  // The moped's sell sheet or a purchase's confirm sheet (#382) is open (`OpenOptions`
+  // tells): its «Prøv igjen» is the only one.
+  const [optionsSheetOpen, setOptionsSheetOpen] = useState(false);
   const confirmingRef = useRef(false);
   const focusAccountsOnClose = useRef(false);
   const field = useRef<HTMLInputElement>(null);
@@ -215,6 +216,8 @@ export function Bank({
   // A spending level, a cost stop or an option saving: the transfer's «Flytt» doesn't read
   // «Lagrer …».
   const selling = pendingAction?.action.type === "sell_moped";
+  const buying =
+    pendingAction?.action.type === "take_option" || pendingAction?.action.type === "buy_moped";
   const borrowing = pendingAction?.action.type === "borrow_car";
   const otherSaving =
     pendingAction?.action.type === "set_spending_level" ||
@@ -242,10 +245,14 @@ export function Bank({
           : SAVING_BUTTON_ID;
   const moveSaving = saving && !withdrawing && !otherSaving;
   // The transfer's still-trying «Prøv igjen», unless the action has its own on screen: the
-  // BSU sheet while it is open (#504), the sell sheet while it is open (#458) and the car's
-  // pill each show one, so one is on screen at a time. `confirming` is the BSU sheet's open.
+  // BSU sheet while it is open (#504), the sell sheet or a purchase's confirm sheet while it
+  // is open (#458, #382) and the car's pill each show one, so one is on screen at a time.
+  // `confirming` is the BSU sheet's open.
   const transferRetry =
-    stillTrying && !(withdrawing && confirming) && !borrowing && !(selling && sellSheetOpen);
+    stillTrying &&
+    !(withdrawing && confirming) &&
+    !borrowing &&
+    !((selling || buying) && optionsSheetOpen);
 
   // An amount refusal belongs to this visit: leaving the bank drops it, and so does coming
   // back. While the bank is on screen an amount refusal goes to its field; a transfer still
@@ -592,7 +599,7 @@ export function Bank({
         selling={selling}
         stillTrying={stillTrying}
         onEmptied={() => monthHeading.current?.focus()}
-        onSheetOpenChange={setSellSheetOpen}
+        onSheetOpenChange={setOptionsSheetOpen}
       />
 
       {view.belongings?.car && (

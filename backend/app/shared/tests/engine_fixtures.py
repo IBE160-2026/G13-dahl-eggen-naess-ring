@@ -316,6 +316,17 @@ MONEY_TEXTS: list[tuple[str, str, str]] = [
     ("money", "sheet.intro", "Banken betaler deg."),
     ("money", "sheet.pointer", "Spar mer."),
     ("money", "sheet.bsu", "BSU gir {rate} rente."),
+    # A paid purchase's confirm sheet (#382), in v1's wording.
+    ("money", "purchase.heading", "Vil du kjøpe dette?"),
+    ("money", "purchase.price", "{option} koster {amount}."),
+    ("money", "purchase.from_current", "Pengene tas fra brukskontoen."),
+    (
+        "money",
+        "purchase.from_both",
+        "{current} tas fra brukskontoen og {savings} fra sparekontoen.",
+    ),
+    ("money", "purchase.from_savings", "Pengene tas fra sparekontoen."),
+    ("money", "purchase.final", "Kjøpet kan ikke angres."),
     # The BSU (Story 3.2).
     ("money", "account.bsu", "BSU"),
     ("money", "account.bsu_sub", "{rate} rente i året"),
@@ -616,6 +627,8 @@ BELONGINGS_TEXTS: list[tuple[str, str, str]] = [
         "året.",
     ),
     ("belongings", "moped.sell", "Selg"),
+    ("belongings", "moped.used_buy", "Kjøp brukt moped"),
+    ("belongings", "moped.new_buy", "Kjøp ny moped"),
     ("belongings", "sheet.heading", "Selge mopeden?"),
     ("belongings", "sheet.value", "Du får {amount} nå."),
     (

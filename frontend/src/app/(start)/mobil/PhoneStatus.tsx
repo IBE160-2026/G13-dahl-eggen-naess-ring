@@ -292,6 +292,7 @@ export function PhoneStatus({ messageKey }: PhoneStatusProps) {
             view={view}
             saving={pendingAction !== null}
             offline={offline}
+            stillTrying={pendingAction?.stillTrying ?? false}
             answer={answerFor(view, row)}
           />
         )}

@@ -1452,6 +1452,13 @@ describe("/penger, everyday costs (Story 3.3)", () => {
   });
 });
 
+/** The experience's row button: the label names it, the name follows for a screen reader. */
+const BUY_EXPERIENCE = "Kjøp opplevelsen Den store opplevelsen";
+/** The open confirm sheet (#382), and its purchase button. */
+const purchaseSheet = () => within(screen.getByRole("dialog", { name: "Vil du kjøpe dette?" }));
+/** «Flytt» also while a sheet hides the page from the accessibility tree. */
+const flyttBehind = () => screen.getByRole("button", { name: "Flytt", hidden: true });
+
 describe("/penger, «Kan kjøpes eller selges» (Story 5.4)", () => {
   const options = () => within(screen.getByRole("region", { name: "Kan kjøpes eller selges" }));
 
@@ -1460,9 +1467,9 @@ describe("/penger, «Kan kjøpes eller selges» (Story 5.4)", () => {
     const [row] = options().getAllByRole("listitem");
     expect(row).toHaveTextContent("Den store opplevelsen");
     expect(row).toHaveTextContent(plain(EXPERIENCE.available.price_text!));
-    expect(
-      within(row).getByRole("button", { name: "Kjøp Den store opplevelsen" }),
-    ).not.toHaveAttribute("aria-disabled");
+    expect(within(row).getByRole("button", { name: BUY_EXPERIENCE })).not.toHaveAttribute(
+      "aria-disabled",
+    );
   });
 
   it("is hidden with no open option", async () => {
@@ -1476,7 +1483,7 @@ describe("/penger, «Kan kjøpes eller selges» (Story 5.4)", () => {
   ])("%s: «Kjøp» is locked with the engine's status and sends nothing", async (_, option) => {
     const user = userEvent.setup();
     await showBank(envelope(withOption(HUB_VIEW, option)));
-    const button = options().getByRole("button", { name: "Kjøp Den store opplevelsen" });
+    const button = options().getByRole("button", { name: BUY_EXPERIENCE });
     expect(button).toHaveAttribute("aria-disabled", "true");
     expect(button).toHaveAccessibleDescription(option.status_text!);
     await user.click(button);
@@ -1494,11 +1501,15 @@ describe("/penger, «Kan kjøpes eller selges» (Story 5.4)", () => {
     postAction.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
     await showBank(envelope(before));
     await user.type(field(), "100");
-    await user.click(options().getByRole("button", { name: "Kjøp Den store opplevelsen" }));
+    await user.click(options().getByRole("button", { name: BUY_EXPERIENCE }));
+    expect(postAction).not.toHaveBeenCalled();
+    await user.click(purchaseSheet().getByRole("button", { name: "Kjøp opplevelsen" }));
     expect(postAction).toHaveBeenCalledOnce();
-    expect(flytt()).toHaveAttribute("aria-disabled", "true");
-    expect(screen.queryByRole("button", { name: "Lagrer …" })).toBeNull();
-    await user.click(flytt());
+    // The sheet's button reads «Lagrer …»; «Flytt» keeps its label and is locked.
+    expect(purchaseSheet().getByRole("button", { name: "Lagrer …" })).toBeInTheDocument();
+    expect(flyttBehind()).toHaveTextContent("Flytt");
+    expect(flyttBehind()).toHaveAttribute("aria-disabled", "true");
+    await user.click(flyttBehind());
     expect(postAction).toHaveBeenCalledOnce();
     await act(async () =>
       answer({
@@ -1509,7 +1520,7 @@ describe("/penger, «Kan kjøpes eller selges» (Story 5.4)", () => {
     expect(flytt()).not.toHaveAttribute("aria-disabled");
   });
 
-  it("«Kjøp» sends take_option, the option leaves the list and focus goes on", async () => {
+  it("«Kjøp» asks in the sheet, which sends take_option; the option leaves the list and focus goes on", async () => {
     const user = userEvent.setup();
     const before = withOption(HUB_VIEW, EXPERIENCE.available);
     const after: PlayerView = {
@@ -1521,7 +1532,8 @@ describe("/penger, «Kan kjøpes eller selges» (Story 5.4)", () => {
       data: envelope(after, { result: { result_id: null, replayed: false } }),
     });
     await showBank(envelope(before));
-    await user.click(options().getByRole("button", { name: "Kjøp Den store opplevelsen" }));
+    await user.click(options().getByRole("button", { name: BUY_EXPERIENCE }));
+    await user.click(purchaseSheet().getByRole("button", { name: "Kjøp opplevelsen" }));
     expect(postAction.mock.calls[0][0]).toMatchObject({
       action: { type: "take_option", option: "experience" },
     });
@@ -1559,16 +1571,18 @@ describe("/penger, the moped (Story 8.3)", () => {
     expect(rows).toHaveLength(2);
     expect(rows[0]).toHaveTextContent("Brukt moped");
     expect(rows[0]).toHaveTextContent(plain(MOPED_OFFERS[0].price_text));
-    const locked = within(rows[1]).getByRole("button", { name: "Kjøp Ny moped" });
+    const locked = within(rows[1]).getByRole("button", { name: "Kjøp ny moped" });
     expect(locked).toHaveAttribute("aria-disabled", "true");
     expect(locked).toHaveAccessibleDescription(MOPED_OFFERS[1].status_text!);
   });
 
-  it("«Kjøp» sends buy_moped with the model and the owned moped takes the rows' place", async () => {
+  it("«Kjøp brukt moped» asks in the sheet, which sends buy_moped; the owned moped takes the rows' place", async () => {
     const user = userEvent.setup();
     postAction.mockResolvedValue(ok(BOUGHT));
     await showBank(envelope(withMoped(HUB_VIEW, MOPED_OFFERS)));
-    await user.click(region().getByRole("button", { name: "Kjøp Brukt moped" }));
+    await user.click(region().getByRole("button", { name: "Kjøp brukt moped" }));
+    expect(postAction).not.toHaveBeenCalled();
+    await user.click(purchaseSheet().getByRole("button", { name: "Kjøp brukt moped" }));
     expect(postAction.mock.calls[0][0].action).toEqual({ type: "buy_moped", model: "used" });
     await waitFor(() => expect(announce).toHaveBeenCalledWith(optionTakenMessage("Brukt moped")));
     const [row] = region()
@@ -1591,12 +1605,13 @@ describe("/penger, the moped (Story 8.3)", () => {
     postAction.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
     await showBank(envelope(withMoped(HUB_VIEW, MOPED_OFFERS)));
     await user.type(field(), "100");
-    await user.click(region().getByRole("button", { name: "Kjøp Brukt moped" }));
+    await user.click(region().getByRole("button", { name: "Kjøp brukt moped" }));
+    await user.click(purchaseSheet().getByRole("button", { name: "Kjøp brukt moped" }));
     expect(postAction).toHaveBeenCalledOnce();
-    expect(flytt()).toHaveTextContent("Flytt");
-    expect(flytt()).toHaveAttribute("aria-disabled", "true");
-    expect(screen.queryByRole("button", { name: "Lagrer …" })).toBeNull();
-    await user.click(flytt());
+    expect(purchaseSheet().getByRole("button", { name: "Lagrer …" })).toBeInTheDocument();
+    expect(flyttBehind()).toHaveTextContent("Flytt");
+    expect(flyttBehind()).toHaveAttribute("aria-disabled", "true");
+    await user.click(flyttBehind());
     expect(postAction).toHaveBeenCalledOnce();
     await act(async () => answer(ok(BOUGHT)));
     expect(flytt()).not.toHaveAttribute("aria-disabled");
@@ -1659,7 +1674,7 @@ describe("/penger, the moped (Story 8.3)", () => {
       ).toHaveFocus(),
     );
     expect(region().queryByRole("button", { name: "Selg Mopeden din" })).toBeNull();
-    expect(region().getByRole("button", { name: "Kjøp Brukt moped" })).toBeInTheDocument();
+    expect(region().getByRole("button", { name: "Kjøp brukt moped" })).toBeInTheDocument();
   });
 
   it("offline, the sheet's «Selg mopeden» is locked by the offline bar, and × and Esc still close it", async () => {
@@ -1783,6 +1798,73 @@ describe("/penger, the moped (Story 8.3)", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it.each([
+    [
+      "the used moped",
+      "Kjøp brukt moped",
+      "Kjøp brukt moped",
+      { type: "buy_moped", model: "used" },
+    ],
+    [
+      "the experience",
+      BUY_EXPERIENCE,
+      "Kjøp opplevelsen",
+      { type: "take_option", option: "experience" },
+    ],
+  ])(
+    "a slow purchase of %s reads «Prøver fortsatt …» in its sheet, whose «Prøv igjen» is the only one (issue 382)",
+    async (_, row, confirm, action) => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      try {
+        const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+        postAction.mockReturnValue(new Promise(() => {}));
+        const view = withOption(withMoped(HUB_VIEW, MOPED_OFFERS), EXPERIENCE.available);
+        await showBank(envelope(view));
+        await user.click(region().getByRole("button", { name: row }));
+        const sheet = purchaseSheet();
+        await user.click(sheet.getByRole("button", { name: confirm }));
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(5000);
+        });
+        expect(sheet.getByRole("button", { name: STILL_TRYING_MESSAGE })).toBeInTheDocument();
+        expect(screen.getAllByRole("button", { name: "Prøv igjen", hidden: true })).toHaveLength(1);
+        const move = within(screen.getByRole("region", { name: "Flytt penger", hidden: true }));
+        expect(move.queryByRole("button", { name: "Prøv igjen", hidden: true })).toBeNull();
+        await user.keyboard("{Escape}");
+        expect(screen.getByRole("dialog")).toBeInTheDocument();
+        await user.click(sheet.getByRole("button", { name: "Prøv igjen" }));
+        await waitFor(() => expect(postAction).toHaveBeenCalledTimes(2));
+        expect(postAction.mock.calls[1][0].action).toEqual(action);
+      } finally {
+        vi.useRealTimers();
+      }
+    },
+  );
+
+  it("a purchase that ends after its sheet was closed offline leaves focus where the player moved it (issue 382)", async () => {
+    const user = userEvent.setup();
+    let answer: (result: GameApiResult) => void = () => {};
+    postAction.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+    await showBank(envelope(withMoped(HUB_VIEW, MOPED_OFFERS)));
+    await user.click(region().getByRole("button", { name: "Kjøp brukt moped" }));
+    await user.click(purchaseSheet().getByRole("button", { name: "Kjøp brukt moped" }));
+    const onLine = vi.spyOn(navigator, "onLine", "get").mockImplementation(() => false);
+    act(() => {
+      window.dispatchEvent(new Event("offline"));
+    });
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    onLine.mockRestore();
+    act(() => {
+      window.dispatchEvent(new Event("online"));
+    });
+    act(() => flytt().focus());
+    await act(async () => answer(ok(BOUGHT)));
+    await waitFor(() => expect(announce).toHaveBeenCalledWith(optionTakenMessage("Brukt moped")));
+    await act(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
+    expect(flytt()).toHaveFocus();
   });
 
   it("a slow sale with its sheet closed (back in the bank) keeps the transfer's «Prøv igjen»", async () => {

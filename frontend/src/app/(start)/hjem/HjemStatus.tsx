@@ -67,7 +67,7 @@
 // the start screens: no tabs, its title is its heading and its key is `ending`, so the
 // completing continue moves focus to its h1 and announces the heading. After the ending a
 // login lands here. A view without `year.ending` falls back to the completed hub and its
-// text.
+// text, with no tabs (#378): the other tabs send a completed life back here.
 //
 // Story 4.6: «Spill på nytt» sets the page session's `playAgain`, so gateFor gives the
 // start gate over the completed life: its key turns `start`, and focus moves to the
@@ -283,7 +283,9 @@ export function HjemStatus() {
     unread.length > 0
       ? arrivalSentence(unread[0].sender_name, unread.length - 1)
       : null;
-  const tabs = FULL_SCREEN_GATES.has(gate) ? undefined : GAME_TABS;
+  // A completed life has no tabs: every other tab would send the player back here, also on
+  // the hub a view without `year.ending` falls back to (#378).
+  const tabs = FULL_SCREEN_GATES.has(gate) || view.status === "completed" ? undefined : GAME_TABS;
   // «Ferdig for nå» on the year end: the hub shows and reads the saved line (Story 4.1).
   const savedLine = gate === "hub" && savedLineShown(envelope, session) ? SAVED_LINE : null;
   const yearMonth = view.calendar?.month ?? 0;

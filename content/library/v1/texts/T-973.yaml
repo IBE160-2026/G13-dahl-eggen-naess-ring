@@ -1,0 +1,8 @@
+# A paid purchase's confirm sheet (#382): the current account pays what it has and
+# savings cover the rest (FR-45). The engine writes both amounts. A draft the group may polish.
+id: T-973
+version: 1
+kind: money
+key: purchase.from_both
+placeholders: [current, savings]
+text: "{current} tas fra brukskontoen og {savings} fra sparekontoen."

@@ -62,7 +62,9 @@ describe("Thread (surface 11)", () => {
     expect(screen.getByText(row.text)).toBeInTheDocument();
     expect(screen.getByText(plain(EXPERIENCE.available.price_text!))).toBeInTheDocument();
     expect(screen.getByText(EXPERIENCE.available.tip!)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Kjøp Den store opplevelsen" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Kjøp opplevelsen Den store opplevelsen" }),
+    ).toHaveAttribute("aria-haspopup", "dialog");
   });
 
   it("an expired offer shows as expired, with no button (Story 5.4)", () => {

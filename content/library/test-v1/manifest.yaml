@@ -20,6 +20,8 @@
 # family help), A-008 and M-030 (v1's «Kino» and its invitation), the effect kind
 # `family_help` and the flag `e2e_only`, which they require and no option sets, so the draw
 # never picks them; only the e2e tests store them (`prepareEvent`, `prepareMessages`).
+# #382 added a paid purchase's confirm sheet (T-970-T-975) and the moped rows' buttons
+# (T-976, T-977), as in library v1, on 2026-12-13.
 # Unfrozen until the engine's text kinds settle; the size gates warn meanwhile.
 config: test-v1
 frozen: false
