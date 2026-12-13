@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 11-26-2026 14:41
-last_updated: 12-12-2026 15:16
+last_updated: 12-13-2026 12:00
 project: IBE160-G13
 project_key: NOKEY
 tracking_system: file-system
@@ -68,7 +68,7 @@ development_status:
   3-4-let-savings-cover-what-the-current-account-can-t: done
   3-5-meet-unexpected-expenses: done
   3-6-see-how-close-i-am-to-my-life-goal: done
-  epic-3-retrospective: optional
+  epic-3-retrospective: done
 
   epic-4: done
   4-1-close-the-year-in-december: done
@@ -95,7 +95,7 @@ development_status:
   6-5-pay-tax-on-my-wages: done
   6-6-ask-for-more-or-fewer-hours-and-take-extra-shifts: done
   6-7-take-one-off-shifts: done
-  epic-6-retrospective: optional
+  epic-6-retrospective: done
 
   epic-7: done
   7-1-get-a-credit-card-and-choose-how-to-pay-the-bill: done
@@ -106,7 +106,7 @@ development_status:
   7-6-get-a-card-warning: done
   7-7-get-through-a-crisis-month: done
   7-8-split-my-card-debt-into-a-payment-plan: done
-  epic-7-retrospective: optional
+  epic-7-retrospective: done
 
   # Content lead (PRD §4.4, #249): SE (Sara-se-dev), from 2026-12-11 (E1 in the Epic 5 retro).
   epic-8: done
@@ -121,7 +121,7 @@ development_status:
   8-9-play-the-events-of-year-4-age-18: done
   8-10-play-the-events-of-year-5-age-19: done
   8-11-check-the-content-on-every-pull-request: done
-  epic-8-retrospective: optional
+  epic-8-retrospective: done
 
   epic-9: done
   9-1-ask-why-something-changed: done
@@ -129,7 +129,7 @@ development_status:
   9-3-read-what-the-game-simplifies: done
   9-4-see-what-s-coming-next-month: done
   9-5-pin-a-savings-target-and-see-this-year-s-activity-spend: done
-  epic-9-retrospective: optional
+  epic-9-retrospective: done
 
   epic-10: in-progress
   10-1-record-what-testers-do: done
@@ -365,3 +365,266 @@ action_items:
     owner: "next hardening PR"
     status: done
     ref: ".docs/implementation-artifacts/epic-5-retro-2026-12-11.md"
+  - id: "epic-3-retro-item-31-c1-make-the-bills-line-in-month-37-fit-a"
+    epic: 3
+    action: "C1: Make the bills line in month 37 fit a moped owner: a variant of T-201
+      without the ticket, chosen in build_bills_row by owns_moped, with a test, and
+      add a resolved line to deferred-work.md:344-346 (R1)."
+    owner: "SE"
+    status: open
+    ref: ".docs/implementation-artifacts/epic-3-retro-2026-12-13.md"
+  - id: "epic-3-retro-item-32-c2-decide-how-the-life-goal-card-shows-a"
+    epic: 3
+    action: "C2: Decide how the life-goal card shows a goal it can't call reached
+      (goal 2 at 100 % with debt above 0, goal 3 affordable but not bought, goal 3
+      not bought after month 56), then build it and fix percent's docstring in goals.py:142-147;
+      close deferred-work.md:379-381 (R2, FR-9c)."
+    owner: "SE"
+    status: open
+    ref: ".docs/implementation-artifacts/epic-3-retro-2026-12-13.md"
+  - id: "epic-3-retro-item-33-c3-approve-epic-3-s-texts-in-one-batch-2"
+    epic: 3
+    action: "C3: Approve Epic 3's texts in one batch: #285 and #304, plus T-190 to
+      T-207, T-210 to T-213, T-220 to T-222, T-230 to T-239, the names of U-001 to
+      U-005, and the engine strings in money/engine/view.py:166-187 (P5)."
+    owner: "SE"
+    status: open
+    ref: ".docs/implementation-artifacts/epic-3-retro-2026-12-13.md"
+  - id: "epic-3-retro-item-34-c4-add-an-engine-test-that-buys-a-moped"
+    epic: 3
+    action: "C4: Add an engine test that buys a moped with the real 8.2/8.3 actions,
+      reaches a year with a moped expense (U-002 to U-005), and sells the moped before
+      its month so that U-001 is charged (R3)."
+    owner: "SE"
+    status: open
+    ref: ".docs/implementation-artifacts/epic-3-retro-2026-12-13.md"
+  - id: "epic-3-retro-item-35-c5-write-into-bmad-build-auto-s-loop-rul"
+    epic: 3
+    action: "C5: Write into bmad-build-auto's loop rules (_bmad/custom/) that a PR
+      whose spec has followup_review_recommended: true isn't merged until the follow-up
+      review has run and is linked in the PR (P1)."
+    owner: "SE"
+    status: open
+    ref: ".docs/implementation-artifacts/epic-3-retro-2026-12-13.md"
+  - id: "epic-3-retro-item-36-c6-split-bankstatus-test-tsx-1986-lines"
+    epic: 3
+    action: "C6: Split BankStatus.test.tsx (1986 lines) by bank section (transfer,
+      BSU, spending and costs, life goal), and consider splitting money/engine/view.py
+      by view part (G1)."
+    owner: "SE"
+    status: open
+    ref: ".docs/implementation-artifacts/epic-3-retro-2026-12-13.md"
+  - id: "epic-3-retro-item-37-c7-set-spec-3-1-pr-284-review-fixes-md-t"
+    epic: 3
+    action: "C7: Set spec-3-1-pr-284-review-fixes.md to done, and update the status
+      line in epic-3-context.md:7 (P7)."
+    owner: "SE"
+    status: open
+    ref: ".docs/implementation-artifacts/epic-3-retro-2026-12-13.md"
+  - id: "epic-6-retro-item-38-f1-approve-or-rewrite-epic-6-s-draft-tex"
+    epic: 6
+    action: "F1: Approve or rewrite Epic 6's draft texts in one batch before the content
+      freeze (T-260-T-294, T-480-T-485, A-001-A-022, M-020-M-022, M-030-M-039, M-050-M-054,
+      M-060-M-064) and mark them approved in their comments, as #442 did (P5)."
+    owner: "SE"
+    status: open
+    ref: ".docs/implementation-artifacts/epic-6-retro-2026-12-13.md"
+  - id: "epic-6-retro-item-39-f2-decide-415-before-the-freeze-give-acc"
+    epic: 6
+    action: "F2: Decide #415 before the freeze: give accepted hours and extra-shift
+      offers and placed one-off shifts a choice record and their own cause (AD-9),
+      or reconcile AD-9 and Story 6.7's 'linked to the shift as its cause' to the
+      system cause (S1)."
+    owner: "SE"
+    status: open
+    ref: ".docs/implementation-artifacts/epic-6-retro-2026-12-13.md"
+  - id: "epic-6-retro-item-40-f3-add-a-seeded-runs-policy-that-says-ye"
+    epic: 6
+    action: "F3: Add a seeded-runs policy that says yes to extra shifts and places
+      one-off shifts (backend/app/seeded_runs.py), so the content check and the 10.3
+      tuning (#48) see lives that use them (R1)."
+    owner: "SE"
+    status: open
+    ref: ".docs/implementation-artifacts/epic-6-retro-2026-12-13.md"
+  - id: "epic-6-retro-item-41-f4-at-the-10-3-tuning-settle-the-work-fi"
+    epic: 6
+    action: "F4: At the 10.3 tuning, settle the work figures marked tuning (extra_shift_chance
+      and its real lower rate, #416 point 2; one-off shift lengths and count) and
+      decide #417, shifts in config or library/shifts/ (S2, R3)."
+    owner: "SE"
+    status: open
+    ref: ".docs/implementation-artifacts/epic-6-retro-2026-12-13.md"
+  - id: "epic-6-retro-item-42-f5-close-epic-6-s-browser-test-gaps-plan"
+    epic: 6
+    action: "F5: Close Epic 6's browser-test gaps: /plan place, remove, «Samme kvelder»
+      and the Plan dot by keyboard (#385), and the invitation thread and «Ble ikke
+      noe av» card (#392), with a test-v1 invitation or a seeded user (R4)."
+    owner: "SE"
+    status: open
+    ref: ".docs/implementation-artifacts/epic-6-retro-2026-12-13.md"
+  - id: "epic-6-retro-item-43-f6-give-jobb-s-shift-rows-the-plan-s-loc"
+    epic: 6
+    action: "F6: Give /jobb's shift rows the plan's lock reason, so «Til planen» doesn't
+      lead to a shift that can't be placed (R2)."
+    owner: "SE"
+    status: open
+    ref: ".docs/implementation-artifacts/epic-6-retro-2026-12-13.md"
+  - id: "epic-8-retro-item-44-h1-decide-how-fr-17-s-at-least-3-follow"
+    epic: 8
+    action: "H1: Decide how FR-17's 'at least 3 follow-ups per seeded playthrough
+      on average' is measured: keep the reference catalogue only, or also report (or
+      gate on) a random-choice average; record the choice in spec 8.11 and FR-17 before
+      the freeze (R2)."
+    owner: "SE"
+    status: open
+    ref: ".docs/implementation-artifacts/epic-8-retro-2026-12-13.md"
+  - id: "epic-8-retro-item-45-h2-approve-or-rewrite-the-epic-8-drafts"
+    epic: 8
+    action: "H2: Approve or rewrite the Epic 8 drafts and assumed prices in one batch
+      before the freeze: #447, #449, #451, #454 and #501 (P5)."
+    owner: "SE"
+    status: open
+    ref: ".docs/implementation-artifacts/epic-8-retro-2026-12-13.md"
+  - id: "epic-8-retro-item-46-h3-write-ending_text-for-epic-8-options"
+    epic: 8
+    action: "H3: Write ending_text for Epic 8 options whose first mechanism's general
+      tip doesn't fit, starting with the one-off pay in E-247 and E-367 (T-431 says
+      monthly wage) (R3)."
+    owner: "SE"
+    status: open
+    ref: ".docs/implementation-artifacts/epic-8-retro-2026-12-13.md"
+  - id: "epic-8-retro-item-47-h4-make-the-content-check-refuse-a-room"
+    epic: 8
+    action: "H4: Make the content check refuse a room state whose picture isn't a
+      key the frontend draws (PICTURES), and decide #288 with it, before the freeze
+      (R5)."
+    owner: "next hardening PR"
+    status: open
+    ref: ".docs/implementation-artifacts/epic-8-retro-2026-12-13.md"
+  - id: "epic-8-retro-item-48-h5-until-the-freeze-a-content-pr-s-check"
+    epic: 8
+    action: "H5: Until the freeze, a content PR's checklist says content check shows
+      no WARN for v1 on the gates its story names, not only no errors (R1)."
+    owner: "SE"
+    status: open
+    ref: ".docs/implementation-artifacts/epic-8-retro-2026-12-13.md"
+  - id: "epic-8-retro-item-49-h6-a-fix-commit-that-lands-after-a-pr-s"
+    epic: 8
+    action: "H6: A fix commit that lands after a PR's last review gets a short review
+      of its own diff before merge; add this to the review row next to D4 (P2)."
+    owner: "SE"
+    status: open
+    ref: ".docs/implementation-artifacts/epic-8-retro-2026-12-13.md"
+  - id: "epic-8-retro-item-50-h7-after-the-playtest-split-content_mode"
+    epic: 8
+    action: "H7: After the playtest, split content_model.py (3139 lines) by schema
+      area and seeded_runs.py (1560 lines) into policies, play and gates (G1)."
+    owner: "next hardening PR"
+    status: open
+    ref: ".docs/implementation-artifacts/epic-8-retro-2026-12-13.md"
+  - id: "epic-8-retro-item-51-h8-add-a-browser-test-for-buying-and-sel"
+    epic: 8
+    action: "H8: Add a browser test for buying and selling the moped and borrowing
+      the car, with a seeded test player who holds the licences, or add these flows
+      to the manual checks in #484 (R6)."
+    owner: "next hardening PR"
+    status: open
+    ref: ".docs/implementation-artifacts/epic-8-retro-2026-12-13.md"
+  - id: "epic-7-retro-item-52-j1-teach-the-seeded-runs-to-borrow-add-p"
+    epic: 7
+    action: "J1: Teach the seeded runs to borrow: add payment_plan and take_job to
+      the careful crisis order, add a borrower run that keeps the card (minimum payment,
+      card use on) and one that takes the consumer loan, and add the loan to _takeable,
+      so the content check's whole-life gates and reports cover Epic 7 (R4)."
+    owner: "SE"
+    status: open
+    ref: ".docs/implementation-artifacts/epic-7-retro-2026-12-13.md"
+  - id: "epic-7-retro-item-53-j2-decide-with-the-10-3-part-2-tuning-48"
+    epic: 7
+    action: "J2: Decide, with the 10.3 part 2 tuning (#48), what a crisis offers a
+      borrower: should the payment plan be able to end a debt or below-zero crisis,
+      should a player with a job who keeps the card at its limit ever meet a crisis
+      or the plan, and is a loss that is certain from the end of month 59 acceptable?
+      Record it in FR-32b and rule 15, or tune the figures (R1, R2, R3)."
+    owner: "SE"
+    status: open
+    ref: ".docs/implementation-artifacts/epic-7-retro-2026-12-13.md"
+  - id: "epic-7-retro-item-54-j3-open-the-approval-and-approve-the-epi"
+    epic: 7
+    action: "J3: Open the approval and approve the Epic 7 texts that have no issue:
+      7.1 (T-490 to T-514, M-070), 7.2 (T-520 to T-529), 7.6 (T-530 to T-539), 7.4
+      (T-540 to T-558) and 7.7 (T-740 to T-752, E-130 to E-133), and close #435 and
+      #470 (P5)."
+    owner: "SE"
+    status: open
+    ref: ".docs/implementation-artifacts/epic-7-retro-2026-12-13.md"
+  - id: "epic-7-retro-item-55-j4-reword-e-132-so-it-doesn-t-assume-a-w"
+    epic: 7
+    action: "J4: Reword E-132 so it doesn't assume a wage, as E-374 was in #460 (#462,
+      R5)."
+    owner: "Myggsaa"
+    status: open
+    ref: ".docs/implementation-artifacts/epic-7-retro-2026-12-13.md"
+  - id: "epic-7-retro-item-56-j5-decide-whether-se-hva-et-lån-koster-s"
+    epic: 7
+    action: "J5: Decide whether «Se hva et lån koster» says before the loan is taken
+      that the rest becomes debt at 20, and with which text (T-795 or a new draft;
+      FR-19, FR-25) (R6)."
+    owner: "SE"
+    status: open
+    ref: ".docs/implementation-artifacts/epic-7-retro-2026-12-13.md"
+  - id: "epic-7-retro-item-57-j6-run-webkit-and-firefox-on-a-pr-that-a"
+    epic: 7
+    action: "J6: Run WebKit and Firefox on a PR that adds or changes an e2e spec or
+      a 320 px layout (or at least on story PRs), so a failure like 7.8's doesn't
+      turn main red; update the spine's Tests row (P2)."
+    owner: "SE"
+    status: open
+    ref: ".docs/implementation-artifacts/epic-7-retro-2026-12-13.md"
+  - id: "epic-7-retro-item-58-j7-split-credit-engine-view-py-by-part-c"
+    epic: 7
+    action: "J7: Split credit/engine/view.py by part (card, warning, family, loan),
+      as 7.7 and 7.8 did, and replace the 16 _text helpers with one in shared (G1,
+      G2)."
+    owner: "SE"
+    status: open
+    ref: ".docs/implementation-artifacts/epic-7-retro-2026-12-13.md"
+  - id: "epic-9-retro-item-59-i1-approve-or-reword-the-epic-9-draft-te"
+    epic: 9
+    action: "I1: Approve or reword the Epic 9 draft texts before the content freeze:
+      T-160-T-170 («Hvorfor?», #342), and M-170-M-173 and T-800-T-819 (the savings
+      target, #472). Also settle M-007's «sparemålet», which means the life goal there."
+    owner: "SE"
+    status: open
+    ref: ".docs/implementation-artifacts/epic-9-retro-2026-12-13.md"
+  - id: "epic-9-retro-item-60-i2-decide-471-build-the-result-s-line-sp"
+    epic: 9
+    action: "I2: Decide #471: build the result's line «Sparemålet <name>: x % → y
+      %» and the hub tile's after-plan mark, or remove them from EXPERIENCE.md (the
+      wording table at line 117 and Flow 4's climax at line 345)."
+    owner: "SE"
+    status: open
+    ref: ".docs/implementation-artifacts/epic-9-retro-2026-12-13.md"
+  - id: "epic-9-retro-item-61-i3-check-forenklet-a-note-skjønner-the-i"
+    epic: 9
+    action: "I3: Check «Forenklet» (a note, «Skjønner», the (i)), /om-tallene, «Tidligere
+      valg» and «Hva kommer neste måned» in a browser before the playtest, with axe
+      on role=note: as e2e or as rows in the 10.4 manual checklist (#427)."
+    owner: "SE"
+    status: open
+    ref: ".docs/implementation-artifacts/epic-9-retro-2026-12-13.md"
+  - id: "epic-9-retro-item-62-i4-decide-497-four-disclosures-in-a-row"
+    epic: 9
+    action: "I4: Decide #497 (four disclosures in a row on the bank in month 37) and
+      #393 (entries booked at month end, the activities among them, never get «Hvorfor?»
+      or «Tidligere valg»)."
+    owner: "SE"
+    status: open
+    ref: ".docs/implementation-artifacts/epic-9-retro-2026-12-13.md"
+  - id: "epic-9-retro-item-63-i5-bring-the-epic-9-documents-up-to-date"
+    epic: 9
+    action: "I5: Bring the Epic 9 documents up to date with 7.8: the 9.4 note in epics.md:2702,
+      epic-9-context.md (regenerate it), and deferred-work.md:568."
+    owner: "SE"
+    status: open
+    ref: ".docs/implementation-artifacts/epic-9-retro-2026-12-13.md"
