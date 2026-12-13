@@ -1438,8 +1438,18 @@ def test_a_room_state_change_changes_the_fingerprint_and_a_text_change_doesnt(
     tree.library["room"]["R-002"]["text"] = "Mopeden står ute."
     tree.library["room"]["R-002"]["changed"] = "Nå står mopeden ute."
     assert load_content(tree.write(), EFFECTS).libraries["v1"].fingerprint == before
-    tree.library["room"]["R-002"]["picture"] = "moped_red"
+    tree.library["room"]["R-002"]["picture"] = "card"
     assert load_content(tree.write(), EFFECTS).libraries["v1"].fingerprint != before
+
+
+def test_a_typod_picture_is_one_error_naming_the_keys_the_scene_draws(tree: Tree) -> None:
+    """#288: a picture the scene has no drawing for is refused, so the scene can't draw
+    nothing while the alt names the belonging."""
+    tree.library["room"]["R-002"]["picture"] = "moped_red"
+    assert errors_of(tree) == [
+        "library/v1/room/R-002.yaml: picture: Input should be 'none', 'moped', 'card', "
+        "'phone', 'phone_cracked' or 'phone_used'"
+    ]
 
 
 def test_a_typod_flag_in_a_room_state_is_one_error_not_a_gap_in_every_combination(

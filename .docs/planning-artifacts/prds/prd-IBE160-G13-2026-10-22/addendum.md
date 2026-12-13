@@ -257,7 +257,7 @@ Disclosure, mechanism and teaching point come with the stories that need them (E
 | layer | One belonging from the fixed list of layers (`room_layers`) | At most 6 layers |
 | state | An id per state within its layer | A (layer, state) pair is used once |
 | requires, blocks | The flags that select the state: every required flag is set and no blocking flag is (Story 8.1). Derived flags (a belonging or a licence) and content flags (the phone's `phone_cracked` and `phone_used`) alike | Flags exist; for every combination of the flags a layer's states name, exactly one state matches, and the check names the layer that fails |
-| picture | A named key the frontend maps to its drawing; two states may share one (the car licence reuses the moped licence's card) | Present |
+| picture | A named key the frontend maps to its drawing; two states may share one (the car licence reuses the moped licence's card). The keys are the fixed list the scene draws, `ROOM_PICTURES` in `backend/app/shared/engine/content_model.py` (as of #288, 2026-12-13: `none`, `moped`, `card`, `phone`, `phone_cracked`, `phone_used`); a new key needs a drawing first | Present, and one of `ROOM_PICTURES` |
 | text, changed | `text`: what's in the room in this state; `changed`: what just changed when the room enters it (NFR-2). Both are shown as written | Both present; no placeholder, year or amount |
 
 ### Text schema (`texts/`)
