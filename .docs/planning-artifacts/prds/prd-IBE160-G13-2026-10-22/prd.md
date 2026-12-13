@@ -464,7 +464,7 @@ A logged-in player can change their password from inside the game.
 - The old password stops working immediately.
 - Every other device is logged out. The device where the password was changed stays logged in.
 - Changing the password cancels any reset link that hasn't been used (FR-3).
-- A wrong current password counts as a failed login for that address and network (FR-2). When the count reaches the limit, this device is logged out, and logins for the address from that network pause as in FR-2.
+- A wrong current password counts as a failed login for that address and network (FR-2). When the count reaches the limit, logins for the address from that network pause as in FR-2. While they are paused, a password change or an account deletion (FR-44) is refused with the neutral "too many attempts" message and this device stays logged in (changed 2026-12-13, #246: logging the device out let someone else's failed logins on the same network, such as a school network, end the player's session).
 - The player's game is unchanged.
 
 **If left out (Extension, §4.4):** a player who wants a new password uses forgotten password (FR-3). Nothing else changes.

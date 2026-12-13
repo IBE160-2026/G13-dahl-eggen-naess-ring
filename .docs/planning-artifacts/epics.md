@@ -774,7 +774,7 @@ So that no data about me is kept when I stop playing (FR-44, NFR-3).
 
 **Given** I enter a wrong current password in «Slett bruker»
 **When** the server checks it
-**Then** it counts as a failed login for my address and this network in `auth_attempts`, and when the count reaches the login limit (10 in 15 minutes, settings) that request gets `401 not_logged_in`, this session row is deleted, and logins for my address from this network pause as in Story 1.4, so a shared PC left logged in can't be used to guess the password (FR-44, #123)
+**Then** it counts as a failed login for my address and this network in `auth_attempts`, and when the count reaches the login limit (10 in 15 minutes, settings) logins for my address from this network pause as in Story 1.4; while they are paused, «Slett bruker» gets `429 rate_limited` with the neutral message, whatever the password, nothing is counted or deleted, and this session stays, so guessing on a shared PC left logged in is limited exactly as on the login form (FR-44, #123) (changed 2026-12-13, #246: the request at the limit used to get `401 not_logged_in` and delete this session row, so someone else's failed logins on the same network, such as a school NAT, could log the player out)
 **And** a correct password clears the count, as a successful login does, with a test for each case
 
 **Given** I submit the delete form
@@ -870,7 +870,7 @@ So that I can keep my account safe (FR-4).
 
 **Given** I enter a wrong current password
 **When** the server checks it
-**Then** it counts as a failed login for my address and this network, and at the login limit the request gets `401 not_logged_in`, this session is deleted and logins pause, exactly as in Story 1.7 (FR-4, #123)
+**Then** it counts as a failed login for my address and this network, and at the login limit logins pause; while paused the change gets `429 rate_limited` and this session stays, exactly as in Story 1.7 (FR-4, #123; changed 2026-12-13, #246)
 
 **Given** the password change succeeds
 **When** it is saved

@@ -39,8 +39,10 @@ export interface paths {
          * Delete My Account
          * @description Delete the player's user, every session and the game (FR-44). Can't be undone.
          *
-         *     Never `429`: at the login limit the answer is `401` and this session ends, so a
-         *     shared PC left logged in can't be used to guess the password.
+         *     A wrong password counts as a failed login (FR-44). While logins for the address are
+         *     paused here, the answer is `429` and the session stays (#246): someone else's
+         *     failed logins on the same network can't log the player out. Guessing on a shared PC
+         *     left logged in is limited as on the login form.
          */
         delete: operations["delete_my_account_api_account_delete"];
         options?: never;
@@ -66,8 +68,9 @@ export interface paths {
          *     logged in on a new session and cookie; every old session, this one included, and
          *     every unused reset link goes, so a copied cookie stops working too.
          *
-         *     Never `429`: at the login limit the answer is `401` and this session ends, as on
-         *     deletion.
+         *     A wrong current password counts as a failed login (FR-4). While logins for the
+         *     address are paused here, the answer is `429` and the session stays, as on deletion
+         *     (#246).
          */
         put: operations["change_password_api_account_password_put"];
         post?: never;
@@ -3506,7 +3509,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description `not_logged_in`: no valid session, or too many wrong passwords here, which also ends this session. */
+            /** @description `not_logged_in`: no valid session. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -3526,6 +3529,15 @@ export interface operations {
             };
             /** @description `invalid_input`: the password is missing or not a string. */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description `rate_limited`: logins for this address are paused here; the session stays. */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3613,7 +3625,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description `not_logged_in`: no valid session, or too many wrong passwords here, which also ends this session. */
+            /** @description `not_logged_in`: no valid session. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -3633,6 +3645,15 @@ export interface operations {
             };
             /** @description `invalid_input`: the new password is too short or too long, or a field is missing or not a string. */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description `rate_limited`: logins for this address are paused here; the session stays. */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };
