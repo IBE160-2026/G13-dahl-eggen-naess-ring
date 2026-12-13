@@ -185,7 +185,10 @@ jobs:
   compose-smoke:
     name: Compose smoke test (NFR-6)
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # On main the e2e run covers Chromium, WebKit and Firefox: 305 tests took 17.5 min on
+    # 2026-12-13 (run 49139452324), and with about 1 min to start the stack the old 20 min
+    # cancelled the job after every test had passed. A PR runs Chromium only, in about 6 min.
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v7
 
