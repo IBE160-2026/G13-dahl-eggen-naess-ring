@@ -163,6 +163,8 @@ The offers in FR-18 are offer messages (below), so events have no `milestone` fi
 
 ### One-off shift schema (FR-47, FR-52)
 
+*Superseded 2026-12-13 (#417), decided by the group:* the shifts stay in the configuration, and the as-built paragraph under the table is their schema. The table is kept as the original design.
+
 | Field | Content | Checked |
 |---|---|---|
 | id, version | Unique text ID, and a whole-number version | ID unique; version rises on any change to a non-text field (NFR-4) |
@@ -174,7 +176,7 @@ The offers in FR-18 are offer messages (below), so events have no `milestone` fi
 
 A one-off shift pays money, so it is never an activity (FR-53).
 
-(Story 6.7, 2026-12-11) As built, the shifts are rows in the configuration (`one_off_shifts`: `id`, `hours`, `from_age`, `to_age`; `one_off_shifts_per_month`), with each name a `work` text `shift.<id>`, the way the jobs' terms are. The check is the configuration's: unique ids, hours above 0 with at most two decimals, ages 15-19, and hours under the school-month cap (52 t) for a shift offered at 15 or 16, or under the cap after school otherwise. Version, flags, source per shift and the short description are not modelled yet (`deferred-work.md`); the rule set row and date cover the lengths, which are tuning values.
+(Story 6.7, 2026-12-11) As built, the shifts are rows in the configuration (`one_off_shifts`: `id`, `hours`, `from_age`, `to_age`; `one_off_shifts_per_month`), with each name a `work` text `shift.<id>`, the way the jobs' terms are. The check is the configuration's: unique ids, hours above 0 with at most two decimals, ages 15-19, and hours under the school-month cap (52 t) for a shift offered at 15 or 16, or under the cap after school otherwise. Version, flags, source per shift and the short description are not modelled yet (`deferred-work.md`); the rule set row and date cover the lengths, which are tuning values. *Decided by the group 2026-12-13 (#417):* this is the schema. The shifts stay config rows, with no `library/shifts/` folder, version, flags, source per shift or description; a change to a shift's hours is a config change, covered by the config's own fingerprint once it is frozen (AD-7).
 
 ### Message schema (FR-54, FR-55)
 
