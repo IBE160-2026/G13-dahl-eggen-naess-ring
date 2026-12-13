@@ -176,11 +176,27 @@ const EXPERIENCE_BASE = {
   tip: "Det du har igjen etterpå, er bufferen din fram til du fyller 20.",
   price: 60000,
   price_text: `60\u00a0000\u00a0kr`,
-  action_label: "Kjøp",
+  action_label: "Kjøp opplevelsen",
 } as const;
+/** The confirm sheet an available paid option carries (#382), in v1's draft texts. */
+export const EXPERIENCE_CONFIRM: NonNullable<OpenOption["confirm"]> = {
+  heading: "Vil du kjøpe dette?",
+  lines: [
+    `Den store opplevelsen koster 60\u00a0000\u00a0kr.`,
+    `40\u00a0000\u00a0kr tas fra brukskontoen og 20\u00a0000\u00a0kr fra sparekontoen.`,
+    "Kjøpet kan ikke angres.",
+  ],
+  confirm_label: "Kjøp opplevelsen",
+};
 /** The experience by status, as the bank and its offer's thread show it. */
 export const EXPERIENCE: Record<OpenOption["status"], OpenOption> = {
-  available: { ...EXPERIENCE_BASE, status: "available", status_text: null, locked: false },
+  available: {
+    ...EXPERIENCE_BASE,
+    status: "available",
+    status_text: null,
+    locked: false,
+    confirm: EXPERIENCE_CONFIRM,
+  },
   missing_money: {
     ...EXPERIENCE_BASE,
     status: "missing_money",
@@ -244,8 +260,17 @@ export const MOPED_OFFERS: MopedOffer[] = [
     price_text: `11\u00a0645\u00a0kr`,
     status: "available",
     status_text: null,
-    action_label: "Kjøp",
+    action_label: "Kjøp brukt moped",
     locked: false,
+    confirm: {
+      heading: "Vil du kjøpe dette?",
+      lines: [
+        `Brukt moped koster 11\u00a0645\u00a0kr.`,
+        "Pengene tas fra brukskontoen.",
+        "Kjøpet kan ikke angres.",
+      ],
+      confirm_label: "Kjøp brukt moped",
+    },
   },
   {
     option: "moped",
@@ -257,7 +282,7 @@ export const MOPED_OFFERS: MopedOffer[] = [
     price_text: `29\u00a0000\u00a0kr`,
     status: "missing_money",
     status_text: `Mangler 9\u00a0000\u00a0kr`,
-    action_label: "Kjøp",
+    action_label: "Kjøp ny moped",
     locked: true,
   },
 ];

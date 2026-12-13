@@ -193,6 +193,8 @@ def lists() -> dict[str, Any]:
             "owed",
             "step",
             "target",
+            "current",
+            "savings",
         ],
         "looks": deepcopy(LOOKS),
         "effect_kinds": deepcopy(EFFECT_KINDS),

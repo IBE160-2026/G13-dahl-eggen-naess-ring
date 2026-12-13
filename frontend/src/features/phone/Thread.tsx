@@ -10,7 +10,8 @@
 // Story 5.4: an offer's thread shows its open option under the bubble (`OptionCard`, the
 // same view as the bank's row) with the tip and the engine's button; «Kjøp» sends
 // `take_option`, and after it the card shows the status «Kjøpt.» and takes focus. An
-// expired offer shows its status line instead of a button.
+// expired offer shows its status line instead of a button. #382: a paid option's button
+// opens its confirm sheet first, and only the sheet's button sends.
 //
 // A key the view doesn't hold (`/mobil/ukjent`, or a message from another life) shows
 // the not-found text with a link back to the inbox, and sends no request.
@@ -48,12 +49,15 @@ type ThreadProps = {
   view: PlayerView;
   saving: boolean;
   offline: boolean;
+  /** The pending action has gone past its first try: a purchase's confirm sheet (#382)
+   *  shows «Prøv igjen». */
+  stillTrying?: boolean;
   /** What answers a job's offer or an invitation, in place of the option card (Stories 6.3
    *  and 6.2). */
   answer?: ReactNode;
 };
 
-export function Thread({ row, view, saving, offline, answer }: ThreadProps) {
+export function Thread({ row, view, saving, offline, stillTrying, answer }: ThreadProps) {
   const key = row?.key ?? null;
   const optionRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -100,6 +104,7 @@ export function Thread({ row, view, saving, offline, answer }: ThreadProps) {
               variant="card"
               saving={saving}
               offline={offline}
+              stillTrying={stillTrying}
               onTaken={() => optionRef.current?.focus()}
             />
           </div>
