@@ -125,6 +125,11 @@ FACTS: Mapping[str, FactDeclaration] = MappingProxyType(
         "family_instalment_postponed": FactDeclaration(
             "family_instalment_postponed", "bool", False
         ),
+        # The kroner a taken family loan or gift for the open event brought this month, else
+        # 0, provided by `credit` (#541): `life` pays the event's own card-payable cost from
+        # the accounts first up to it, so the player doesn't owe both family and the card.
+        # Not a derived flag: no content reads it.
+        "family_money_for_event": FactDeclaration("family_money_for_event", "int", 0),
         # The open month's crisis waits for its steps (Story 7.7, FR-32b, FR-32c), provided by
         # `credit`: its run exists, the selection stored its crisis event for the month, and
         # it hasn't ended. The view's `pending` row `crisis_step` reads it.

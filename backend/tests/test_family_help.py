@@ -1,9 +1,9 @@
 """Family help on the real kernel (Story 7.4, FR-27, rule 4, rule 12, NFR-7): `life` refuses
 the family option in `event_choice` and names `ask_family` for it in the event view; any
 answer keeps the month from closing until another option is chosen, and money from family
-pays for that option (#418); a postponed family-loan instalment raises stress by 5 through
-rule 12's row; and v1's library offers asking family in an event that has another free
-option.
+pays for that option (#418), from the accounts before the card when card use is on (#541);
+a postponed family-loan instalment raises stress by 5 through rule 12's row; and v1's
+library offers asking family in an event that has another free option.
 
 A slice's own tests can't import another slice, so these run here on the full kernel and
 the engine fixtures' content with the family event (E-090: a cost, a free option, and
@@ -17,9 +17,10 @@ from typing import Any
 import pytest
 
 from app.features.credit.engine.family import AskFamilyAction
-from app.features.credit.engine.section import CreditSection, FamilyLoan
+from app.features.credit.engine.section import Card, CardPayment, CreditSection, FamilyLoan
 from app.features.credit.seeds import keeps_a_job
 from app.features.life.engine.avatar import AvatarChoiceAction
+from app.features.life.engine.effects import MoneyParams, apply_money, for_event
 from app.features.life.engine.event import EventChoiceAction
 from app.features.life.engine.gift import GiftChoiceAction
 from app.features.life.seeds import first_free_option
@@ -29,8 +30,16 @@ from app.shared.content.paths import CONTENT_ROOT
 from app.shared.engine.actions import ContinueAction, StartAction
 from app.shared.engine.causes import cause_link_errors
 from app.shared.engine.content_model import Event
-from app.shared.engine.draws import DrawStore, family_help_key, pengegave_key, store_key
-from app.shared.engine.ledger import Balance, LedgerSection
+from app.shared.engine.context import KernelContext
+from app.shared.engine.draws import (
+    Draws,
+    DrawStore,
+    family_help_key,
+    pengegave_key,
+    store_key,
+)
+from app.shared.engine.facts import merged_facts
+from app.shared.engine.ledger import Balance, LedgerSection, choice_cause
 from app.shared.engine.pipeline import apply
 from app.shared.engine.refusals import ActionRefused
 from app.shared.engine.selection import open_event
@@ -48,8 +57,9 @@ from tests.content_fixtures import FAMILY_HELP_KIND, Tree, family_event, option
 SEED = 424242
 KERNEL = build_kernel()
 FAMILY_OPTION = 2
-# Forced outcomes with the fixtures' odds (25/15/10/25/25).
-LEND_ALL, NO = 0, 90
+# Forced outcomes with the fixtures' odds (25/15/10/25/25); a gift is half (0.5) of 2 500.
+LEND_ALL, GIFT, NO = 0, 40, 90
+REPAIR, FREE = 0, 1
 
 
 def _apply(state: Any, action: Any) -> Any:
@@ -151,6 +161,166 @@ def test_a_loan_keeps_the_event_open_and_pays_for_the_option_chosen_next() -> No
     book = section(after, LedgerSection)
     assert book.family_loan.amount == 2500 - 417
     assert cause_link_errors(after) == []
+
+
+# --- #541: family's money pays the repair before the card -----------------------------------
+
+
+def _money(state: Any, current: int, *, owed: int = 0) -> Any:
+    """`current` kroner on the current account, no savings, and `owed` on the card."""
+    book = section(state, LedgerSection)
+    parts = {"system:wage": current} if current else {}
+    card = Balance(amount=owed, parts={"system:card_interest": owed} if owed else {})
+    return with_section(
+        state,
+        book.model_copy(
+            update={
+                "current": Balance(amount=current, parts=parts),
+                "savings": Balance(),
+                "card": card,
+            }
+        ),
+    )
+
+
+def _card(state: Any, *, use_on: bool = True) -> Any:
+    """A card with a 10 000 kr limit, its use on or off."""
+    month = section(state, GameCore).current_month
+    card = Card(
+        taken_month=month,
+        limit=10000,
+        payment=CardPayment(mode="full"),
+        choice_seq=1,
+        use_on=use_on,
+    )
+    credit = section(state, CreditSection)
+    return with_section(state, credit.model_copy(update={"card": card}))
+
+
+def _choose(state: Any, option: int) -> Any:
+    return _apply(state, EventChoiceAction(type="event_choice", option=option))
+
+
+def _repair_entries(state: Any) -> list[tuple[str | None, int]]:
+    """The repair's purchase entries, (source, kroner): `current` or `card`."""
+    book = section(state, LedgerSection)
+    cause = choice_cause(
+        max(int(c.split(":")[1]) for c in book.choice_money if c.startswith("choice:"))
+    )
+    return [
+        (e.source, e.amount) for e in book.entries if e.cause == cause and e.part == "purchases"
+    ]
+
+
+def _family_money(state: Any) -> object:
+    return merged_facts(state, KERNEL)["family_money_for_event"]
+
+
+def test_card_use_on_family_money_pays_the_repair_and_the_card_owes_nothing() -> None:
+    state = _card(_money(_family_event(LEND_ALL), 1000))
+    asked = _apply(state, _ask())
+    assert section(asked, LedgerSection).current.amount == 3500
+    assert _family_money(asked) == 2500
+    repaired = _choose(asked, REPAIR)
+    book = section(repaired, LedgerSection)
+    # The 2 500 kr repair came from the current account: the card isn't charged for it.
+    assert (book.current.amount, book.card.amount) == (1000, 0)
+    assert _repair_entries(repaired) == [("current", 2500)]
+    assert book.family_loan.amount == 2500
+    assert _family_money(repaired) == 0
+    assert cause_link_errors(repaired) == []
+
+
+def test_family_money_below_the_cost_pays_its_part_and_the_rest_goes_on_the_card() -> None:
+    state = _card(_money(_family_event(GIFT), 1000))
+    asked = _apply(state, _ask())
+    assert _family_money(asked) == 1250
+    repaired = _choose(asked, REPAIR)
+    book = section(repaired, LedgerSection)
+    assert (book.current.amount, book.card.amount) == (1000, 1250)
+    assert _repair_entries(repaired) == [("current", 1250), ("card", 1250)]
+
+
+def test_family_money_unlocks_a_repair_when_the_rest_fits_on_the_card() -> None:
+    # Room 1 250 kr on the card and nothing on the account: locked until mum's gift of
+    # 1 250 kr pays the first half (the view and the choice read the same check).
+    state = _card(_money(_family_event(GIFT), 0, owed=8750))
+    assert _view(state).event.options[REPAIR].locked
+    asked = _apply(state, _ask())
+    shown = _view(asked).event.options[REPAIR]
+    assert (shown.locked, shown.missing_text) == (False, None)
+    book = section(_choose(asked, REPAIR), LedgerSection)
+    assert (book.current.amount, book.card.amount) == (0, 10000)
+
+
+def test_without_family_money_the_repair_goes_on_the_card_as_before() -> None:
+    state = _card(_money(_family_event(NO), 1000))
+    asked = _apply(state, _ask())
+    assert _family_money(asked) == 0
+    repaired = _choose(asked, REPAIR)
+    book = section(repaired, LedgerSection)
+    assert (book.current.amount, book.card.amount) == (1000, 2500)
+    assert _repair_entries(repaired) == [("card", 2500)]
+
+
+def test_card_use_off_pays_the_repair_from_the_accounts_as_before() -> None:
+    for roll in (LEND_ALL, NO):
+        state = _card(_money(_family_event(roll), 3000), use_on=False)
+        repaired = _choose(_apply(state, _ask()), REPAIR)
+        book = section(repaired, LedgerSection)
+        assert book.card.amount == 0
+        assert _repair_entries(repaired) == [("current", 2500)]
+
+
+def test_a_free_option_leaves_family_money_on_the_account() -> None:
+    state = _card(_money(_family_event(LEND_ALL), 1000))
+    kept = _choose(_apply(state, _ask()), FREE)
+    book = section(kept, LedgerSection)
+    assert (book.current.amount, book.card.amount) == (3500, 0)
+    assert _family_money(kept) == 0
+
+
+def test_asking_again_or_choosing_again_moves_no_money_twice() -> None:
+    state = _card(_money(_family_event(LEND_ALL), 1000))
+    asked = _apply(state, _ask())
+    again = _apply(asked, _ask())
+    assert section(again, LedgerSection) == section(asked, LedgerSection)
+    assert _family_money(again) == 2500
+    repaired = _choose(again, REPAIR)
+    assert (section(repaired, LedgerSection).current.amount, _family_money(repaired)) == (1000, 0)
+    # The event is answered: no second choice, and asking now is refused.
+    assert _refused(repaired, EventChoiceAction(type="event_choice", option=REPAIR)) == (
+        "already_chosen"
+    )
+    assert _refused(repaired, _ask()) == "already_chosen"
+
+
+def test_family_money_does_not_carry_into_the_next_month() -> None:
+    """Mum's answer belongs to its month: the same event open in month 3 reads 0."""
+    asked = _apply(_card(_money(_family_event(LEND_ALL), 1000)), _ask())
+    assert _family_money(asked) == 2500
+    core = section(asked, GameCore)
+    later = with_section(asked, core.model_copy(update={"current_month": 3}))
+    assert _family_money(later) == 0
+    assert _family_money(with_event(later, FAMILY_EVENT_ID)) == 0
+
+
+def test_only_the_events_own_options_pay_family_money_first() -> None:
+    """Any other cost (an open option, a crisis step) gets the plain context: with the fact
+    set, a card-payable cost still goes whole on the card."""
+    state = _card(_money(_family_event(LEND_ALL), 1000))
+    asked = _apply(state, _ask())
+    ctx = KernelContext(
+        content=family_content_set().libraries["v1"],
+        config=family_content_set().configs["v1"],
+        facts=merged_facts(asked, KERNEL),
+        draws=Draws(SEED),
+    )
+    cost = MoneyParams(amount=-2500, card_payable=True)
+    plain = section(apply_money(asked, cost, "choice:99", ctx), LedgerSection)
+    assert (plain.current.amount, plain.card.amount) == (3500, 2500)
+    event = section(apply_money(asked, cost, "choice:99", for_event(ctx)), LedgerSection)
+    assert (event.current.amount, event.card.amount) == (1000, 0)
 
 
 def _loan_month(current: int) -> Any:

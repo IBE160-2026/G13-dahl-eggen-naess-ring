@@ -10,7 +10,12 @@
   the current account plus savings, #123). Story 7.2: a `card_payable` cost while card
   use is on (`ledger.card_use`, from `credit`'s facts) goes whole on the card when it fits
   under the room left, and is possible then too; one that doesn't fit is paid whole from
-  the accounts, and the ledger marks it declined for the result screen.
+  the accounts, and the ledger marks it declined for the result screen. #541 (the group's
+  decision 2026-12-13, so the player doesn't owe both family and the card): in the open
+  event's own options (`for_event`, from `event_choice` and the event screen), the kroner
+  family gave for that event this month (`credit`'s fact `family_money_for_event`) pay a
+  card-payable cost from the accounts first, and only the rest follows the card as above
+  (`ledger.pay`'s `accounts_first`). No other cost reads it.
 - `monthly_cost`: a cost a month (> 0). It isn't paid at the pick: it is stored in the
   `life` section with the choice's cause, and `money`'s everyday-cost step charges it from
   the next month on. Always possible.
@@ -22,6 +27,8 @@ else. Wellbeing isn't an effect: it is a kernel writer (Story 2.7), so `stress` 
 `social` stay option fields stored on the choice record.
 """
 
+from dataclasses import replace
+from types import MappingProxyType
 from typing import Any, Self
 
 from pydantic import BaseModel, Field, model_validator
@@ -29,12 +36,17 @@ from pydantic import BaseModel, Field, model_validator
 from app.features.life.engine.section import LifeSection, RecurringCost
 from app.shared.engine import ledger
 from app.shared.engine.content_model import EffectParams, Name, Text
+from app.shared.engine.context import KernelContext, ViewContext
 from app.shared.engine.state import GameCore, section, with_section
 
 MONEY = "money"
 MONTHLY_COST = "monthly_cost"
 FLAG_SET = "flag_set"
 FLAG_CLEAR = "flag_clear"
+# #541: `credit`'s fact, the kroner family gave for the open event this month.
+FAMILY_MONEY_FACT = "family_money_for_event"
+# The key `for_event` copies it to, so only the open event's own options read it.
+_EVENT_FAMILY_MONEY = "life:event_family_money"
 
 
 class MoneyParams(EffectParams):
@@ -117,6 +129,29 @@ class FlagClearParams(FlagParams):
         return (FLAG_CLEAR, 0)
 
 
+# --- the open event's own options (#541) --------------------------------------------------
+
+
+def for_event[C: (KernelContext, ViewContext)](ctx: C) -> C:
+    """`ctx` for the open event's own options (#541): the kroner family gave for the event
+    this month (`credit`'s fact) reach the `money` effect, which pays a card-payable cost
+    from the accounts first up to them. Every other caller (an open option, a crisis step)
+    passes its `ctx` as it is, so no other cost reads them."""
+    family = ctx.facts.get(FAMILY_MONEY_FACT, 0)
+    if not isinstance(family, int) or family <= 0:
+        return ctx
+    return replace(ctx, facts=MappingProxyType({**ctx.facts, _EVENT_FAMILY_MONEY: family}))
+
+
+def accounts_first(params: MoneyParams, ctx: Any) -> int:
+    """The kroner a card-payable cost pays from the accounts before the card (#541): the
+    family money `for_event` passed on, else 0."""
+    if not params.card_payable:
+        return 0
+    family = ctx.facts.get(_EVENT_FAMILY_MONEY, 0)
+    return family if isinstance(family, int) else 0
+
+
 # --- possible ---------------------------------------------------------------------------
 
 
@@ -127,10 +162,14 @@ def _card(params: MoneyParams, ctx: Any) -> ledger.CardUse | None:
 
 def money_possible(state: BaseModel, params: MoneyParams, ctx: Any) -> bool:
     """Money in always fits; a cost only if the card takes it whole (a card-payable one,
-    card use on, Story 7.2) or the current account and savings together cover it (FR-45,
-    Story 3.4): the one ledger function the view's «Mangler» reads."""
+    card use on, Story 7.2), or what is left after family's money for the event (#541),
+    or the current account and savings together cover it (FR-45, Story 3.4): the one
+    ledger function the view's «Mangler» reads."""
     cost = params.cost()
-    return cost == 0 or ledger.missing_for_choice(state, cost, card=_card(params, ctx)) == 0
+    missing = ledger.missing_for_choice(
+        state, cost, card=_card(params, ctx), accounts_first=accounts_first(params, ctx)
+    )
+    return cost == 0 or missing == 0
 
 
 def always_possible(state: BaseModel, params: EffectParams, ctx: Any) -> bool:
@@ -150,6 +189,7 @@ def apply_money[S: BaseModel](state: S, params: MoneyParams, cause: str, ctx: An
             part="purchases",
             row="choice",
             card=_card(params, ctx),
+            accounts_first=accounts_first(params, ctx),
         )
     return ledger.receive(state, params.amount, cause=cause, flow_class="in", part="other")
 

@@ -1,6 +1,7 @@
 """The card as a payment source in `ledger.pay()` (Story 7.2, AD-9, FR-26, FR-45, rule 5,
 rule 16, worked example 27): whole purchases on the card when they fit, never split,
-declined ones paid by their row, spending split, and the one check the plan reads.
+declined ones paid by their row, spending split, and the one check the plan reads. #541:
+a choice with family's money for its event pays that much from the accounts first.
 
 Test states are built from a stub kernel with no slices; balances are set by hand.
 """
@@ -201,6 +202,89 @@ def test_missing_in_order_pays_like_pay_does() -> None:
     assert missing_in_order(state, items, None) == [271, 0, 400]
     # A free item always fits.
     assert missing_in_order(_state(), [(0, False)], None) == [0]
+
+
+# --- #541: family's money for the event pays from the accounts before the card -----------
+
+
+def _repair(state: Any, amount: int, first: int, *, card: CardUse | None = CARD) -> Any:
+    return ledger.pay(
+        state,
+        amount,
+        cause=CONCERT,
+        flow_class="out",
+        part="purchases",
+        row="choice",
+        card=card,
+        accounts_first=first,
+    )
+
+
+def test_accounts_first_pays_the_whole_cost_from_the_accounts_and_nothing_on_the_card() -> None:
+    book = _book(_repair(_state(current=3500), 2500, 2500))
+    assert (book.current.amount, book.card.amount) == (1000, 0)
+    assert [(e.source, e.amount, e.card_declined) for e in book.entries] == [
+        ("current", 2500, False)
+    ]
+    assert book.choice_money[CONCERT] == -2500
+
+
+def test_accounts_first_below_the_cost_puts_only_the_rest_on_the_card() -> None:
+    book = _book(_repair(_state(current=2250), 2500, 1250))
+    assert (book.current.amount, book.card.amount) == (1000, 1250)
+    assert book.card.parts == {CONCERT: 1250}
+    assert [(e.source, e.amount) for e in book.entries] == [("current", 1250), ("card", 1250)]
+    # Both entries are the choice's purchase: the choice still cost 2 500 kr in all.
+    assert book.totals["out"]["purchases"] == 2500
+    assert book.choice_money[CONCERT] == -2500
+
+
+def test_the_rest_that_doesnt_fit_on_the_card_is_paid_by_the_row_and_declined() -> None:
+    # Room 1 000 kr, 1 250 kr left after family's 1 250: the rest is paid from the accounts.
+    state = _repair(_state(current=1500, savings=1000, owed=9000), 2500, 1250)
+    book = _book(state)
+    assert book.card.amount == 9000
+    assert (book.current.amount, book.savings.amount) == (0, 0)
+    assert [e.card_declined for e in book.entries if e.part == "purchases"] == [False, True]
+
+
+def test_accounts_first_is_limited_to_what_the_accounts_hold() -> None:
+    # Family's 2 500 was spent elsewhere: the 500 left pays first, the rest goes on the card.
+    book = _book(_repair(_state(current=500), 2500, 2500))
+    assert (book.current.amount, book.card.amount) == (0, 2000)
+
+
+def test_accounts_first_changes_nothing_without_the_card_or_at_0() -> None:
+    off = _book(_repair(_state(current=3000), 2500, 2500, card=None))
+    plain = _book(_buy(_state(current=3000), 2500, card=None))
+    assert (off.current.amount, off.card.amount) == (plain.current.amount, plain.card.amount)
+    on = _book(_repair(_state(current=3000), 2500, 0))
+    assert (on.current.amount, on.card.amount) == (3000, 2500)
+
+
+def test_only_a_choice_pays_from_the_accounts_before_the_card() -> None:
+    with pytest.raises(ledger.LedgerError):
+        ledger.pay(
+            _state(current=3000),
+            2500,
+            cause=COST,
+            flow_class="out",
+            part="costs",
+            row="always",
+            card=CARD,
+            accounts_first=2500,
+        )
+
+
+def test_missing_for_choice_reads_accounts_first_as_pay_does() -> None:
+    # Accounts 1 250 (family's gift), room 1 250: the rest fits, so nothing is missing.
+    state = _state(current=1250, owed=8750)
+    assert missing_for_choice(state, 2500, card=CARD) == 1250
+    assert missing_for_choice(state, 2500, card=CARD, accounts_first=1250) == 0
+    paid = _book(_repair(state, 2500, 1250))
+    assert (paid.current.amount, paid.card.amount) == (0, 10000)
+    # Without the card the accounts must cover it all, as before.
+    assert missing_for_choice(state, 2500, accounts_first=1250) == 1250
 
 
 # --- Story 7.3: the consumer loan's two rows ---------------------------------------------

@@ -2164,6 +2164,7 @@ So that I learn what family can and can't do (FR-27).
 **And** while a family loan runs, family can still give advice or a gift but lends nothing more
 **And** asking family in a regular event when they can't help is not the month's real choice, and the event stays open for another option
 **And** *(changed 2026-12-13, #418, the group's decision)* a loan or a gift isn't the month's real choice either: the money lands on the current account at once under `system:family`, the event stays open with the answer under the option, and the option picked next (the repair) can spend it
+**And** *(changed 2026-12-13, #541, the group's decision so the player doesn't owe twice)* with card use on, that option's cost is paid from the current account first, up to what family gave, and only the rest goes on the card (FR-45); a free or cheaper option leaves what's over on the current account
 
 **Given** a family loan taken in month M
 **When** the instalments run

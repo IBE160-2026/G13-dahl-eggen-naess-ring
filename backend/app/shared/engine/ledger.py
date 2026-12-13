@@ -37,6 +37,11 @@ part) from `FLOW_PARTS`:
   card purchase raises the card under the payment's cause, with its own flow class and
   part (`out` counts when the purchase is made), entry `card → outside`.
   `missing_for_choice` and `missing_in_order` answer with the card the same way.
+  #541 (the group's decision 2026-12-13) adds one split: row `choice` with `card` and
+  `accounts_first` (the kroner family gave for the event, passed by `life` for the open
+  event's own options only) pays that much from the accounts first, as far as they hold
+  it, and only the rest goes on the card as above, so family's money pays the repair and
+  the player doesn't owe the card for it too. `missing_for_choice` takes the same argument.
 - Story 7.4 adds the family loan, a second debt balance (rule 4, FR-27, FR-45): `lend`
   pays a loan out (the current account and the debt rise by the same amount,
   `internal/transfer`, entry `family_loan → current`: borrowed money is never `in` or
@@ -605,6 +610,7 @@ def pay[S: BaseModel](
     part: str,
     row: PayRow = "current",
     card: CardUse | None = None,
+    accounts_first: int = 0,
 ) -> S:
     """Money out of the current account, paid by `cause`, by FR-45's `row`.
 
@@ -626,6 +632,10 @@ def pay[S: BaseModel](
     row with the entry marked `card_declined`; `current` puts what fits on the card and
     the rest on the current account, never marked.
 
+    `accounts_first` (#541), only for `choice` with `card`: the lower of it, `amount` and
+    what the accounts hold is paid by `choice` from the accounts first (its own entry), and
+    only the rest is paid with `card` as above. 0 (the default) changes nothing.
+
     `family_loan`, `consumer_loan` and `payment_plan` (Stories 7.4, 7.3 and 7.8) pay their
     loan as `card` pays the card; `consumer_loan_instalment` and `payment_plan_instalment`
     (Stories 7.3 and 7.8) pay theirs as `always` pays: never more than it owes, but charged
@@ -639,6 +649,14 @@ def pay[S: BaseModel](
     if card is not None:
         if debt is not None:
             raise LedgerError("the card can't pay a debt")
+        first = _accounts_first(state, amount, accounts_first)
+        if first:
+            if row != "choice":
+                raise LedgerError("only a choice pays from the accounts before the card")
+            state = pay(state, first, cause=cause, flow_class=flow_class, part=part, row=row)
+            amount -= first
+            if not amount:
+                return state
         room = card_room(state, card)
         if row == "current":
             on_card = min(amount, room)
@@ -714,13 +732,24 @@ def money_for_choices(state: BaseModel) -> int:
     return max(ledger.current.amount + ledger.savings.amount, 0)
 
 
-def missing_for_choice(state: BaseModel, cost: int, *, card: CardUse | None = None) -> int:
+def _accounts_first(state: BaseModel, amount: int, accounts_first: int) -> int:
+    """What a choice pays from the accounts before the card (#541): the lower of
+    `accounts_first`, `amount` and what the accounts hold, never below 0."""
+    return max(min(accounts_first, amount, money_for_choices(state)), 0)
+
+
+def missing_for_choice(
+    state: BaseModel, cost: int, *, card: CardUse | None = None, accounts_first: int = 0
+) -> int:
     """What a choice costing `cost` lacks (FR-45, #123): 0 when it can be paid, else the
     kroner for «Mangler … kr». The lock, the text and the refusal all read this. With
     `card` (a card-payable item while card use is on, Story 7.2) it is also 0 when the
-    card takes the whole cost; else the accounts must cover it, as `pay` does."""
-    if card is not None and cost <= card_room(state, card):
-        return 0
+    card takes the whole cost, or (#541) what is left after `accounts_first` is paid from
+    the accounts, as `pay` does; else the accounts must cover it all."""
+    if card is not None:
+        first = _accounts_first(state, cost, accounts_first)
+        if cost - first <= card_room(state, card):
+            return 0
     return max(cost - money_for_choices(state), 0)
 
 

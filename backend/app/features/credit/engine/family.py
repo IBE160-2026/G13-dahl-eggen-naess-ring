@@ -47,7 +47,16 @@ above the lower of what is left and what the current account and savings hold. I
 once with no fee by row `family_loan` (`system:family`) and takes the amount off the last
 instalments, so the loan ends sooner.
 
-**Facts:** `has_family_loan` and `family_instalment_postponed` (orders 104 and 105).
+**Paying the event with it** (#541, the group's decision 2026-12-13: the player shouldn't
+owe both family and the card for one repair): the fact `family_money_for_event` is the
+kroner a taken loan or gift for the open event brought this month, else 0. `life` passes it
+to the event's own options only, and a card-payable cost there is paid from the accounts
+first up to it; only the rest follows FR-26's card (`ledger.pay`'s `accounts_first`). A
+free or cheaper option leaves what is over on the current account. Once the event is
+answered the fact is 0, and asking again moves nothing, so no money moves twice.
+
+**Facts:** `has_family_loan`, `family_instalment_postponed` and `family_money_for_event`
+(orders 104, 105 and 108).
 """
 
 from decimal import Decimal
@@ -385,6 +394,19 @@ def apply_pay_family_loan[S: BaseModel](
 def has_family_loan(state: BaseModel) -> bool:
     """`has_family_loan`: a family loan is running."""
     return credit_section(state).family_loan is not None
+
+
+def family_money_for_event(state: BaseModel) -> int:
+    """`family_money_for_event` (#541): the kroner family's taken loan or gift for the open
+    month's open event brought (the card warning has none), else 0."""
+    stored = open_event(state)
+    if stored is None or stored.id == CARD_WARNING:
+        return 0
+    month = section(state, GameCore).current_month
+    answer = stored_answer(state, month, stored.id)
+    if answer is None or answer.kind not in MONEY_ANSWERS or not answer.taken:
+        return 0
+    return answer.amount
 
 
 def family_instalment_postponed(state: BaseModel) -> bool:

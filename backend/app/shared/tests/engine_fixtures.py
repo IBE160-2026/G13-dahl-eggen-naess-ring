@@ -1466,9 +1466,10 @@ def library(
 # free option. Not in `REGULAR_EVENTS`, so the drawn events of other tests don't change; a
 # test passes it as `extra_events`.
 FAMILY_EVENT_ID = "E-090"
+# The repair is card-payable, as v1's E-004 (#541: family's money pays it before the card).
 FAMILY_EVENT: dict[str, Any] = regular_event(
     FAMILY_EVENT_ID,
-    regular_option("Reparere", money(-2500)),
+    regular_option("Reparere", money(-2500, card_payable=True)),
     regular_option("Leve med det", stress=2),
     regular_option("Spør mamma", family_help(2500, 6), stress=-1),
     mechanisms=["everyday_spending"],
