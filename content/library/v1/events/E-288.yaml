@@ -1,14 +1,16 @@
 # Year 3 (age 17), Story 8.8: the follow-up of the pair `chores_deal` (after E-287,
 # `pay_chores_deal`). E-287 can make it due in months 29-39, taken in months 31, 34, 37
-# or 40 (18y3m); its age runs to 18y11m. A draft the group may polish (NFR-8).
+# or 40 (18y3m). Fiks #502: its age ran to 18y11m (month 48), so a run whose crises pushed
+# it past month 48 would drop it (`no_fit`); it now runs to 19y11m, as #488 did for E-201.
+# Version 2: the age range is mechanics. A draft the group may polish (NFR-8).
 id: E-288
-version: 1
+version: 2
 type: regular
 title: Mamma betaler for jobben
 text: >-
   Boden er ryddet og malt. Mamma er fornøyd og vil gi deg pengene dere snakket om.
 mechanisms: [wages_and_hours]
-age: {from: 17y3m, to: 18y11m}
+age: {from: 17y3m, to: 19y11m}
 requires_flags: [chores_deal_running]
 sender:
   id: family

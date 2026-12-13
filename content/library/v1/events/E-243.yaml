@@ -1,15 +1,16 @@
 # Story 8.7 (draft, NFR-8): the phone savings pair's follow-up. Every option clears
-# `saving_for_phone`. E-242 can make it due in months 17-32; its age runs to 17y11m
-# (month 36), which leaves room for a push-out.
+# `saving_for_phone`. E-242 can make it due in months 17-32. Fiks #502: its age ran to
+# 17y11m (month 36), so a run whose crises pushed it past month 36 would drop it (`no_fit`);
+# it now runs to 19y11m, as #488 did for E-201. Version 2: the age range is mechanics.
 id: E-243
-version: 1
+version: 2
 type: regular
 title: Spart til ny mobil
 text: >-
   Du har spart en stund nå. En ny mobil koster fortsatt like mye, men du har sett en
   pent brukt mobil til salgs for mye mindre.
 mechanisms: [everyday_spending, saving_and_bsu]
-age: {from: 16y4m, to: 17y11m}
+age: {from: 16y4m, to: 19y11m}
 requires_flags: [saving_for_phone]
 boomerang:
   pair: phone_saving
