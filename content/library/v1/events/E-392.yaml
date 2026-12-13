@@ -49,5 +49,5 @@ options:
         text: Du hjelper til som trener for de minste.
     stress: 1
     social: 3
-    result: Du ble hjelpetrener i stedet for å betale avgift.
+    result: Du ble hjelpetrener i stedet for å betale treningsavgift.
     marker: Hjelpetrener
