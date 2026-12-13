@@ -2,7 +2,7 @@
 title: 'Fiks: the group decisions of 2026-12-13 (#497, #416, #246, #502, #411)'
 type: 'bugfix'
 created: '2026-12-13'
-status: 'in-review'
+status: 'done'
 baseline_commit: '44c51545fbfd62fbde3fbc903e621d8a8eca79ec'
 route: 'dispatch'
 review_loop_iteration: 0
@@ -96,6 +96,18 @@ warnings: ['multiple-goals']
 | 4 | edge-case | an older playthrough's stored `extra_shifts:month` is ignored | low | Rejected: intentional new key so an old value is never misread; pre-playtest, no stored games to keep (noted in the PR). |
 | 5 | edge-case | the spec names T-525 for the summary row's meta; it is T-527 | low | Rejected (the fix edits this build's spec); recorded in Implementation Notes and the PR. |
 | 6 | verification-gap | no gaps | – | – |
+| 7 | blind | #416 docs promise the configured chance; draws count all months left | medium | Same root as 1-2; patched (epics 6.6 too; the spine's #416 note now says it supersedes the old key sentence). |
+| 8 | blind | #416 tests miss a job that ends before December, and use one seed | low | Rejected: the October-start test loops 12 seeds; a test of the remaining loss would only pin the documented limit. |
+| 9 | blind | `extra_shift_month_key()` returns `extra_shifts:pick`; old stored keys orphaned | low | Rejected: cosmetic name; the orphan is intended (row 4). |
+| 10 | blind | `hollow_win` target 355 102 -> 353 800 unexplained; its files not in the review diff | low | Explained in commit 4972085f and the PR (the extra shifts come in other months); the generated files were left out of the review diff on purpose. |
+| 11 | blind | D5/D21 wait while the bank already shows the loan quote from 37 | false | The group's decision for #497 (frozen intent); the brief's «shown first when» for D21 is the first loan offer, and M-130 is that offer. |
+| 12 | blind | a loan paid off before 49 makes D21/D5 vanish until 49 | false | Same as row 3: by design. |
+| 13 | blind | #246 lets a shared-PC session keep guessing at the login rate | medium | Real trade-off of the group's decision; patched by writing it down in addendum edge case 36. |
+| 14 | blind | #246 UX state for the paused sheet unspecified | low | Patched: EXPERIENCE's «Password wrong» row now names it. A login-style hint («lag nytt passord») would be a new text; not added. |
+| 15 | blind | #411 row is not «beside» the evenings row; meta doesn't say which month | low | Patched the EXPERIENCE wording; the meta text is true for both cases (no new texts). |
+| 16 | blind | `live.py` reads `entries[-1]` after `pay` | low | Rejected: `pay` always books its entry last (its contract); the line has a comment. |
+| 17 | blind | #502 `WIDENED` is a fixed list | false | The content check already emits a NOTE for every follow-up whose age ends before month 60 (the generic check); only E-281's is left, by decision. |
+| 18 | blind | spec record incomplete | low | Patched: tasks, notes and this log filled in. |
 
 ## Verification
 
