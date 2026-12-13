@@ -2367,6 +2367,18 @@ MONEY_GOAL_PLACEHOLDERS: dict[str, frozenset[str]] = {
     "goal.before_plan": frozenset({"percent"}),
 }
 
+# A paid purchase's confirm sheet (#382): the heading, the price line with the name, which
+# account pays (the current account, both with their amounts, or savings alone) and the
+# line saying it can't be undone. The engine fills the kroner with `format_kroner`.
+MONEY_PURCHASE_PLACEHOLDERS: dict[str, frozenset[str]] = {
+    "purchase.heading": frozenset(),
+    "purchase.price": frozenset({"option", "amount"}),
+    "purchase.from_current": frozenset(),
+    "purchase.from_both": frozenset({"current", "savings"}),
+    "purchase.from_savings": frozenset(),
+    "purchase.final": frozenset(),
+}
+
 # The hub's spending chip (Story 6.3): its word after the amount, «−6 339 kr brukt».
 MONEY_CHIP_KEYS: tuple[str, ...] = ("chip.spending",)
 # The job view (Story 6.3): each job option's workplace and role (a key has at most two
@@ -2437,6 +2449,9 @@ BELONGINGS_PLACEHOLDERS: dict[str, frozenset[str]] = {
     "moped.costs": frozenset({"amount"}),
     "moped.costs_shared": frozenset({"amount"}),
     "moped.sell": frozenset(),
+    # The buy rows' buttons, naming what is bought (#382).
+    "moped.used_buy": frozenset(),
+    "moped.new_buy": frozenset(),
     "sheet.heading": frozenset(),
     "sheet.value": frozenset({"amount"}),
     "sheet.changes": frozenset(),
@@ -2644,7 +2659,8 @@ REQUIRED_TEXT_KEYS: dict[str, tuple[str, ...]] = {
     # BSU's texts (`MONEY_BSU_PLACEHOLDERS`), Story 3.3 the spending level's and the
     # bills line (`MONEY_SPENDING_KEYS`), Story 3.4 the automatic transfer's summary line
     # (`MONEY_COVER_KEYS`), Story 3.5 the unexpected expense's (`MONEY_UNEXPECTED_KEYS`)
-    # and Story 3.6 the life-goal card's (`MONEY_GOAL_PLACEHOLDERS`).
+    # and Story 3.6 the life-goal card's (`MONEY_GOAL_PLACEHOLDERS`); #382 a paid
+    # purchase's confirm sheet (`MONEY_PURCHASE_PLACEHOLDERS`).
     "money": (
         "account.current",
         "account.current_sub",
@@ -2664,6 +2680,7 @@ REQUIRED_TEXT_KEYS: dict[str, tuple[str, ...]] = {
         *MONEY_CARD_KEYS,
         *MONEY_GOAL_PLACEHOLDERS,
         *MONEY_CHIP_KEYS,
+        *MONEY_PURCHASE_PLACEHOLDERS,
     ),
     # Surface 23, the year end (Story 4.1): the heading («2026 er over»), the glad mirror's
     # text alternative and marker, the money chips (in, out, interest earned) and the row
@@ -2756,9 +2773,11 @@ TEXT_KIND_PLACEHOLDERS: dict[str, frozenset[str]] = {
     # Config's yearly rates; the bank's live figures (balances, interest) are statuses
     # beside the text (AD-13), except in the BSU's sentences (Story 3.2), whose figures
     # the engine fills with `format_kroner` (each key's own set below), and the life-goal
-    # card's goal name, month and percent (Story 3.6).
+    # card's goal name, month and percent (Story 3.6), and a purchase's confirm sheet (#382).
     "money": frozenset({"rate"}).union(
-        *MONEY_BSU_PLACEHOLDERS.values(), *MONEY_GOAL_PLACEHOLDERS.values()
+        *MONEY_BSU_PLACEHOLDERS.values(),
+        *MONEY_GOAL_PLACEHOLDERS.values(),
+        *MONEY_PURCHASE_PLACEHOLDERS.values(),
     ),
     "year_end": frozenset({"year", "nickname", "amount", "average", "threshold"}),
     # Teaser figures (age, price) are view fields, never placeholders (AD-13).
@@ -2847,6 +2866,7 @@ TEXT_KEY_PLACEHOLDERS: dict[tuple[str, str], frozenset[str]] = {
     ("money", "sheet.bsu"): frozenset({"rate"}),
     **{("money", key): allowed for key, allowed in MONEY_BSU_PLACEHOLDERS.items()},
     **{("money", key): allowed for key, allowed in MONEY_GOAL_PLACEHOLDERS.items()},
+    **{("money", key): allowed for key, allowed in MONEY_PURCHASE_PLACEHOLDERS.items()},
     ("phone", "inbox.new"): frozenset({"month"}),
     ("phone", "inbox.earlier"): frozenset(),
     **{("phone", key): allowed for key, allowed in PHONE_OPTION_PLACEHOLDERS.items()},

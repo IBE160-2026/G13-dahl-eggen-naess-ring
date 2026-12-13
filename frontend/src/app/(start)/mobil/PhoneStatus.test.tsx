@@ -1,11 +1,15 @@
 // /mobil through the real game store (Story 5.1): the inbox under the event and result
 // gates, and the full-screen gates that send the player to /hjem. The client's calls are
 // mocked as in BankStatus.test.tsx. Story 6.2: an invitation's thread.
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { GameApiResult, GameRequest, PlayerView } from "@/shared/api/client";
-import { GIFT_MOPED_TAKEN_MESSAGE, optionTakenMessage } from "@/shared/api/messages";
+import {
+  GIFT_MOPED_TAKEN_MESSAGE,
+  optionTakenMessage,
+  STILL_TRYING_MESSAGE,
+} from "@/shared/api/messages";
 import {
   APRIL_DONE_VIEW,
   COMPLETED_VIEW,
@@ -93,7 +97,7 @@ describe("/mobil, the inbox", () => {
 });
 
 describe("/mobil/[id], an offer's thread (Story 5.4)", () => {
-  it("«Kjøp» sends take_option, then the card shows «Kjøpt.» and takes focus", async () => {
+  it("«Kjøp opplevelsen» asks in a sheet that sends take_option, then the card shows «Kjøpt.» and takes focus", async () => {
     const user = userEvent.setup();
     const before = withOption(HUB_VIEW, EXPERIENCE.available);
     const after = {
@@ -106,16 +110,55 @@ describe("/mobil/[id], an offer's thread (Story 5.4)", () => {
       data: envelope(after, { result: { result_id: null, replayed: false } }),
     });
     render(<PhoneStatus messageKey="m44-0" />);
-    await user.click(await screen.findByRole("button", { name: "Kjøp Den store opplevelsen" }));
+    await user.click(
+      await screen.findByRole("button", { name: "Kjøp opplevelsen Den store opplevelsen" }),
+    );
+    // #382: the purchase asks once in its sheet; only the sheet's button sends.
+    expect(postAction).not.toHaveBeenCalled();
+    const sheet = within(screen.getByRole("dialog", { name: "Vil du kjøpe dette?" }));
+    await user.click(sheet.getByRole("button", { name: "Kjøp opplevelsen" }));
     expect(postAction.mock.calls[0][0]).toMatchObject({
       action: { type: "take_option", option: "experience" },
     });
     await waitFor(() => expect(screen.getByText("Kjøpt.")).toBeInTheDocument());
+    expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.queryByRole("button", { name: /Kjøp/ })).toBeNull();
     expect(announce).toHaveBeenCalledWith(optionTakenMessage("Den store opplevelsen"));
     await waitFor(() =>
       expect(screen.getByText("Kjøpt.").closest("[tabindex='-1']")).toHaveFocus(),
     );
+  });
+});
+
+describe("/mobil/[id], a slow purchase in the thread (issue 382)", () => {
+  it("reads «Prøver fortsatt …» in its sheet, whose «Prøv igjen» resends take_option", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      getGameAnswer.mockResolvedValue({
+        kind: "ok",
+        data: envelope(withOption(HUB_VIEW, EXPERIENCE.available)),
+      });
+      postAction.mockReturnValue(new Promise(() => {}));
+      render(<PhoneStatus messageKey="m44-0" />);
+      await user.click(
+        await screen.findByRole("button", { name: "Kjøp opplevelsen Den store opplevelsen" }),
+      );
+      const sheet = within(screen.getByRole("dialog", { name: "Vil du kjøpe dette?" }));
+      await user.click(sheet.getByRole("button", { name: "Kjøp opplevelsen" }));
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(5000);
+      });
+      expect(sheet.getByRole("button", { name: STILL_TRYING_MESSAGE })).toBeInTheDocument();
+      await user.click(sheet.getByRole("button", { name: "Prøv igjen" }));
+      await waitFor(() => expect(postAction).toHaveBeenCalledTimes(2));
+      expect(postAction.mock.calls[1][0].action).toEqual({
+        type: "take_option",
+        option: "experience",
+      });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

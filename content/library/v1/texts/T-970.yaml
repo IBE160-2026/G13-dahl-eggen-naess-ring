@@ -1,0 +1,9 @@
+# A paid purchase's confirm sheet (#382, EXPERIENCE «Open options»): its heading. The
+# sheet opens from every row in «Kan kjøpes eller selges» that costs money, and from the
+# same option's card in its offer's thread. A draft the group may polish.
+id: T-970
+version: 1
+kind: money
+key: purchase.heading
+placeholders: []
+text: "Vil du kjøpe dette?"

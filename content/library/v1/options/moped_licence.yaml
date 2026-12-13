@@ -5,13 +5,15 @@
 # account with savings covering the rest, never on credit. The effect stores the licence
 # in `belongings`, so `has_moped_licence` follows and marks the item held. M-080 offers
 # it. A draft the group may polish.
+# #382: the button names what is bought and opens a confirm sheet first; its text is a
+# draft the group may polish.
 id: moped_licence
 version: 1
 rule: once
 held_flag: has_moped_licence
 name: Mopedlappen
 description: Kjøretimer, obligatorisk kurs og selve lappen, så du kan kjøre moped.
-action: Kjøp
+action: Kjøp mopedlappen
 tip: Med mopedlappen kan du kjøpe moped, men den koster forsikring hver måned og bensin deler av året.
 effects:
   - {kind: licence, licence: moped}

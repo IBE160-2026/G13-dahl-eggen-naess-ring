@@ -5862,6 +5862,16 @@
           "locked": {
             "type": "boolean",
             "title": "Locked"
+          },
+          "confirm": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PurchaseConfirmView"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -6009,6 +6019,16 @@
           "locked": {
             "type": "boolean",
             "title": "Locked"
+          },
+          "confirm": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PurchaseConfirmView"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -7112,6 +7132,33 @@
           "year"
         ],
         "title": "PlayerView"
+      },
+      "PurchaseConfirmView": {
+        "properties": {
+          "heading": {
+            "type": "string",
+            "title": "Heading"
+          },
+          "lines": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Lines"
+          },
+          "confirm_label": {
+            "type": "string",
+            "title": "Confirm Label"
+          }
+        },
+        "type": "object",
+        "required": [
+          "heading",
+          "lines",
+          "confirm_label"
+        ],
+        "title": "PurchaseConfirmView",
+        "description": "A paid purchase's confirm sheet (#382): what the sheet shows before the row's action\nis sent."
       },
       "QuitJobAction": {
         "description": "Quit the job held, from next month.",

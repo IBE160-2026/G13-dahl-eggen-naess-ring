@@ -80,3 +80,36 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* The confirm sheet (#382): the price line over a hairline, then which account pays and the
+   line saying it can't be undone, as the moped's sell sheet. */
+.sheetPrice {
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--color-hairline);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.sheetLine {
+  margin-top: var(--space-4);
+}
+
+.sheetLine + .sheetLine {
+  margin-top: var(--space-2);
+}
+
+.sheetButtons {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+}
+
+@media (width >= 480px) {
+  .sheetButtons {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.chromeGap {
+  margin-top: var(--space-3);
+}

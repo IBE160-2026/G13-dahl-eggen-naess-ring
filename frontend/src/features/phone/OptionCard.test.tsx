@@ -1,14 +1,17 @@
 // An open option (Story 5.4): each status as the bank's row and the offer's card show it,
-// and «Kjøp» sending `take_option`. The client's calls are mocked as in
+// and «Kjøp» sending `take_option`. #382: a paid option asks once in its confirm sheet, and
+// only the sheet's button sends. The client's calls are mocked as in
 // BankStatus.test.tsx; the store holds the view the option is sent from.
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { GameApiResult, GameRequest, PlayerView } from "@/shared/api/client";
 import { optionTakenMessage } from "@/shared/api/messages";
+import { OFFLINE_BAR_ID } from "@/shared/ui/OfflineBar/OfflineBar";
 import { acceptEnvelope, nextSeq } from "@/shared/api/store";
 import {
   EXPERIENCE,
+  EXPERIENCE_CONFIRM,
   HUB_VIEW,
   envelope,
   plain,
@@ -74,7 +77,22 @@ function show(option: OpenOption, variant: "row" | "card" = "card", offline = fa
   return onTaken;
 }
 
-const buy = (name = "Kjøp Den store opplevelsen") => screen.getByRole("button", { name });
+const buy = (name = "Kjøp opplevelsen Den store opplevelsen") =>
+  screen.getByRole("button", { name });
+const sheet = () => screen.getByRole("dialog", { name: EXPERIENCE_CONFIRM.heading });
+const confirmButton = () =>
+  within(sheet()).getByRole("button", { name: EXPERIENCE_CONFIRM.confirm_label });
+/** The view after the experience is bought. */
+function bought(): void {
+  const after: PlayerView = {
+    ...withOption(HUB_VIEW, EXPERIENCE.taken, []),
+    state_version: VIEW.state_version + 1,
+  };
+  postAction.mockResolvedValue({
+    kind: "ok",
+    data: envelope(after, { result: { result_id: null, replayed: false } }),
+  });
+}
 
 describe("OptionCard (Story 5.4)", () => {
   it("available: the name, the price, the description, the tip and «Kjøp»", () => {
@@ -131,18 +149,99 @@ describe("OptionCard (Story 5.4)", () => {
     expect(postAction).not.toHaveBeenCalled();
   });
 
-  it("«Kjøp» sends take_option, announces the purchase and hands focus on", async () => {
+  it("«Kjøp» opens the confirm sheet and sends nothing yet (issue 382)", async () => {
     const user = userEvent.setup();
-    const after: PlayerView = {
-      ...withOption(HUB_VIEW, EXPERIENCE.taken, []),
-      state_version: VIEW.state_version + 1,
-    };
-    postAction.mockResolvedValue({
-      kind: "ok",
-      data: envelope(after, { result: { result_id: null, replayed: false } }),
-    });
+    show(EXPERIENCE.available);
+    expect(buy()).toHaveAttribute("aria-haspopup", "dialog");
+    await user.click(buy());
+    const dialog = sheet();
+    expect(dialog).toBeVisible();
+    // The body is read with the title: the price, which account pays, and no undo.
+    expect(dialog).toHaveAccessibleDescription(EXPERIENCE_CONFIRM.lines.join(" "));
+    const buttons = within(dialog)
+      .getAllByRole("button")
+      .filter((b) => b.textContent !== "");
+    // Safe first: «Avbryt», then the purchase.
+    expect(buttons.map((b) => b.textContent)).toEqual(["Avbryt", "Kjøp opplevelsen"]);
+    expect(dialog).toContainElement(document.activeElement as HTMLElement);
+    expect(postAction).not.toHaveBeenCalled();
+  });
+
+  it("«Avbryt» closes the sheet, sends nothing and gives focus back to «Kjøp»", async () => {
+    const user = userEvent.setup();
+    show(EXPERIENCE.available);
+    await user.click(buy());
+    await user.click(within(sheet()).getByRole("button", { name: "Avbryt" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(buy()).toHaveFocus();
+    expect(postAction).not.toHaveBeenCalled();
+  });
+
+  it("tells the caller when the sheet opens and closes, also when the row leaves with it open", async () => {
+    const user = userEvent.setup();
+    const onSheetOpenChange = vi.fn();
+    const card = (option: OpenOption) => (
+      <OptionCard
+        view={VIEW}
+        option={option}
+        variant="card"
+        saving={false}
+        offline={false}
+        onSheetOpenChange={onSheetOpenChange}
+      />
+    );
+    const { rerender, unmount } = render(card(EXPERIENCE.available));
+    await user.click(buy());
+    expect(onSheetOpenChange).toHaveBeenLastCalledWith(true);
+    await user.click(within(sheet()).getByRole("button", { name: "Avbryt" }));
+    expect(onSheetOpenChange).toHaveBeenLastCalledWith(false);
+    await user.click(buy());
+    expect(onSheetOpenChange).toHaveBeenLastCalledWith(true);
+    // Another device took it: the sheet goes with the confirm part.
+    rerender(card(EXPERIENCE.taken));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(onSheetOpenChange).toHaveBeenLastCalledWith(false);
+    unmount();
+  });
+
+  it("offline with the sheet open: its button is locked by the offline bar, and Esc still closes it", async () => {
+    const user = userEvent.setup();
+    const card = (offline: boolean) => (
+      <OptionCard
+        view={VIEW}
+        option={EXPERIENCE.available}
+        variant="card"
+        saving={false}
+        offline={offline}
+      />
+    );
+    const { rerender } = render(card(false));
+    await user.click(buy());
+    rerender(card(true));
+    const confirm = confirmButton();
+    expect(confirm).toHaveAttribute("aria-disabled", "true");
+    expect(confirm).toHaveAttribute("aria-describedby", OFFLINE_BAR_ID);
+    await user.click(confirm);
+    expect(postAction).not.toHaveBeenCalled();
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("Esc closes the sheet and sends nothing", async () => {
+    const user = userEvent.setup();
+    show(EXPERIENCE.available);
+    await user.click(buy());
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(postAction).not.toHaveBeenCalled();
+  });
+
+  it("the sheet's button sends take_option, announces the purchase, closes and hands focus on", async () => {
+    const user = userEvent.setup();
+    bought();
     const onTaken = show(EXPERIENCE.available);
     await user.click(buy());
+    await user.click(confirmButton());
     expect(postAction.mock.calls[0][0]).toMatchObject({
       action: { type: "take_option", option: "experience" },
     });
@@ -150,6 +249,64 @@ describe("OptionCard (Story 5.4)", () => {
       expect(announce).toHaveBeenCalledWith(optionTakenMessage("Den store opplevelsen")),
     );
     await waitFor(() => expect(onTaken).toHaveBeenCalled());
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("while it saves the sheet reads «Lagrer …» and can't be closed", async () => {
+    const user = userEvent.setup();
+    let answer: (result: GameApiResult) => void = () => {};
+    postAction.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    show(EXPERIENCE.available);
+    await user.click(buy());
+    await user.click(confirmButton());
+    const saving = within(sheet()).getByRole("button", { name: "Lagrer …" });
+    expect(saving).toHaveAttribute("aria-disabled", "true");
+    const cancel = within(sheet()).getByRole("button", { name: "Avbryt" });
+    expect(cancel).toHaveAttribute("aria-disabled", "true");
+    await user.click(cancel);
+    await user.keyboard("{Escape}");
+    expect(sheet()).toBeVisible();
+    expect(postAction).toHaveBeenCalledTimes(1);
+    await act(async () =>
+      answer({
+        kind: "ok",
+        data: envelope(
+          { ...withOption(HUB_VIEW, EXPERIENCE.taken, []), state_version: VIEW.state_version + 1 },
+          { result: { result_id: null, replayed: false } },
+        ),
+        seq: 0,
+      } as GameApiResult),
+    );
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("a refusal closes the sheet: its message is the chrome line", async () => {
+    const user = userEvent.setup();
+    postAction.mockResolvedValue({
+      kind: "refused",
+      status: 422,
+      error: { code: "invalid_option", message: "Fra serveren.", state: VIEW } as never,
+    });
+    const onTaken = show(EXPERIENCE.available);
+    await user.click(buy());
+    await user.click(confirmButton());
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(announce).not.toHaveBeenCalledWith(optionTakenMessage("Den store opplevelsen"));
+    expect(onTaken).not.toHaveBeenCalled();
+  });
+
+  it("an option with no confirm part sends on the tap, as before issue 382", async () => {
+    const user = userEvent.setup();
+    bought();
+    show({ ...EXPERIENCE.available, confirm: null });
+    await user.click(buy());
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(postAction).toHaveBeenCalledTimes(1);
+  });
+
+  it("a label that names what is bought isn't followed by the name again", () => {
+    show({ ...EXPERIENCE.available, action_label: "Kjøp den store opplevelsen" });
+    expect(screen.getByRole("button", { name: "Kjøp den store opplevelsen" })).toBeInTheDocument();
   });
 
   it("sends the action it is given (Story 8.3: the bank's moped rows send buy_moped)", async () => {
@@ -174,6 +331,7 @@ describe("OptionCard (Story 5.4)", () => {
       />,
     );
     await user.click(buy());
+    await user.click(confirmButton());
     expect(postAction.mock.calls[0][0].action).toEqual({ type: "buy_moped", model: "used" });
   });
 });

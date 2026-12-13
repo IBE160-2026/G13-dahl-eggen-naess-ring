@@ -634,3 +634,15 @@ The review rested on three lenses (adversarial, edge-case, verification-gap). Th
 - source_spec: `.docs/implementation-artifacts/spec-fiks-laanekort-rest.md`
   summary: T-795 (`plan.rest`) is now used on the loan card too, but its YAML comment names only the payment plan; a rewrite for the plan alone would change the loan card as well.
   evidence: Review of fiks/laanekort-rest (Blind Hunter finding 8). The fix may not edit v1 texts; for the content lead when polishing T-795 (NFR-8).
+
+## Deferred from: spec-fiks-kjop-bekreftelse.md (2026-12-13)
+
+- source_spec: `.docs/implementation-artifacts/spec-fiks-kjop-bekreftelse.md`
+  summary: On /mobil, a purchase still trying whose confirm sheet was closed offline leaves no «Prøv igjen» on the screen, since the offline bar drops its retry while an action is pending and the thread has no chrome line.
+  evidence: Review of fiks/kjop-bekreftelse-382 (Edge Case Hunter). `PhoneStatus.tsx:246` gives `OfflineBar` no `onRetry` while `pendingAction` is set; the same holds before #382 for the gift moped's «Ta imot». The save still retries by itself once the connection is back (FR-6).
+- source_spec: `.docs/implementation-artifacts/spec-fiks-kjop-bekreftelse.md`
+  summary: The moped's confirm sheet doesn't repeat that insurance and fuel start the month after, and «Kjøpet kan ikke angres.» reads oddly for a moped that can be sold later; a per-item consequence line would need a text decision.
+  evidence: Review of fiks/kjop-bekreftelse-382 (Blind Hunter). The row's description already says «Forsikring og bensin kommer i tillegg.»; the wording is the group's (NFR-8), listed in the PR with the other drafts.
+- source_spec: `.docs/implementation-artifacts/spec-fiks-kjop-bekreftelse.md`
+  summary: No e2e buys anything through the confirm sheet: test-v1 has no `options/` and no moped item, so no seeded CI player sees a paid row.
+  evidence: Adding them to test-v1 changes the seeded views (seed and fixture dump). Joins the Epic 8 retro's R6/H8 (no browser test buys, sells or borrows).

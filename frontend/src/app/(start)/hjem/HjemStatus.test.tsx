@@ -1074,7 +1074,7 @@ describe("/hjem, the game root", () => {
     expect(screen.queryByRole("navigation", { name: "Hovedmeny" })).toBeNull();
   });
 
-  it("a completed life without the ending in its view falls back to the hub with its text and no CTA", async () => {
+  it("a completed life without the ending in its view falls back to the hub with its text, no CTA and no tabs", async () => {
     getGameAnswer.mockResolvedValue({ kind: "ok", data: envelope(WITHOUT_ENDING) });
     render(<HjemStatus />);
     await expectHub("Hjem, desember");
@@ -1087,8 +1087,9 @@ describe("/hjem, the game root", () => {
     const footer = COMPLETED_VIEW.wellbeing!.footer;
     expect(footer).toMatch(/^Snittet ditt er \d+\. Trivselsmålet er 50\.$/);
     expect(screen.getByRole("region", { name: "Trivsel" })).toHaveTextContent(footer);
-    // A life that is over plans nothing, so the Plan tab has no dot (Story 6.1).
-    expect(screen.getAllByRole("link", { name: "Plan" })).toHaveLength(2);
+    // No tabs (#378): every other tab sends a completed life back to /hjem.
+    expect(screen.queryByRole("navigation", { name: "Hovedmeny" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Plan" })).toBeNull();
   });
 
   it("a completed life with an interest chip shows it as a button before the summary and the (i)", async () => {

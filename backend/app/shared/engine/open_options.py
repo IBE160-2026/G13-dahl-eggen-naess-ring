@@ -10,6 +10,13 @@ rule of two, AD-21). An option is taken when its FR-48 rule says so:
 
 What can pay an option (`money_for`, FR-45, rule 13) lives here too: `phone`'s missing
 money and `explain`'s savings-target progress must agree on it.
+
+A paid purchase's confirm sheet (#382, EXPERIENCE «Open options») lives here too, since
+`phone`'s open options and `belongings`' moped rows both carry it: every row that costs
+money asks once before it is sent, and one that costs nothing goes at once. The sheet's
+texts are the library's kind `money` (the bank's); its figures come from `format_kroner`.
+Which account pays follows `ledger.pay`'s row `choice`: the current account first, savings
+covering what it lacks (FR-45).
 """
 
 from collections.abc import Mapping
@@ -18,8 +25,11 @@ from pydantic import BaseModel
 
 from app.shared.engine import goals, ledger
 from app.shared.engine.choices import ChoicesSection
-from app.shared.engine.content_model import OpenOption
+from app.shared.engine.content_model import LibraryVersion, OpenOption
+from app.shared.engine.format import format_kroner, render
 from app.shared.engine.state import section
+
+PURCHASE_TEXTS = "money"
 
 # The rules whose option is spent once it has been taken (FR-48).
 SPENT_RULES = frozenset({"once", "one_card"})
@@ -53,3 +63,51 @@ def money_for(state: BaseModel, option: str) -> int:
     if option in AFTER_DEBT_OPTIONS:
         return goals.available_money(state)
     return ledger.money_for_choices(state)
+
+
+class PurchaseConfirmView(BaseModel):
+    """A paid purchase's confirm sheet (#382): what the sheet shows before the row's action
+    is sent."""
+
+    # «Vil du kjøpe dette?».
+    heading: str
+    # The price line with the name, which account pays, and that it can't be undone.
+    lines: list[str]
+    # The sheet's purchase button: the row's own label («Kjøp opplevelsen»).
+    confirm_label: str
+
+
+def _purchase_text(
+    library: LibraryVersion, key: str, params: Mapping[str, str] | None = None
+) -> str:
+    return render(library.text(PURCHASE_TEXTS, f"purchase.{key}").text, params or {})
+
+
+def purchase_confirm(
+    state: BaseModel, library: LibraryVersion, name: str, price: int | None, label: str
+) -> PurchaseConfirmView | None:
+    """The confirm sheet for buying `name` at `price` now; None for a row that costs
+    nothing, which is taken at once."""
+    if not price or price <= 0:
+        return None
+    from_current = min(max(section(state, ledger.LedgerSection).current.amount, 0), price)
+    from_savings = price - from_current
+    if not from_savings:
+        paid_by = _purchase_text(library, "from_current")
+    elif not from_current:
+        paid_by = _purchase_text(library, "from_savings")
+    else:
+        paid_by = _purchase_text(
+            library,
+            "from_both",
+            {"current": format_kroner(from_current), "savings": format_kroner(from_savings)},
+        )
+    return PurchaseConfirmView(
+        heading=_purchase_text(library, "heading"),
+        lines=[
+            _purchase_text(library, "price", {"option": name, "amount": format_kroner(price)}),
+            paid_by,
+            _purchase_text(library, "final"),
+        ],
+        confirm_label=label,
+    )

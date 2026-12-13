@@ -2144,6 +2144,7 @@ export interface components {
             action_label: string;
             /** Locked */
             locked: boolean;
+            confirm?: components["schemas"]["PurchaseConfirmView"] | null;
         };
         /**
          * NicknameRequest
@@ -2196,6 +2197,7 @@ export interface components {
             action_label: string;
             /** Locked */
             locked: boolean;
+            confirm?: components["schemas"]["PurchaseConfirmView"] | null;
         };
         /** OutcomeView */
         OutcomeView: {
@@ -2559,6 +2561,19 @@ export interface components {
             start: components["schemas"]["StartPart"] | null;
             wellbeing: components["schemas"]["WellbeingPart"] | null;
             year: components["schemas"]["YearPart"] | null;
+        };
+        /**
+         * PurchaseConfirmView
+         * @description A paid purchase's confirm sheet (#382): what the sheet shows before the row's action
+         *     is sent.
+         */
+        PurchaseConfirmView: {
+            /** Heading */
+            heading: string;
+            /** Lines */
+            lines: string[];
+            /** Confirm Label */
+            confirm_label: string;
         };
         /**
          * QuitJobAction

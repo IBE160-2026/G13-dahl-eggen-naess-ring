@@ -260,12 +260,71 @@ def test_the_thread_and_the_bank_show_the_same_option() -> None:
         "status_text": None,
         "action_label": "Kjøp",
         "locked": False,
+        "confirm": {
+            "heading": "Vil du kjøpe dette?",
+            "lines": [
+                f"Den store opplevelsen koster 60{NBSP}000{NBSP}kr.",
+                f"40{NBSP}000{NBSP}kr tas fra brukskontoen og 20{NBSP}000{NBSP}kr fra "
+                "sparekontoen.",
+                "Kjøpet kan ikke angres.",
+            ],
+            "confirm_label": "Kjøp",
+        },
     }
 
 
 def test_a_finished_life_shows_the_option_locked() -> None:
     listed = _listed(_phone(_state(50, status="completed")))
     assert listed is not None and (listed.status, listed.locked) == ("available", True)
+    # #382: a locked row opens no confirm sheet.
+    assert listed.confirm is None
+
+
+# --- the confirm sheet (#382): every paid purchase asks once ----------------------------------
+
+
+@pytest.mark.parametrize(
+    ("current", "savings", "paid_by"),
+    [
+        (70_000, 0, "Pengene tas fra brukskontoen."),
+        (60_000, 5_000, "Pengene tas fra brukskontoen."),
+        (0, 70_000, "Pengene tas fra sparekontoen."),
+        (-2_000, 70_000, "Pengene tas fra sparekontoen."),
+        (
+            45_000,
+            30_000,
+            f"45{NBSP}000{NBSP}kr tas fra brukskontoen og 15{NBSP}000{NBSP}kr fra sparekontoen.",
+        ),
+    ],
+)
+def test_the_confirm_sheet_says_which_account_pays(
+    current: int, savings: int, paid_by: str
+) -> None:
+    listed = _listed(_phone(_state(44, current=current, savings=savings)))
+    assert listed is not None and listed.confirm is not None
+    assert listed.confirm.lines[1] == paid_by
+
+
+def test_an_option_that_cant_be_taken_has_no_confirm_sheet() -> None:
+    short = _listed(_phone(_state(50, current=29_999, savings=30_000)))
+    assert short is not None and (short.status, short.confirm) == ("missing_money", None)
+    early = _listed(_phone(_state(43, offer_in=None)))
+    assert early is not None and (early.status, early.confirm) == ("locked", None)
+
+
+def test_an_option_with_no_price_has_no_confirm_sheet() -> None:
+    """A job's row has no price: «Ta jobben» never asks (#382 asks only before paying)."""
+    content = _content(part_time_job=PART_TIME)
+    shown = option_view(
+        _state(44),
+        content.libraries["v1"],
+        content.configs["v1"],
+        merged_facts(_state(44), KERNEL),
+        content.libraries["v1"].options["part_time_job"],
+        44,
+    )
+    assert shown is not None and shown.price is None
+    assert shown.confirm is None
 
 
 # --- refusals -------------------------------------------------------------------------------

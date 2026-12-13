@@ -4,7 +4,9 @@ Stories 8.3 and 8.4): the bank's moped rows, the moped owned and the gift card. 
 `moped_offers` are the two buy rows, used first, with the same fields as `phone`'s
 `OptionView` plus `model`, so the frontend's option card renders them and sends
 `buy_moped{model}`: a row is locked before its month («fra 16 år»), blocked with the item's
-condition line (no moped licence), short of money («Mangler … kr»), or available. The list
+condition line (no moped licence), short of money («Mangler … kr»), or available. Its button
+names the model («Kjøp brukt moped», #382), and an available row carries the confirm sheet
+the button opens (`open_options.purchase_confirm`). The list
 is empty while a moped is owned, and with no item or no FR-18 `moped` row for the goal.
 
 `moped` is the moped owned, or None: its name, its value now (what a sale gets this month)
@@ -55,6 +57,7 @@ from app.features.belongings.engine.section import MopedModel
 from app.shared.engine.content_model import MOPED_OPTION, LibraryVersion, UnlockOption
 from app.shared.engine.context import ViewContext
 from app.shared.engine.format import format_kroner, format_month, render
+from app.shared.engine.open_options import PurchaseConfirmView, purchase_confirm
 from app.shared.engine.state import LAST_MONTH, GameCore, section
 from app.shared.engine.view import TEASER_AGE
 
@@ -81,11 +84,14 @@ class MopedOfferView(BaseModel):
     status: OfferStatus
     # «fra 16 år», «Mangler 2 645 kr» or the condition's line; None while available.
     status_text: str | None
-    # The button's label, «Kjøp».
+    # The button's label, naming the model («Kjøp brukt moped»).
     action_label: str
     # The button can't send now: the status isn't `available`, the setup is open, or the
     # life isn't active.
     locked: bool
+    # The confirm sheet the button opens (#382): set while the row can be bought now
+    # (`available`, not `locked`).
+    confirm: PurchaseConfirmView | None = None
 
 
 class OwnedMopedView(BaseModel):
@@ -207,19 +213,26 @@ def _offers(vctx: ViewContext, state: BaseModel, library: LibraryVersion) -> lis
         shown = offer_state(state, library, vctx.config, vctx.facts, model, month)
         if item is None or shown is None or shown.status not in LISTED:
             continue
+        name = _text(library, f"moped.{model}")
+        label = _text(library, f"moped.{model}_buy")
         offers.append(
             MopedOfferView(
                 option=MOPED_OPTION,
                 model=model,
-                name=_text(library, f"moped.{model}"),
+                name=name,
                 description=_text(library, f"moped.{model}_sub"),
                 tip=item.tip,
                 price=shown.price,
                 price_text=format_kroner(shown.price),
                 status=shown.status,
                 status_text=_status_text(library, shown),
-                action_label=item.action,
+                action_label=label,
                 locked=shown.status != "available" or not acting,
+                confirm=(
+                    purchase_confirm(state, library, name, shown.price, label)
+                    if shown.status == "available" and acting
+                    else None
+                ),
             )
         )
     return offers
