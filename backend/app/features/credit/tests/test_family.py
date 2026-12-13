@@ -128,7 +128,8 @@ def test_worked_example_8_instalments() -> None:
 # --- asking in an event ---------------------------------------------------------------------
 
 
-def test_a_loan_of_all_is_the_months_choice_and_paid_out_at_once() -> None:
+def test_a_loan_of_all_is_paid_out_at_once_and_the_event_stays_open() -> None:
+    # #418 (the group's option (b), 2026-12-13): money from family never answers the event.
     state = _event_month("lend_all", current=300)
     after = _apply(state, _ask())
     book = _book(after)
@@ -136,24 +137,20 @@ def test_a_loan_of_all_is_the_months_choice_and_paid_out_at_once() -> None:
     loan = _credit(after).family_loan
     assert loan is not None
     assert (loan.taken_month, loan.amount, loan.instalments) == (20, 2500, instalments(2500, 6))
-    # The month's real choice: recorded with the option, so the event is closed, and a
-    # result with the balances around it.
-    record = section(after, ChoicesSection).records[-1]
-    assert (record.event_id, record.option, record.kind) == (
-        FAMILY_EVENT_ID,
-        FAMILY_OPTION,
-        "event",
-    )
-    assert open_event(after) is None
-    result = section(after, ResultsSection).entries[-1]
-    assert (result.current_before, result.current_after) == (300, 2800)
-    # The payout is borrowed money: internal, under the choice's cause (AD-9).
+    # Not the month's real choice: no record, no result, and the event stays open for
+    # another option, which can spend the money on what the event is about.
+    assert section(after, ChoicesSection) == section(state, ChoicesSection)
+    assert section(after, ResultsSection) == section(state, ResultsSection)
+    assert open_event(after) is not None
+    # The payout is borrowed money: internal, under `system:family` (AD-9), as in the card
+    # warning, since no choice record names it.
     entry = book.entries[-1]
     assert (entry.flow_class, entry.source, entry.target) == ("internal", "family_loan", "current")
-    assert entry.cause == f"choice:{record.seq}"
-    assert book.choice_money.get(entry.cause, 0) == 0
+    assert entry.cause == FAMILY_CAUSE
     assert debt(after) == 2500
     assert cause_link_errors(after) == []
+    # Asking again shows the same answer and moves nothing.
+    assert _apply(after, _ask()) == after
 
 
 def test_part_of_it_lent_or_given() -> None:
@@ -166,7 +163,8 @@ def test_part_of_it_lent_or_given() -> None:
     assert (book.current.amount, book.family_loan.amount) == (1250, 0)
     assert _credit(gift).family_loan is None
     assert (book.entries[-1].flow_class, book.entries[-1].part) == ("in", "other")
-    assert open_event(gift) is None
+    assert book.entries[-1].cause == FAMILY_CAUSE
+    assert open_event(gift) is not None and open_event(part) is not None
 
 
 @pytest.mark.parametrize("answer", ["advice", "no"])
@@ -194,12 +192,10 @@ def test_the_answer_is_drawn_once_and_read_back() -> None:
     bounds = [(25, "lend_all"), (40, "lend_part"), (50, "gift"), (75, "advice"), (100, "no")]
     assert answer.kind == next(kind for bound, kind in bounds if roll < bound)
     assert answer.need == 2500 and answer.months == 6
-    if answer.kind in ("advice", "no"):
-        # No money: asking again reads the stored answer back.
-        assert _apply(after, _ask()) == after
-    else:
-        # Money closed the event: there is nothing left to ask in.
-        assert _refused(after, _ask()) == "already_chosen"
+    # With or without money, asking again reads the stored answer back (#418: money no
+    # longer closes the event).
+    assert _apply(after, _ask()) == after
+    assert open_event(after) is not None
 
 
 def test_while_a_loan_runs_family_lends_nothing_more() -> None:
@@ -418,14 +414,16 @@ def test_the_view_shows_the_answer_under_the_option_while_the_event_is_open() ->
     assert _view(_started(20)).family is None
 
 
-def test_the_view_names_the_money_on_the_result_and_shows_the_loan() -> None:
+def test_the_view_names_the_money_under_the_option_and_shows_the_loan() -> None:
+    # #418: money keeps the event open, so the answer is under the option; the result of
+    # the option chosen next names it (`backend/tests/test_family_help.py`).
     after = _apply(_event_month("lend_part", current=200), _ask())
     family = _view(after).family
     assert family is not None
-    result = section(after, ResultsSection).entries[-1]
-    assert [(r.result_id, [o.text for o in r.outcomes]) for r in family.results] == [
-        (result.id, ["Kort family.lend_part 1 250 kr"])
+    assert [(a.event_id, a.option, a.text) for a in family.answers] == [
+        (FAMILY_EVENT_ID, FAMILY_OPTION, "Kort family.lend_part 1 250 kr")
     ]
+    assert family.results == []
     loan = family.loan
     assert loan is not None
     assert (loan.name, loan.sub, loan.left, loan.left_text) == (

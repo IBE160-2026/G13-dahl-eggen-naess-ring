@@ -643,3 +643,9 @@ The review rested on three lenses (adversarial, edge-case, verification-gap). Th
 - source_spec: `.docs/implementation-artifacts/spec-gh-48-seeded-runs-laan-og-vakter.md`
   summary: A careful seeded run's spending policy (`_month_action`'s `spending`) sets its own level again the month after a crisis step lowered it, so «Senk forbruket» lasts one month in the runs (the job-losing card borrower lowers it 11 times on v1).
   evidence: Seen in the new borrower run's crisis steps. The behaviour is older than this fix and shared by every careful run (NOK 0 included), so changing it would move the reference catalogue's figures; for the 10.3 tuning (#48) to decide whether a careful run keeps the lowered level.
+
+## Deferred from: spec-gh-418-393-familiepenger-og-om-tallene.md (2026-12-13)
+
+- source_spec: `.docs/implementation-artifacts/spec-gh-418-393-familiepenger-og-om-tallene.md`
+  summary: After the playtest, let «Hvorfor?» and «Tidligere valg» read what was booked when the previous month ended (planned activities, and everything else the month step books), which never shows today because `continue` books it and `ledger.open_month` empties the entries in the same action (#393, option (b)); then remove the month-end note «Når en ny måned starter» from «Om tallene» (`frontend/src/features/explain/AboutNumbers.tsx`).
+  evidence: The group decided on 2026-12-13 to accept the limit for the playtest and document it on «Om tallene» (#393, option (a)). Keeping the previous month's entries touches the ledger section's shape (a state-schema step), `explain` and the bank's rows, which is too large before the content freeze. Spec 9.2 deferred the same limit (its `deferred` frontmatter, `ledger.py` `open_month`).

@@ -1069,6 +1069,7 @@ In some events and crisis months, family can give or lend money. Talking to fami
 - If the current account and savings can't cover an instalment (FR-45), it moves to the end of the loan, and stress rises, but no higher than 50 (rule 12). An instalment they can cover only part of is not paid at all that month: the whole instalment moves, so none is ever split. A family loan never takes the current account below NOK 0. What's left at 20 counts as debt.
 - A player has at most one family loan at a time, from age 15. While it's being paid back, family can still give advice or a gift, but doesn't lend more.
 - A family loan doesn't count towards the debt trigger (FR-32). Otherwise a teenager with no income would go into crisis from any loan.
+- *(Decided by the group 2026-12-13, #418)* In a regular event, asking family is never the month's real choice, whatever the answer. A loan or a gift lands in the current account at once, and the event stays open with family's answer under the option, so the player can spend the money on what the event is about, such as the repair in "Skjermen sprakk", by picking one of the event's other options. Advice or a no leaves the event open in the same way. Since asking isn't a choice, the family option's own wellbeing effect never applies, and asking doesn't show in "/aaret" or among the ending's choices; the option picked next does. The player can also keep the money and pick a free option: a loan is owed either way.
 
 ### 5.10 Moped and licences
 
@@ -1255,6 +1256,7 @@ The player can press "Hvorfor?" on a change to see why it happened. The explanat
 - An effect with a system cause is explained from the rules.
 - The explanation of an effect with shared causes lists up to the three largest shares and sums the rest.
 - The BSU comparison ("in BSU this would have been NOK …") is optional (cut list: the in-play lines).
+- *(Decided by the group 2026-12-13, #393)* For the playtest, "Hvorfor?" and the "Tidligere valg" note cover only what happens while a month is open: what is booked when a month ends, planned activities among it, never shows in them, because the next month opens in the same step and starts with no entries. "Om tallene" says so in a short note. Keeping the previous month readable comes after the playtest (`deferred-work.md`).
 
 #### FR-39: "If you had chosen differently"
 

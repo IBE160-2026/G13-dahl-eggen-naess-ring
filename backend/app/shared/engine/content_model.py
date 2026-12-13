@@ -1225,8 +1225,8 @@ class EffectParams(ContentModel):
 
     def own_action(self) -> str | None:
         """The action that answers an option with this effect in place of `event_choice`
-        (Story 7.4: `ask_family` for family help, whose answer decides whether the option
-        is the month's real choice). `life` refuses such an option in `event_choice` and
+        (Story 7.4: `ask_family` for family help; since #418 its answer is never the
+        month's real choice). `life` refuses such an option in `event_choice` and
         names the action in the event view, so the screen sends it instead."""
         return None
 

@@ -8,7 +8,14 @@
 // (AD-13), fetched once as a plain read and kept in this page's state, never in the store.
 // No tabs, so it opens over a full-screen gate. A lost answer shows the network line with
 // «Prøv igjen»; a 401 goes to the login page. Only the lead, the back link's name, the
-// loading line and the error are the client's words.
+// loading line, the error and the month-end note are the client's words.
+//
+// #393 (the group's decision 2026-12-13): for the playtest, what is booked when a month ends
+// (planned activities among it) never shows in «Hvorfor?» or «Tidligere valg»: `continue`
+// books it and opens the next month, which empties the entries, in one action. Only after
+// the groups have loaded, a last section, after the library's groups, says so in one closed row. It is
+// a limit of the game, not one of the Rule Set's simplifications D1-D26, so it is not a
+// library disclosure; it goes when the deferred fix lets the previous month be read.
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -23,6 +30,11 @@ import styles from "./AboutNumbers.module.css";
 export const ABOUT_NUMBERS_LEAD = "Dette gjør spillet enklere enn virkeligheten.";
 export const ABOUT_NUMBERS_LOADING = "Henter forklaringene …";
 export const BACK_TO_MENU = "Tilbake til menyen";
+/** #393: the month-end note's section, title and text. A draft for the group. */
+export const MONTH_END_HEADING = "Om forklaringene";
+export const MONTH_END_TITLE = "Når en ny måned starter";
+export const MONTH_END_TEXT =
+  "«Hvorfor?» og «Tidligere valg» forklarer bare det som skjer i måneden du er i. Det som skjer når måneden er over, for eksempel aktivitetene du planla, vises ikke der. Pengene er likevel regnet med på kontoene dine.";
 
 type Loaded =
   { kind: "loading" } | { kind: "ok"; page: DisclosurePage } | { kind: "failed"; message: string };
@@ -109,6 +121,24 @@ export function AboutNumbers() {
             </section>
           );
         })}
+      {loaded.kind === "ok" && (
+        <section className={styles.group} aria-labelledby="about-month-end">
+          <h2 id="about-month-end" className={styles.groupHeading}>
+            {MONTH_END_HEADING}
+          </h2>
+          <div className={styles.stack}>
+            <details className={styles.row} data-note="month-end">
+              <summary>
+                <Icon name="chev" className={styles.chev} />
+                <span>{MONTH_END_TITLE}</span>
+              </summary>
+              <div className={styles.body}>
+                <p>{MONTH_END_TEXT}</p>
+              </div>
+            </details>
+          </div>
+        </section>
+      )}
     </article>
   );
 }

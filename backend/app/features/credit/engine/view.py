@@ -46,9 +46,10 @@ Story 7.4 adds `family` (FR-27, FR-45, UX-DR44): `loan`, the bank's family-loan 
 loan runs (what is left as a signed amount, the next instalment, how many are left, and the
 early payoff's range: 1 kr to the lower of what is left and what the accounts hold, locked
 with «Du har ingen penger å betale med.» or the turn lock); `answers`, family's answer under
-the option it was asked about while the month's event stays open (advice, no, or owed);
-and `results`, the answer's line on the result screen of the choice that took family's
-money. In the card warning, `ask_family`'s sub line is the stored answer once asked.
+the option it was asked about while the month's event stays open (any answer: since #418
+money from family no longer answers the event); and `results`, the answer's line on the
+result screen of the event's choice once family's money has moved. In the card warning,
+`ask_family`'s sub line is the stored answer once asked.
 `family` is null when it has none of these. `build_instalment_row` and
 `build_postponed_row` are the month summary's rows «Avdrag til mamma» (the instalment the
 open month paid) and the line when it moved to the end of the loan.
@@ -717,7 +718,9 @@ def _family_answers(
 
 
 def _family_results(state: BaseModel, library: LibraryVersion, month: int) -> list[CardResultView]:
-    """Each open-month result whose choice took family's money: the answer's line."""
+    """Each open-month result of an event whose family money has moved: the answer's line
+    (#418: on whichever option is picked after asking: the repair it paid for, or a free
+    option, since the loan or gift was taken either way)."""
     views = []
     for result in section(state, ResultsSection).entries:
         answer = stored_answer(state, month, result.event_id)
