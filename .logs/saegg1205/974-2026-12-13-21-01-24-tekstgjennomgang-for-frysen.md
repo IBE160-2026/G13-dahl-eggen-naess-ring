@@ -28,3 +28,24 @@ Hente `main`, få oversikt over hva som gjenstår, og ta oppgaver som verken Myg
 - Om bensinen skal telle med på slutten (FR-42), og om en billapp i gave skal synes, er gruppas beslutning (#449). Mopedtallene fra #423 er ikke vurdert (#449).
 - Tallene i #501, og om skikortet skal ha voksenpris fra 18 år, avgjøres i justeringen før frysen (#48, Myggsaa).
 - Den nye ordlyden i E-132 må godkjennes av innholdsansvarlig (#462, PR #543).
+
+## 2026-12-13 kl. 22:12 — saegg1205
+
+### Oppgave
+Merge PR-ene fra forrige runde, og kjøre en ny, uavhengig review av #542 og #543 slik de ble merget.
+
+### Plan
+- Flette `main` inn i hver gren, la en fersk agent kjøre review av #542 og #543, ta inn småtingene og merge én og én når CI er grønn på siste commit.
+- Etter merge: en ny uavhengig review, en oppfølgings-PR med funnene, og en fersk review av den før merge.
+
+### Resultat
+- Merget #544 (loggen), #542 og #543. #462 ble lukket av #543.
+- Den nye reviewen fant ingen feil, men noen småting. De er tatt inn i #547, som ble reviewet og deretter merget:
+  - E-132 (v1 og test-v1): «Du skylder mye i forhold til det du tjener. Renter kommer på hver måned, så gjelden vokser hvis ingenting skjer.» Godkjenningen fra innholdsansvarlig (SE, #462) står i hodet til fila.
+  - `test-v1/manifest.yaml`: endringen av E-132 er ført som unntak fra regelen om at innholds-PR-er ikke rører test-v1.
+  - E-391 «gir nye medlemmer en gratis prøvemåned», E-387 «Emma måtte dekke din del», og A-034 «åpen på fredagskvelder».
+- Tabellene og avkryssingsboksene i #542 og #543 er rettet. #501 har fått status over hva som gjenstår, og #462 har fått den endelige ordlyden og en beskjed til Myggsaa.
+
+### Åpne punkter
+- Gruppa må si ja til at spilleren har sykkel i E-382, og tallene og prisen på skikortet avgjøres i #48 (#501).
+- Forslagene til E-247 (#451) og T-829 (#449), og gruppas spørsmål i #449, står som før.
