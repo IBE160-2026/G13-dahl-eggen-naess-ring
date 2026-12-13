@@ -198,7 +198,8 @@ action_items:
     action: "A8: In Story 1.9 spike-resultater: daily check asserts an unlisted sign-up
       gets 403 sign_up_closed (R2); spike tests a forged X-Forwarded-For chain (R8)"
     owner: "owner of the 1.9 follow-up"
-    status: open
+    # 2026-12-13, fiks/issue-pakke-a (#92 part 1): the daily check asserts R2. R8 waits for the spike.
+    status: in-progress
     ref: ".docs/implementation-artifacts/epic-1-retro-2026-12-06.md"
   - id: "epic-1-retro-item-9-a9-fix-the-changepassword-docstring-in-f"
     epic: 1
@@ -246,7 +247,9 @@ action_items:
       or clean refusal for 2.2-era rows or record that they are cleared; close the
       deferred 2.6 review-2 item (R1, R2, S1)."
     owner: "SE"
-    status: open
+    # 2026-12-13, fiks/issue-pakke-a (#336): the PR template's line is widened. The decision on
+    # 2.2-era rows (upgrade, clean refusal or clear) is still open.
+    status: in-progress
     ref: ".docs/implementation-artifacts/epic-2-retro-2026-12-09.md"
   - id: "epic-2-retro-item-15-b5-fix-r3-internal_error-must-not-turn-o"
     epic: 2

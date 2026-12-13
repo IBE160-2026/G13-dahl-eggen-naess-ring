@@ -10,7 +10,10 @@
 // the view's `room` part, which the route passes down: each layer's picture key turns its
 // named groups on (`--lag-moped`, `--lag-lapp`, `--lag-sprekk`) or puts the used phone's
 // colours on `--sc-phone` and `--sc-phone-shade`, and the room's text alternative is added
-// after the scene's own, so the image names every belonging. An unknown key draws nothing.
+// after the scene's own, so the image names every belonging. The picture keys are one
+// list, the backend's `ROOM_PICTURES` (#288): the API types `picture` as `RoomPicture`, so
+// tsc wants `PICTURES` to have exactly those keys, and the content check refuses any other
+// key in a room state. An unknown key (an older or newer backend) still draws nothing.
 // `dim` darkens the mirror for an event (DESIGN «Scene»; mockup `.scene.dim`): the wall
 // behind the art turns `scene-dim`, the art drops to 55 % and the marker turns white.
 // The stickers (UX-DR9, Story 2.6; mockup `.scene-stk` and `.stk`) sit over the scene as
@@ -32,6 +35,8 @@ import { useMarkerFit } from "./useMarkerFit";
 export type SceneArt = "selfie" | "glad";
 
 export type RoomLayer = components["schemas"]["RoomLayerView"];
+/** A picture key the scene draws: the backend's `ROOM_PICTURES`, through the API (#288). */
+export type RoomPicture = RoomLayer["picture"];
 /** The room the scene shows: the view's layers and the text alternative for them. */
 export type SceneRoom = { layers: RoomLayer[]; alt: string };
 
@@ -84,10 +89,18 @@ export function lookStyle(look: string | undefined): CSSProperties {
 
 const SHOWN = "inline";
 
-/** What each picture key (the view's `RoomLayerView.picture`) puts on the scene root. */
-const PICTURES: Record<string, Record<string, string>> = {
+/**
+ * What each picture key (the view's `RoomLayerView.picture`) puts on the scene root. The
+ * map lives here, in `shared/ui/Scene`, beside the drawing it switches, not in
+ * `features/belongings`: the scene draws every belonging's layer on every screen that shows
+ * the mirror. Typed by `RoomPicture`, so a missing or extra key fails the typecheck (#288).
+ * `none` (no belonging) and `phone` (the whole coral phone) draw nothing.
+ */
+export const PICTURES: Readonly<Record<RoomPicture, Readonly<Record<string, string>>>> = {
+  none: {},
   moped: { "--lag-moped": SHOWN },
   card: { "--lag-lapp": SHOWN },
+  phone: {},
   phone_cracked: { "--lag-sprekk": SHOWN },
   phone_used: {
     "--sc-phone": "var(--sc-phone-used)",

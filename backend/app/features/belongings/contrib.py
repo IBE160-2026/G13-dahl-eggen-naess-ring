@@ -97,7 +97,10 @@ def contribute(builder: KernelBuilder) -> None:
     builder.add_view_part("belongings", BelongingsPart, build_belongings)
     builder.add_upcoming_costs(UPCOMING_MOPED_ORDER, upcoming_moped_costs)
     # Story 8.5: the car licence and the car.
-    builder.add_action(BorrowCarAction, apply_borrow_car, starts_next_month=True)
+    # The handler refuses a pick in month 60 (#458), so month 60 doesn't list it (#505).
+    builder.add_action(
+        BorrowCarAction, apply_borrow_car, starts_next_month=True, refused_in_last_month=True
+    )
     builder.add_month_step("fixed_costs", CAR_LICENCE_DRAW_ORDER, apply_car_licence_draw)
     builder.add_month_step("fixed_costs", CAR_FUEL_ORDER, apply_car_fuel)
     builder.add_selection_proposer(
