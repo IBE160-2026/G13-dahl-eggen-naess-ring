@@ -39,7 +39,7 @@ options:
     stress: 1
     social: -3
     result: Ida gikk på konserten uten deg.
-    marker: Stod over
+    marker: Sto over
   - text: Foreslå en gratis konsert i parken i stedet
     effects:
       - kind: flag_clear
