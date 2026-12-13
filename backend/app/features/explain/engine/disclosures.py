@@ -30,8 +30,9 @@ it follows the card or the loan. D21 (the consumer loan) and D5 (its rate) follo
 month the loan's offer message M-130 is due (its row's first offer month, 49; #497, so month
 37 doesn't bring four notes in a row), or earlier while a consumer loan runs
 (`has_consumer_loan`), so a loan taken from the bank before the message still gets them.
-D20 (the payment plan) sits on its own screen, `crisis`: the crisis step is the only place the plan is offered (Story 7.8), a Hjem
-gate that hides the hub, so D20 is active while the step offers «Del opp hele kortgjelden».
+D20 (the payment plan) sits on its own screen, `crisis`: the crisis step is the only place
+the plan is offered (Story 7.8), a Hjem gate that hides the hub, so D20 is active while the
+step offers «Del opp hele kortgjelden».
 The trigger (`_Now.plan_offered`) reads `credit`'s fact `payment_plan_offered` (#498: the
 step's own rule, so it cannot drift) and checks the stored event's text for the option,
 content's part; it never imports `credit` (AD-21). D7 (family loans, #419) sits on the bank

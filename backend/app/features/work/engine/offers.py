@@ -13,23 +13,26 @@ next month. Every change applies from the month after it is said yes to (FR-49).
     at the floor. 37.5 h is offered 39.5 h, then 40 h, then the no; 5 h is offered 4 h.
     Step and floor are config (`hours_offer_step`, `hours_floor`).
   - the drawn extra shifts: whether the employer offers them in a game year is drawn once
-    (`extra_shift_chance`, a share), and so is the month it may come in, both stored at
-    the year's first month (AD-6). It comes only in that month, and only when a held job
-    runs next month below the weekly limit of M + 1, no extra shifts run in M or later,
-    M < 60 and no extra-shift offer came this month (`extra_shift_terms`). It offers
+    (`extra_shift_chance`, a share), stored at the year's first month (AD-6). The offer
+    can come in a month M where a held job runs next month below the weekly limit of
+    M + 1, no extra shifts run in M or later, M < 60 and no extra-shift offer came this
+    month (`extra_shift_terms`), and FR-55's flags hold (below). It offers
     `min(extra_shift_hours, limit − setting)` a week for `extra_shift_months` months from
-    M + 1, ending no later than month 60. The draws are made only when the rest holds;
-    the stored result is the same whenever it is drawn (it is keyed by the year's first
-    month). So the chance a year actually brings an offer is below `extra_shift_chance`:
-    when the drawn month falls before the job runs, at the limit or while extra shifts
-    run, that year's offer is lost (tuned at the playtest, `deferred-work.md`). FR-55's
+    M + 1, ending no later than month 60. Its month is drawn only among the months where
+    it can come (#416 point 2): while the year's offer is due and hasn't come, each such
+    month draws among the months left of the year (to month 59 at most), stored at that
+    month, and the offer comes when the draw picks this month. A month where it can't
+    come draws nothing, so the offer moves on to the next one that can; the year's last
+    candidate month always picks itself. So a year brings its offer with the chance
+    `extra_shift_chance` unless the offer can't come in any month left of it (the job
+    ends, or reaches the limit, for the rest of the year). The draws are made only when
+    the rest holds, and the stored results are the same whenever they are drawn. FR-55's
     required and blocking flags (#416): the library's extra-shift message (the lowest id
     with `answer: extra_shifts`) may name them on its arrival, and the offer comes only
     while they hold over the event flags (`facts.event_flags_set`: the content flags and
     the derived flags set), checked with the rest, before the draws. No content names any
-    yet, and without the message nothing is checked. Like the other conditions, a drawn
-    month before the flags start to hold loses that year's offer. They gate the drawn
-    offer only: an event option's `extra_shifts` effect reads its own event's flags.
+    yet, and without the message nothing is checked. They gate the drawn offer only: an
+    event option's `extra_shifts` effect reads its own event's flags.
 - **The messages** (proposer kind `message`, orders 31 and 32): each of the month's offers
   is proposed as the library's message with the matching `employer` arrival
   (`hours_more`, `hours_fewer`, `hours_at_limit`, `hours_at_floor`, `extra_shifts`, the
@@ -356,9 +359,17 @@ def wind_down[S: BaseModel](state: S, month: int) -> S:
 # --- the month step -----------------------------------------------------------------------
 
 
+def _year_offered(work: WorkSection, month: int) -> bool:
+    """An extra-shift offer came in `month`'s game year already (its month at the latest)."""
+    year = year_of(month)
+    return any(offer.kind == EXTRA and year_of(offer.month) == year for offer in work.offers)
+
+
 def _drawn_month[S: BaseModel](state: S, ctx: KernelContext, month: int) -> tuple[S, bool]:
-    """Whether the employer's extra-shift offer comes in `month`: the year's chance and its
-    month, each drawn once and stored at the year's first month (AD-6)."""
+    """Whether the employer's extra-shift offer comes in `month`, a month where it can come
+    (#416): the year's chance, drawn once and stored at the year's first month (AD-6); then,
+    while the year's offer hasn't come, a draw among the months left of the year (to month
+    59 at most), stored at `month`, that picks this month or a later one."""
     first = year_of(month) * MONTHS_PER_YEAR + 1
     chance = Fraction(ctx.config.figures.extra_shift_chance.value)
     state, offered = ctx.draws.draw(
@@ -368,12 +379,13 @@ def _drawn_month[S: BaseModel](state: S, ctx: KernelContext, month: int) -> tupl
         chance.denominator,
         value=lambda index: 1 if index < chance.numerator else 0,
     )
-    if not offered:
+    if not offered or _year_offered(_work(state), month):
         return state, False
-    state, drawn = ctx.draws.draw(
-        state, first, extra_shift_month_key(), MONTHS_PER_YEAR, value=lambda index: first + index
+    last = min(first + MONTHS_PER_YEAR - 1, LAST_MONTH - 1)
+    state, picked = ctx.draws.draw(
+        state, month, extra_shift_month_key(), last - month + 1, value=lambda index: month + index
     )
-    return state, drawn == month
+    return state, picked == month
 
 
 def _extra_flags_hold(ctx: KernelContext) -> bool:
