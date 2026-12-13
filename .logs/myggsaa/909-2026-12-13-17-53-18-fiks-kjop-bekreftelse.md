@@ -27,6 +27,7 @@ Fikspakke C fra triagen: store kjøp skal få et bekreftelsesark før de går gj
   - Innholdssjekken passerte.
   - Frontend: 266 Vitest-tester grønne. eslint, prettier og tsc er rene.
 - Review: tre lag (Blind Hunter, Edge Case Hunter og Verification Gap), med triage i spec-en. De fleste funnene er rettet.
+- PR #535. Hadde konflikt med main og fikk ingen CI. origin/main er flettet inn (989c9208): `deferred-work.md` og `test-v1/manifest.yaml` beholder begge sider. `openapi.json` og `schema.d.ts` er laget på nytt, og `api:check` er OK. Innholdssjekken passerte, og 134 backend-tester og 266 Vitest-tester er grønne. CI er grønn: Backend, Frontend, Compose smoke og Railway IaC. Ikke merget; det gjør hovedøkta.
 
 ### Åpne punkter
 - Ingen «Prøv igjen» på /mobil når kjøpsarket er lukket uten nett mens kjøpet prøver (#533).
