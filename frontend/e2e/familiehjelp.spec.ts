@@ -9,8 +9,9 @@
 //
 // - a no: the event stays open, mum's answer is the option's description, asking again keeps
 //   it, and the free «Leve med sprekkene» then closes the event;
-// - a loan of all of it: the month's choice, whose result shows mum's line; /penger shows
-//   «Lån fra familien» and «Betal ned lånet» pays 500 kr of it.
+// - a loan of all of it (#418): the money lands at once and the event stays open with mum's
+//   answer under the option; «Reparere skjermen nå» is then the month's choice, whose result
+//   shows mum's line; /penger shows «Lån fra familien» and «Betal ned lånet» pays 500 kr.
 //
 // The event gate is checked at the four widths with axe, for horizontal scroll and for the
 // one live region.
@@ -141,7 +142,7 @@ test("a no from mum keeps the event open with her answer under the option", asyn
   expect(requests.offOrigin).toEqual([]);
 });
 
-test("a loan from mum is the month's choice, and the bank pays some of it back", async ({
+test("a loan from mum keeps the event open, pays for the repair, and the bank pays some back", async ({
   page,
   baseURL,
   browserName,
@@ -149,10 +150,23 @@ test("a loan from mum is the month's choice, and the bank pays some of it back",
   test.slow(browserName !== "chromium");
   const requests = watchRequests(page, baseURL!);
   await toTheEvent(page, LEND_ALL);
+  // The action answers before the state is read (no race with the API).
+  const asked = page.waitForResponse(
+    (r) => r.url().endsWith("/api/game/actions") && r.request().method() === "POST",
+  );
   await page.getByRole("button", { name: ASK }).click();
-  const result = page.getByRole("heading", { level: 1, name: "Du spurte mamma om hjelp." });
+  expect((await asked).ok()).toBe(true);
+  // #418: asking is never the month's choice; mum's answer is under the option.
+  let shown = await current(page);
+  expect(shown.pending).toBe("event");
+  const answer = shown.credit?.family?.answers[0];
+  expect(answer, "mum's answer is in the view").toBeTruthy();
+  await expect(page.getByRole("button", { name: ASK })).toHaveAccessibleDescription(answer!.text);
+  // The repair is the month's choice, and its result names mum's money.
+  await page.getByRole("button", { name: /Reparere skjermen nå/ }).click();
+  const result = page.getByRole("heading", { level: 1, name: "Du reparerte skjermen." });
   await expect(result).toBeFocused();
-  const shown = await current(page);
+  shown = await current(page);
   const line = shown.credit?.family?.results[0]?.outcomes[0]?.text;
   expect(line, "mum's line for the money").toBeTruthy();
   await expect(page.getByText(line!)).toBeVisible();
@@ -161,10 +175,12 @@ test("a loan from mum is the month's choice, and the bank pays some of it back",
   await page.goto("/penger");
   await expect(page.getByRole("heading", { level: 2, name: "Lån fra familien" })).toBeVisible();
   await expect(page.getByText(shown.credit!.family!.loan!.name)).toBeVisible();
-  await expect(page.getByText(`\u22122${NBSP}500${NBSP}kr`)).toBeVisible();
+  // The loan card's own amount: the bank also lists the repair's −2 500 kr (#418).
+  const card = page.getByRole("region", { name: "Lån fra familien" });
+  await expect(card.getByText(`\u22122${NBSP}500${NBSP}kr`)).toBeVisible();
   await expect(page.getByRole("heading", { level: 3, name: "Betal ned lånet" })).toBeVisible();
   await page.getByLabel("Beløp å betale").fill("500");
   await page.getByRole("button", { name: "Betal", exact: true }).click();
-  await expect(page.getByText(`\u22122${NBSP}000${NBSP}kr`)).toBeVisible();
+  await expect(card.getByText(`\u22122${NBSP}000${NBSP}kr`)).toBeVisible();
   expect(requests.offOrigin).toEqual([]);
 });

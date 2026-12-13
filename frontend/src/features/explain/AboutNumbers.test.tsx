@@ -9,6 +9,9 @@ import {
   ABOUT_NUMBERS_LOADING,
   AboutNumbers,
   BACK_TO_MENU,
+  MONTH_END_HEADING,
+  MONTH_END_TEXT,
+  MONTH_END_TITLE,
 } from "./AboutNumbers";
 
 const replace = vi.fn();
@@ -56,6 +59,8 @@ describe("«Om tallene»", () => {
     expect(screen.getByRole("link", { name: BACK_TO_MENU })).toHaveAttribute("href", "/meny");
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Om tallene");
     expect(screen.getByText(ABOUT_NUMBERS_LEAD)).toBeInTheDocument();
+    // The month-end note waits for the groups, so it never shows above them.
+    expect(screen.queryByRole("region", { name: MONTH_END_HEADING })).toBeNull();
     const money = await screen.findByRole("region", { name: "Penger og skatt" });
     expect(screen.queryByText(ABOUT_NUMBERS_LOADING)).toBeNull();
     expect(
@@ -67,6 +72,7 @@ describe("«Om tallene»", () => {
     expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual([
       "Penger og skatt",
       "Spillet",
+      MONTH_END_HEADING,
     ]);
     // Closed rows; no tabs; no live region of its own.
     expect(container.querySelectorAll("details[open]")).toHaveLength(0);
@@ -84,6 +90,20 @@ describe("«Om tallene»", () => {
     expect(within(row).getByText(PAGE.groups[0].items[0].text)).toBeVisible();
   });
 
+  it("ends with the month-end note (issue 393), a closed row after the library's groups", async () => {
+    const user = userEvent.setup();
+    getDisclosures.mockResolvedValue({ kind: "ok", data: PAGE });
+    const { container } = render(<AboutNumbers />);
+    const note = await screen.findByRole("region", { name: MONTH_END_HEADING });
+    const row = within(note).getByRole("group");
+    expect(row.querySelector("summary")?.textContent).toBe(MONTH_END_TITLE);
+    expect(row).not.toHaveAttribute("open");
+    // Not a disclosure: the rows the API sends are the only `data-disclosure` rows.
+    expect(container.querySelectorAll("details[data-disclosure]")).toHaveLength(3);
+    await user.click(within(note).getByText(MONTH_END_TITLE));
+    expect(within(row).getByText(MONTH_END_TEXT)).toBeVisible();
+  });
+
   it("a lost answer shows the network line with «Prøv igjen», which reads again", async () => {
     const user = userEvent.setup();
     getDisclosures.mockResolvedValueOnce({ kind: "transport" });
@@ -91,6 +111,7 @@ describe("«Om tallene»", () => {
     render(<AboutNumbers />);
     expect(await screen.findByText(TRANSPORT_MESSAGE)).toBeInTheDocument();
     expect(announce).toHaveBeenCalledWith(TRANSPORT_MESSAGE);
+    expect(screen.queryByRole("region", { name: MONTH_END_HEADING })).toBeNull();
     await user.click(screen.getByRole("button", { name: RETRY_LABEL }));
     expect(await screen.findByRole("region", { name: "Spillet" })).toBeInTheDocument();
     expect(getDisclosures).toHaveBeenCalledTimes(2);
