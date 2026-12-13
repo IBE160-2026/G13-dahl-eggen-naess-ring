@@ -760,48 +760,42 @@
       "weekly_text": "10 t i uka",
       "workplace": "Butikken"
     },
-    "dot": true,
+    "dot": false,
     "employer_offers": [
       {
         "kind": "extra_shifts",
         "locked_reason": null,
-        "message_key": "m59-12",
-        "month": 59,
-        "preview": {
-          "evenings": 4,
-          "evenings_text": "4 frie kvelder i desember",
-          "left": 2636,
-          "left_text": "2 636 kr igjen etter forbruk hver måned",
-          "warning": null
-        },
-        "status": "open",
-        "status_text": "Tilbudet gjelder bare i november.",
+        "message_key": "m55-12",
+        "month": 55,
+        "preview": null,
+        "status": "expired",
+        "status_text": "Tilbudet gjaldt bare i juli.",
         "summer_warning": null,
-        "terms": "4 t ekstra i uka i 1 måned fra desember · 14 t i uka",
+        "terms": "4 t ekstra i uka i 3 måneder fra august · 14 t i uka",
         "title": "Ekstravakter"
       },
       {
         "kind": "extra_shifts",
         "locked_reason": null,
-        "message_key": "m27-9",
-        "month": 27,
+        "message_key": "m25-9",
+        "month": 25,
         "preview": null,
         "status": "expired",
-        "status_text": "Tilbudet gjaldt bare i mars 2028.",
+        "status_text": "Tilbudet gjaldt bare i januar 2028.",
         "summer_warning": null,
-        "terms": "4 t ekstra i uka i 3 måneder fra april 2028 · 14 t i uka",
+        "terms": "4 t ekstra i uka i 3 måneder fra februar 2028 · 14 t i uka",
         "title": "Ekstravakter"
       },
       {
         "kind": "extra_shifts",
         "locked_reason": null,
-        "message_key": "m20-8",
-        "month": 20,
+        "message_key": "m22-8",
+        "month": 22,
         "preview": null,
         "status": "expired",
-        "status_text": "Tilbudet gjaldt bare i august 2027.",
+        "status_text": "Tilbudet gjaldt bare i oktober 2027.",
         "summer_warning": null,
-        "terms": "4 t ekstra i uka i 3 måneder fra september 2027 · 14 t i uka",
+        "terms": "4 t ekstra i uka i 3 måneder fra november 2027 · 14 t i uka",
         "title": "Ekstravakter"
       },
       {
@@ -885,17 +879,17 @@
         "age": 19,
         "age_label": "19 år",
         "drawn_offer": null,
-        "key": "m59-12",
+        "key": "m55-12",
         "kind": "offer",
-        "month": 59,
-        "month_label": "nov",
-        "month_name": "november",
-        "new": true,
+        "month": 55,
+        "month_label": "jul",
+        "month_name": "juli",
+        "new": false,
         "option": null,
         "sender_colour": "job",
         "sender_initial": "S",
         "sender_name": "Sjefen",
-        "text": "Hei Mak! Vi har mye å gjøre framover. Vil du ta 4 t ekstra i uka i 1 måned fra desember?"
+        "text": "Hei Mak! Vi har mye å gjøre framover. Vil du ta 4 t ekstra i uka i 3 måneder fra august?"
       },
       {
         "activity": null,
@@ -970,34 +964,34 @@
         "age": 17,
         "age_label": "17 år",
         "drawn_offer": null,
-        "key": "m27-9",
+        "key": "m25-9",
         "kind": "offer",
-        "month": 27,
-        "month_label": "mar",
-        "month_name": "mars",
+        "month": 25,
+        "month_label": "jan",
+        "month_name": "januar",
         "new": false,
         "option": null,
         "sender_colour": "job",
         "sender_initial": "S",
         "sender_name": "Sjefen",
-        "text": "Hei Mak! Vi har mye å gjøre framover. Vil du ta 4 t ekstra i uka i 3 måneder fra april?"
+        "text": "Hei Mak! Vi har mye å gjøre framover. Vil du ta 4 t ekstra i uka i 3 måneder fra februar?"
       },
       {
         "activity": null,
         "age": 16,
         "age_label": "16 år",
         "drawn_offer": null,
-        "key": "m20-8",
+        "key": "m22-8",
         "kind": "offer",
-        "month": 20,
-        "month_label": "aug",
-        "month_name": "august",
+        "month": 22,
+        "month_label": "okt",
+        "month_name": "oktober",
         "new": false,
         "option": null,
         "sender_colour": "job",
         "sender_initial": "S",
         "sender_name": "Sjefen",
-        "text": "Hei Mak! Vi har mye å gjøre framover. Vil du ta 4 t ekstra i uka i 3 måneder fra september?"
+        "text": "Hei Mak! Vi har mye å gjøre framover. Vil du ta 4 t ekstra i uka i 3 måneder fra november?"
       },
       {
         "activity": null,
@@ -1789,7 +1783,7 @@
         {
           "id": "phone.messages",
           "label": "Nye meldinger",
-          "text": "1"
+          "text": "0"
         },
         {
           "id": "work.plan",
