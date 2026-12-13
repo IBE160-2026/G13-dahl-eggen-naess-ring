@@ -108,6 +108,10 @@ Cites: FR-58, FR-32b (crisis events per trigger), FR-46b, FR-53, FR-33, FR-9b, F
 
 ## Spec Change Log
 
+### 2026-12-13 — Group decision (#495)
+- The end check for the examiner users (`slutt-*` on v1 in `backend/tests/test_ending_players.py`) stays strict before the freeze; it is not turned into a warning like AD-7's gates.
+- Part 2 (the freeze PR) re-checks it after the tuning and `frozen: true`: every examiner user still reaches its ending on frozen v1, or its policy is re-recorded in the same PR. Written into Story 10.3's split paragraph in `epics.md`.
+
 ### 2026-12-12 — Follow-up: code review of PR #490 (`/code-review high`)
 - Finding: `fingerprint._is_default` drops a field at its default, so changing a default after the freeze (e.g. `MoneyParams.card_payable` False → True) changes a frozen version's mechanics under an unchanged fingerprint (NFR-4). It was deferred in the review pass above; the coordinator asked for it now.
 - Amended: added `backend/tests/test_content_defaults.py` and `backend/tests/content_defaults.json`. Chosen over hashing defaults into the fingerprint, which would undo #178 (a new defaulted field would move every frozen fingerprint again). The test finds the models itself (every `ContentModel` subclass in `app` after `build_kernel()` imports the slices, plus every `param_model` in the effect table), records each defaulted field's default in `canonical` form, and fails on a changed or removed default with the reason (keep the default and add a field, or a new version folder; edit by hand only while nothing is frozen) and on a new one until `python -m tests.test_content_defaults` adds it. The writer is append-only, like AD-7's backfill entries. Spine AD-7 Loading and `deferred-work.md` updated.
