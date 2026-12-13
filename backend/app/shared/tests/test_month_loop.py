@@ -427,6 +427,28 @@ def test_in_month_60_the_view_lists_the_actions_that_start_next_month() -> None:
     assert shown.no_effect_actions == []
 
 
+class _Refused(ActionModel):
+    type: Literal["refused_stub"]
+
+
+def test_month_60_leaves_out_an_action_its_handler_refuses_there() -> None:
+    """#505: an action that starts next month but is refused in month 60 isn't listed as
+    having no effect, since the player can't send it at all."""
+
+    def register(b: KernelBuilder) -> None:
+        b.add_action(_Plan, _plan, starts_next_month=True)
+        b.add_action(_Refused, _plan, starts_next_month=True, refused_in_last_month=True)
+
+    kernel = _kernel(register)
+    assert kernel.next_month_actions == ("plan_stub", "refused_stub")
+    assert kernel.last_month_no_effect_actions == ("plan_stub",)
+    lines = " ".join(kernel.order_lines()) + " "
+    assert "action refused_stub owner=steps starts_next_month refused_in_last_month " in lines
+    state = _at_month(kernel, _started(kernel), LAST_MONTH)
+    shown = view(state, content_set(), kernel, nickname="Ola", start_versions=None)
+    assert shown.no_effect_actions == ["plan_stub"]
+
+
 # --- plan actions and `plan_version` (Story 6.1, AD-4, #123) ---------------------------------
 
 

@@ -115,6 +115,15 @@ def test_validate_sign_up_normalizes() -> None:
     assert sign_up.nickname == "Björn"
 
 
+def test_the_daily_checks_sign_up_passes_validation() -> None:
+    """#92: the daily check's body (a fresh address on `example.invalid`, 32 hex characters,
+    «Sjekk») must reach the sign-up guard, not stop at `422 invalid_input`."""
+    sign_up = validate_sign_up(
+        "daily-check-0123456789abcdef@example.invalid", "0" * 32, "Sjekk", LIMITS
+    )
+    assert sign_up.email == "daily-check-0123456789abcdef@example.invalid"
+
+
 def test_validate_sign_up_collects_every_failing_field() -> None:
     with pytest.raises(AppError) as caught:
         validate_sign_up("ola@", "kort", "a", LIMITS)

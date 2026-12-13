@@ -181,7 +181,10 @@ def contribute(builder: KernelBuilder) -> None:
     builder.add_action(
         PlaceShiftAction, apply_place_shift, starts_next_month=False, plan_action=True
     )
-    builder.add_action(AskHoursAction, apply_ask_hours, starts_next_month=True)
+    # The handler refuses asking in month 60, so month 60 doesn't list it (#505).
+    builder.add_action(
+        AskHoursAction, apply_ask_hours, starts_next_month=True, refused_in_last_month=True
+    )
     builder.add_action(AnswerWorkOfferAction, apply_answer_work_offer, starts_next_month=True)
     builder.add_action(EndExtraShiftsAction, apply_end_extra_shifts, starts_next_month=True)
     builder.add_month_step("income", INCOME_ORDER, apply_income)

@@ -62,6 +62,8 @@ For CI og Vitest (spiller faste valg på testinnholdet `config/test-v1` og `libr
 | `ci-stille@lifemode.test` | Februar, en rolig måned |
 | `ci-hendelse@lifemode.test` | April, en hendelse med ett låst valg venter |
 | `ci-hendelse-valgt@lifemode.test` | April, etter valget i hendelsen |
+| `ci-oppfolger@lifemode.test` | Oktober, Jonas gjør opp: en oppfølger av valget i juli venter, med «Tidligere valg» (#427). Raden i banken kommer når du har svart |
+| `ci-kort@lifemode.test` | Januar som 18-åring (måned 37), deltidsjobb og fast lønn, uten kredittkort. Sparepengene står i BSU-en (#413) |
 | `ci-aarsslutt@lifemode.test` | Desember det første året, årsslutten |
 | `ci-siste@lifemode.test` | Måned 60, siste måned |
 | `ci-ferdig@lifemode.test` | Livet er ferdig |

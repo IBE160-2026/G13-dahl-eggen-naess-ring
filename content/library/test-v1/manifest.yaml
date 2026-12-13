@@ -16,6 +16,10 @@
 # 2026-12-11.
 # Story 9.5 added the savings target's texts (T-800-T-819), its bank messages (M-170-M-173)
 # and the placeholder `target`, as in library v1, on 2026-12-11.
+# Fiks #463/#392 added test-only items on 2026-12-13: E-900 (a copy of v1's E-004 v2 with
+# family help), A-008 and M-030 (v1's «Kino» and its invitation), the effect kind
+# `family_help` and the flag `e2e_only`, which they require and no option sets, so the draw
+# never picks them; only the e2e tests store them (`prepareEvent`, `prepareMessages`).
 # Unfrozen until the engine's text kinds settle; the size gates warn meanwhile.
 config: test-v1
 frozen: false

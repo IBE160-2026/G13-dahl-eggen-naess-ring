@@ -2691,8 +2691,11 @@ export interface components {
             layer: string;
             /** State */
             state: string;
-            /** Picture */
-            picture: string;
+            /**
+             * Picture
+             * @enum {string}
+             */
+            picture: "none" | "moped" | "card" | "phone" | "phone_cracked" | "phone_used";
         };
         /**
          * RoomPart

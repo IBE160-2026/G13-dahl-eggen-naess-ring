@@ -1,9 +1,11 @@
 // Asking family for help (Story 7.4, FR-27, FR-45, UX-DR44), in all three browsers against
-// the compose stack: sign up, pick a goal and a look, save the whole gift and close its
-// result, then store v1's E-004 «Skjermen sprakk» as the month's event with
-// `prepareEvent` (month 1 is never drawn) and reload. «Spør mamma om hjelp» is the third
-// option. Mum's answer is a draw (AD-6), so each test stores it first (`prepareFamilyAnswer`,
-// as the backend's tests pre-fill the draw store), and both paths run every time:
+// the compose stack: sign up, get a copy of the seeded life `ci-stille` (February, on the
+// hub, 9 523 kr in savings; `copySeededLife`, #339), then store test-v1's E-900 «Skjermen
+// sprakk igjen» as the month's event with `prepareEvent` and open /hjem. E-900 is a test-only
+// copy of v1's E-004 that the draw never picks (it requires `e2e_only`, #463), so no v1
+// content change can break the test. «Spør mamma om hjelp» is the third option. Mum's
+// answer is a draw (AD-6), so each test stores it first (`prepareFamilyAnswer`, as the
+// backend's tests pre-fill the draw store), and both paths run every time:
 //
 // - a no: the event stays open, mum's answer is the option's description, asking again keeps
 //   it, and the free «Leve med sprekkene» then closes the event;
@@ -15,6 +17,7 @@
 import { execFileSync } from "node:child_process";
 import { expect, test, type Page } from "@playwright/test";
 import {
+  copySeededLife,
   expectNoHorizontalScroll,
   expectNoSeriousAxeFindings,
   expectOneLiveRegion,
@@ -24,21 +27,29 @@ import {
 } from "./helpers";
 
 const ASK = /Spør mamma om hjelp/;
+/** test-v1's ordinary event with family help (#463). */
+const EVENT = "E-900";
 const NBSP = "\u00a0";
-/** Draw outcomes with v1's odds (lend all 25, lend part 15, gift 10, advice 25, no 25). */
+/** Draw outcomes with test-v1's odds (lend all 25, lend part 15, gift 10, advice 25, no 25). */
 const LEND_ALL = 0;
 const NO = 90;
 
-/** Stores mum's answer for E-004 in month 1 in the playthrough of the user with `email`:
- *  the draw store's `1:family_help:E-004` (AD-6), read back by the engine instead of a new
- *  draw. psql in the compose stack's `db` container, as `prepareEvent`; the values go in as
- *  psql variables, never spliced into the SQL. */
+/** Stores mum's answer for `EVENT` in the open month of the playthrough of the user with
+ *  `email`: the draw store's `<month>:family_help:E-900` (AD-6), read back by the engine
+ *  instead of a new draw; «UPDATE 1» only when the draw store is there to write into
+ *  (`jsonb_set` would otherwise leave the state as it was). psql in the compose stack's
+ *  `db` container, as `prepareEvent`; the values go in as psql variables, never spliced
+ *  into the SQL. */
 function prepareFamilyAnswer(email: string, roll: number): void {
   const sql = `UPDATE playthroughs p SET state = jsonb_set(p.state,
-      ARRAY['draws', 'values', '1:family_help:E-004'], to_jsonb(:'roll'::int))
-    FROM users u WHERE u.id = p.user_id AND u.email = :'email' AND p.status = 'active';`;
+      ARRAY['draws', 'values',
+        (p.state->'core'->>'current_month') || ':family_help:' || :'event_id'],
+      to_jsonb(:'roll'::int))
+    FROM users u WHERE u.id = p.user_id AND u.email = :'email' AND p.status = 'active'
+      AND p.state #> '{draws,values}' IS NOT NULL;`;
   const args = ["compose", "exec", "-T", "db", "psql", "-U", "lifemode", "-d", "lifemode"];
   args.push("-v", "ON_ERROR_STOP=1", "-v", `email=${email}`, "-v", `roll=${roll}`);
+  args.push("-v", `event_id=${EVENT}`);
   const out = execFileSync("docker", args, { encoding: "utf8", input: sql }).trim();
   expect(out).toBe("UPDATE 1");
 }
@@ -68,22 +79,14 @@ async function checkEveryWidth(page: Page) {
   }
 }
 
-/** Signs up, picks a goal and a look, saves the whole gift and closes its result. */
-async function throughTheGift(page: Page): Promise<string> {
+/** Signs up and gets a copy of `ci-stille`'s life: February, on the hub. */
+async function onTheHub(page: Page): Promise<string> {
   const email = uniqueEmail();
   const signUp = await page.request.post("/api/account", {
     data: { email, password: "riktig hest batteri", nickname: "Mak", stay_logged_in: false },
   });
   expect(signUp.status()).toBe(204);
-  await page.goto("/hjem");
-  await page.getByRole("radio", { name: /Spare til noe stort/ }).check();
-  await page.getByRole("button", { name: /Velg utseende/ }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Hvordan ser du ut?" })).toBeFocused();
-  await page.getByRole("button", { name: /Start som 15-åring/ }).click();
-  await expect(page.getByRole("heading", { level: 1, name: /^Du har fått / })).toBeFocused();
-  await page.getByRole("button", { name: /Sett alt på sparekontoen/ }).click();
-  await page.getByRole("button", { name: "Fortsett" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: /^Hjem/ })).toBeFocused();
+  copySeededLife(email, "ci-stille");
   return email;
 }
 
@@ -93,13 +96,14 @@ async function current(page: Page): Promise<Shown> {
   return ((await answer.json()) as { state: Shown }).state;
 }
 
-/** Through the gift, E-004 stored with mum's answer `roll`, on the event gate. */
+/** On `ci-stille`'s hub, E-900 stored with mum's answer `roll`, on the event gate. */
 async function toTheEvent(page: Page, roll: number): Promise<void> {
-  const email = await throughTheGift(page);
-  prepareEvent(email, "E-004", 2); // E-004 is version 2 since Story 8.6 (#445)
+  const email = await onTheHub(page);
+  prepareEvent(email, EVENT);
   prepareFamilyAnswer(email, roll);
-  await page.reload();
+  await page.goto("/hjem");
   await expect(page.getByRole("heading", { level: 1, name: "Hva gjør du?" })).toBeFocused();
+  expect((await current(page)).event?.event_id).toBe(EVENT);
 }
 
 test("a no from mum keeps the event open with her answer under the option", async ({

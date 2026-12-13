@@ -1,8 +1,9 @@
 # The daily check against the playtest (Monitoring convention, AD-12, AD-14, NFR-11).
-# It logs in with the team's test account, asserts Caddy's 403 without the origin secret,
-# and fails on any error line in the last day's Railway logs. The login also keeps the
-# Supabase Free database from pausing. On failure it opens an issue labelled `daily-check`,
-# or comments on the open one; the next green run closes it.
+# It logs in with the team's test account, asserts that sign-up refuses an unlisted address
+# (`403 sign_up_closed`, so PLAYTEST_RECORDS is on; FR-50, #92), asserts Caddy's 403
+# without the origin secret, and fails on any error line in the last day's Railway logs.
+# The login also keeps the Supabase Free database from pausing. On failure it opens an
+# issue labelled `daily-check`, or comments on the open one; the next green run closes it.
 # Skipped, not red, while the repository variable PLAYTEST_URL is unset.
 # It prints no secret, cookie or log body. Setup: docs/playtest/runbook.md.
 name: Daily check
@@ -62,7 +63,46 @@ jobs:
           echo "DELETE /api/session: $status"
           test "$status" = 204
 
+      # FR-50, AD-15 (#92): with PLAYTEST_RECORDS off, anyone could sign up and play outside
+      # the tester list, unnoticed. A fresh address on a reserved domain is never on the list
+      # and can't receive mail; a fixed one would be a user after one bad run. If sign-up is
+      # open, the user just made is deleted again, so the testers' records stay clean, and
+      # the step fails all the same. Any other answer fails with only its status printed.
+      - name: Sign-up refuses an unlisted address
+        if: ${{ !cancelled() }}
+        run: |
+          set -eu
+          PLAYTEST_URL="${PLAYTEST_URL%/}"
+          jar="$RUNNER_TEMP/sign-up-cookies"
+          answer="$RUNNER_TEMP/sign-up.json"
+          trap 'rm -f "$jar" "$answer"' EXIT
+          email="daily-check-$(openssl rand -hex 8)@example.invalid"
+          password="$(openssl rand -hex 16)"
+          body="$(jq -n --arg email "$email" --arg password "$password" \
+            '{email: $email, password: $password, nickname: "Sjekk", stay_logged_in: false}')"
+          status="$(curl -sS --max-time 30 -o "$answer" -w '%{http_code}' -c "$jar" -X POST \
+            -H 'Content-Type: application/json' --data-binary @- \
+            "$PLAYTEST_URL/api/account" <<< "$body")"
+          echo "POST /api/account with an unlisted address: $status"
+          if [ "$status" = 204 ]; then
+            body="$(jq -n --arg password "$password" '{password: $password}')"
+            status="$(curl -sS --max-time 30 -o /dev/null -w '%{http_code}' -b "$jar" -X DELETE \
+              -H 'Content-Type: application/json' --data-binary @- \
+              "$PLAYTEST_URL/api/account" <<< "$body" || true)"
+            echo "Sign-up is open (is PLAYTEST_RECORDS off?). DELETE /api/account: $status"
+            echo "Turn PLAYTEST_RECORDS back on in Railway."
+            if [ "$status" != 204 ]; then
+              echo "The check's user wasn't deleted: delete the daily-check-*@example.invalid user by hand."
+            fi
+            exit 1
+          fi
+          test "$status" = 403
+          jq -e '.code == "sign_up_closed"' "$answer" > /dev/null
+
+      # The later checks run even when an earlier one failed, so a second problem shows (the
+      # sign-up step above too).
       - name: Caddy refuses a request without the origin secret
+        if: ${{ !cancelled() }}
         run: |
           set -eu
           CADDY_URL="${CADDY_URL%/}"
@@ -74,9 +114,11 @@ jobs:
           jq -e '.code == "origin_refused" and .state == null' "$body" > /dev/null
 
       - name: Install the Railway CLI
+        if: ${{ !cancelled() }}
         run: npm install --global @railway/cli@5.77.1
 
       - name: No error lines in the last day's logs
+        if: ${{ !cancelled() }}
         env:
           # A project token for the playtest environment (Railway has no read-only token).
           RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}

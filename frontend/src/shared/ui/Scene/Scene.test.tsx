@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, expectTypeOf, it } from "vitest";
 import { ROOM, ROOM_ALT } from "@/shared/test/fixtures/envelopes";
-import { Scene, type RoomLayer } from "./Scene";
+import { PICTURES, Scene, type RoomLayer, type RoomPicture, type SceneRoom } from "./Scene";
 import styles from "./Scene.module.css";
 
 const LAG_VARS = ["--lag-moped", "--lag-lapp", "--lag-sprekk", "--sc-phone", "--sc-phone-shade"];
@@ -223,15 +223,26 @@ describe("Scene", () => {
           "--sc-phone-shade": "var(--sc-phone-used-shade)",
         },
       ],
-      // A key the frontend doesn't know draws nothing.
-      [{ layer: "phone", state: "golden", picture: "phone_gold" }, {}],
+      // A key the frontend doesn't know (a newer backend's) draws nothing.
+      [{ layer: "phone", state: "golden", picture: "phone_gold" as RoomPicture }, {}],
     ] as const)("%o sets %o on the scene root", (layer, vars) => {
       render(<Scene art="glad" alt="Speilet" marker="" room={withLayer(layer)} />);
       expect(roomVars(screen.getByTestId("scene"))).toEqual(vars);
     });
 
+    it("draws exactly the picture keys the API names, the backend's ROOM_PICTURES (issue 288)", () => {
+      // tsc already refuses a missing or extra key in `PICTURES`; this pins the API side.
+      expectTypeOf<keyof typeof PICTURES>().toEqualTypeOf<RoomPicture>();
+      expectTypeOf<RoomLayer["picture"]>().toEqualTypeOf<
+        "none" | "moped" | "card" | "phone" | "phone_cracked" | "phone_used"
+      >();
+      expect(Object.keys(PICTURES).sort()).toEqual(
+        ["card", "moped", "none", "phone", "phone_cracked", "phone_used"].sort(),
+      );
+    });
+
     it("the moped and the car licence together show the moped, the helmet and the card", () => {
-      const room = {
+      const room: SceneRoom = {
         layers: [
           { layer: "moped", state: "owned", picture: "moped" },
           { layer: "licence", state: "car", picture: "card" },
