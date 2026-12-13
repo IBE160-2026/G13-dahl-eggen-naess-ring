@@ -24,18 +24,23 @@ from app import seeded_runs as seeded_runs_module
 from app.registry import build_kernel
 from app.seeded_runs import (
     BOUNDARY_SETS,
+    CARD_BORROWER,
     CARELESS,
+    EXTRA_RUNS,
     GOAL_1,
     GOAL_3,
     HOLLOW_WIN,
     HOLLOW_WIN_KEY,
     MONEY_CHASER,
     MONEY_CHASER_SET,
+    NOK_0,
     RANDOM_PAIR_SEEDS,
     REFERENCE,
     RUN_21C,
     RUN_21C_SET,
     SAME_SEED_SEEDS,
+    SHIFT_TAKER,
+    SHIFT_TRIED,
     EventChoice,
     Game,
     GiftChoice,
@@ -45,8 +50,10 @@ from app.seeded_runs import (
     RunSpec,
     RunStopped,
     SetResults,
+    _credit_action,
     _hours_action,
     _probe,
+    _shifts_action,
     _takeable,
     catalogue,
     crisis_coverage,
@@ -168,7 +175,7 @@ def test_each_run_has_its_own_seed_with_the_smallest_pengegave() -> None:
         by_name.setdefault(spec.name, set()).add(spec.seed)
     assert all(len(seeds) == 1 for seeds in by_name.values())
     own = {name: next(iter(seeds)) for name, seeds in by_name.items() if name not in _pair_names()}
-    assert len(own) == 17
+    assert len(own) == 17 + len(EXTRA_RUNS)
     assert len(set(own.values())) == len(own)
     for name, seed in own.items():
         assert seed >= run_seed_from(name), name
@@ -501,6 +508,26 @@ def test_the_hub_probe_finds_a_refused_option_no_policy_takes() -> None:
     assert any(name == "credit_card" for _, name, _ in plain.probed)
 
 
+def test_a_placeable_shift_the_engine_refuses_is_an_open_option_failure() -> None:
+    """F3 (#48): the plan view locks a shift that won't fit, so a refused shift it showed
+    placeable is FR-48's failure; the run skips it for the month and goes on."""
+
+    class RefusingGame(Game):
+        def apply(self, state: BaseModel, action: Any, seed: int) -> BaseModel:
+            if action["type"] == "place_shift":
+                raise ActionRefused("invalid_option")
+            return super().apply(state, action, seed)
+
+    base = _game()
+    game = RefusingGame(base.content, base.library, base.kernel, base.adapter)
+    record = play(game, RunSpec("shift taker", GOAL_1, _seed(), SHIFT_TAKER))
+    assert record.error is None and record.completed
+    assert record.shifts_refused
+    assert record.refused
+    assert all(": one-off shift " in item for item in record.refused)
+    assert len(record.refused) == len(set(record.refused))
+
+
 def test_a_policy_action_the_engine_refuses_stops_the_run() -> None:
     class RefusingGame(Game):
         def apply(self, state: BaseModel, action: Any, seed: int) -> BaseModel:
@@ -568,6 +595,21 @@ def test_the_careful_crisis_policy_takes_the_first_offered_in_its_order() -> Non
         assert next_action(policy, _crisis_view(*offered), set(), rng)["option"] == "ignore"
 
 
+def test_the_careful_crisis_policy_takes_the_plan_and_a_job_in_its_order() -> None:
+    """J1 (#48): the payment plan right after asking family, before turning the card off;
+    taking a job with extra shifts, before selling; the NOK 0 run, the player with no job,
+    never takes one."""
+    rng = random.Random(0)
+    offered = ("payment_plan", "card_off", "lower_spending", "ask_family", "ignore")
+    assert next_action(REFERENCE, _crisis_view(*offered), set(), rng)["option"] == "ask_family"
+    asked = _crisis_view(*offered, asked=True)
+    assert next_action(REFERENCE, asked, set(), rng)["option"] == "payment_plan"
+    job = _crisis_view("sell", "take_job", "ignore")
+    assert next_action(REFERENCE, job, set(), rng)["option"] == "take_job"
+    assert next_action(NOK_0, job, set(), rng)["option"] == "sell"
+    assert next_action(NOK_0, _crisis_view("take_job", "ignore"), set(), rng)["option"] == "ignore"
+
+
 def test_the_crisis_coverage_report_names_fits_fallback_and_gaps() -> None:
     """Story 7.7: v1's starter crisis events cover every trigger at every age it occurs."""
     text = crisis_coverage(_game().library)
@@ -632,6 +674,158 @@ class _StubGame:
         return _hub(13)
 
 
+def _credit(offer: Any = None, card: Any = None, loan: Any = None, warning: Any = None) -> Any:
+    if card is not None:
+        card = _View(use=card.use, warning=warning)
+    return _View(offer=offer, card=card, loan=loan)
+
+
+def _card_offer(locked: str | None = None) -> Any:
+    choices = [_View(mode=m) for m in ("full", "minimum", "fixed")]
+    return _View(locked_reason=locked, choices=choices, fixed=_View(min=300))
+
+
+def _card(on: bool = False, locked: str | None = None) -> Any:
+    return _View(use=_View(on=on, locked_reason=locked))
+
+
+def _loan(current: Any = None, locked: str | None = None, most: int | None = 21_000) -> Any:
+    terms = [_View(term=t) for t in (12, 24, 36)]
+    offer = _View(locked_reason=locked, max=most, terms=terms)
+    return _View(offer=offer, current=current)
+
+
+def test_the_card_borrower_takes_the_card_at_the_minimum_and_turns_card_use_on() -> None:
+    """J1 (#48): from `card_month`, the card when its offer is open, then card use on in
+    the month it is taken, never again (a crisis's «card off» stays off)."""
+    done: set[str] = set()
+    shown = _hub(37, credit=_credit(offer=_card_offer()))
+    assert _credit_action(CARD_BORROWER, shown, 37, done) == {
+        "type": "take_card",
+        "payment": {"mode": "minimum"},
+    }
+    after = _hub(37, credit=_credit(card=_card()))
+    assert _credit_action(CARD_BORROWER, after, 37, done) == {"type": "set_card_use", "on": True}
+    assert _credit_action(CARD_BORROWER, after, 37, done) is None
+    # A later month with card use off (after «Slå av kortet») leaves it off.
+    assert _credit_action(CARD_BORROWER, _hub(45, credit=_credit(card=_card())), 45, set()) is None
+    # Before `card_month`, with the offer locked, or with no card policy: no card.
+    assert _credit_action(CARD_BORROWER, shown, 36, set()) is None
+    locked = _hub(37, credit=_credit(offer=_card_offer("Du trenger fast lønn.")))
+    assert _credit_action(CARD_BORROWER, locked, 37, set()) is None
+    assert _credit_action(REFERENCE, shown, 37, set()) is None
+
+
+def test_the_loan_borrower_takes_the_most_over_the_longest_term_once_none_runs() -> None:
+    policy = EXTRA_RUNS["loan borrower"]
+    shown = _hub(37, credit=_credit(loan=_loan()))
+    action = {"type": "take_loan", "amount": 21_000, "term": 36}
+    assert _credit_action(policy, shown, 37, set()) == action
+    assert _credit_action(policy, shown, 37, {"loan"}) is None
+    running = _hub(40, credit=_credit(loan=_loan(current=_View(left=10_000))))
+    assert _credit_action(policy, running, 40, set()) is None
+    locked = _hub(37, credit=_credit(loan=_loan(locked="Du trenger fast lønn.", most=None)))
+    assert _credit_action(policy, locked, 37, set()) is None
+    assert _credit_action(policy, shown, 36, set()) is None
+
+
+def test_the_card_warning_is_answered_by_the_policy_or_with_nothing() -> None:
+    """Story 7.6: the warning is the month's event with no library event to show."""
+    options = [_View(option=o) for o in ("pay_full", "nothing")]
+    warning = _View(options=options)
+    shown = _View(pending="event", event=None, credit=_credit(card=_card(on=True), warning=warning))
+    rng = random.Random(0)
+    answer = {"type": "answer_card_warning", "option": "nothing"}
+    assert next_action(CARD_BORROWER, shown, set(), rng) == answer
+    paying = replace(CARD_BORROWER, card_warning="pay_full")
+    assert next_action(paying, shown, set(), rng) == {**answer, "option": "pay_full"}
+    # «Bruk ikke kortet» isn't offered (card use is off): «Ikke gjør noe nå».
+    off = replace(CARD_BORROWER, card_warning="use_off")
+    assert next_action(off, shown, set(), rng) == answer
+
+
+def test_the_quit_month_quits_the_job_held_once() -> None:
+    policy = EXTRA_RUNS["card borrower, job quit"]
+    rest = {"jobs", "experience", "spending"}
+
+    def hub(month: int, locked: str | None = None) -> Any:
+        job = _View(current=_View(quit_locked_reason=locked), offers=[], employer_offers=[])
+        return _hub(month, job=job, plan=None, plan_version=1)
+
+    done = set(rest)
+    assert next_action(policy, hub(40), done, random.Random(0)) == {"type": "quit_job"}
+    assert next_action(policy, hub(40), done, random.Random(0))["type"] == "continue"
+    assert next_action(policy, hub(41), set(rest), random.Random(0))["type"] == "continue"
+    assert next_action(policy, hub(40, "Vent."), set(rest), random.Random(0))["type"] == "continue"
+
+
+def test_an_open_event_with_nothing_to_show_and_no_warning_stops_the_run() -> None:
+    """The warning answer only takes the month's event when a card warning is shown."""
+    shown = _View(pending="event", event=None, credit=_credit(card=_card()))
+    with pytest.raises(AttributeError):
+        next_action(CARD_BORROWER, shown, set(), random.Random(0))
+
+
+def _plan_shifts(*items: tuple[str, bool, str | None]) -> Any:
+    shifts = [_View(id=i, placed=placed, locked_reason=locked) for i, placed, locked in items]
+    return _View(shifts=shifts)
+
+
+def test_the_shift_taker_says_yes_to_extra_shifts_and_places_each_one_off_shift() -> None:
+    """F3 (#48): yes to the month's open extra-shift offer, then each one-off shift the plan
+    view shows placeable (not placed, not locked); a shift the engine refused this month
+    (`SHIFT_TRIED`) is skipped for the next."""
+    offer = _View(kind="extra_shifts", month=36, status="open", locked_reason=None)
+    job = _View(employer_offers=[offer])
+    plan = _plan_shifts(
+        ("evening_shift", True, None),
+        ("restocking", False, "For mange timer: du kan jobbe høyst 52 t i desember."),
+        ("stocktaking", False, None),
+        ("x", False, None),
+    )
+    shown = _View(pending="none", calendar=_View(month=36), job=job, plan=plan, plan_version=4)
+    done: set[str] = set()
+    assert _shifts_action(SHIFT_TAKER, shown, 36, done) == {
+        "type": "answer_work_offer",
+        "offer": "extra_shifts",
+        "answer": "yes",
+    }
+    place = {"type": "place_shift", "shift": "stocktaking", "plan_version": 4}
+    assert _shifts_action(SHIFT_TAKER, shown, 36, done) == place
+    tried = {*done, f"{SHIFT_TRIED}stocktaking"}
+    assert _shifts_action(SHIFT_TAKER, shown, 36, tried) == {**place, "shift": "x"}
+    # Last month's offer, every shift tried, or no shift policy: nothing.
+    tried_all = {"extra_answer", f"{SHIFT_TRIED}stocktaking", f"{SHIFT_TRIED}x"}
+    assert _shifts_action(SHIFT_TAKER, shown, 37, tried_all) is None
+    assert _shifts_action(REFERENCE, shown, 36, set()) is None
+
+
+@pytest.mark.parametrize("name", list(EXTRA_RUNS))
+def test_the_borrower_and_shift_runs_play_to_the_end_on_test_v1(name: str) -> None:
+    """J1 and F3 (#48), on test-v1: each run completes, and uses what it is for."""
+    record = _played(name, GOAL_1)
+    assert record.error is None and record.completed and record.refused == []
+    kinds = {kind for _, kind, _ in record.taken}
+    policy = EXTRA_RUNS[name]
+    if policy.card_month is not None:
+        assert (policy.card_month, "take_card", "minimum") in record.taken
+        assert (policy.card_month, "set_card_use", "True") in record.taken
+    if policy.loan_month is not None:
+        assert "take_loan" in kinds and record.debt > 0
+    if policy.quit_month is not None:
+        assert (policy.quit_month, "quit_job", "quit_job") in record.taken
+        assert any(option == "payment_plan" for _, option in record.crisis_steps)
+    if policy.one_off_shifts:
+        assert "place_shift" in kinds and record.shift_pay > 0
+        assert record.extra_shifts_taken
+        assert record.wages > _played("reference", GOAL_1).wages
+        # The plan view locks a shift that won't fit, so the engine refuses none.
+        assert record.shifts_refused == []
+    report = run_reports(_game(), [_played(s.name, s.goal) for s in catalogue(_seed)])
+    line = next(r for r in report if "borrower and shift runs" in r)
+    assert f"{name}: crises " in line
+
+
 def test_the_card_offer_is_takeable_with_its_first_payment_choice() -> None:
     def credit(locked: str | None, *modes: str) -> Any:
         choices = [_View(mode=m) for m in modes]
@@ -643,6 +837,14 @@ def test_the_card_offer_is_takeable_with_its_first_payment_choice() -> None:
     assert fixed[0][1]["payment"] == {"mode": "fixed", "amount": 300}
     assert _takeable(_hub(40, credit=credit("Du trenger fast lønn.", "full"))) == []
     assert _takeable(_hub(40, credit=_View(offer=None))) == []
+
+
+def test_the_consumer_loan_is_takeable_with_the_most_over_its_first_term() -> None:
+    """J1 (#48): the loan's offer is probed like the card's (FR-48)."""
+    loan = _takeable(_hub(40, credit=_View(offer=None, loan=_loan())))
+    assert loan == [("consumer_loan", {"type": "take_loan", "amount": 21_000, "term": 12})]
+    locked = _loan(locked="Du har allerede et lån.", most=None)
+    assert _takeable(_hub(40, credit=_View(offer=None, loan=locked))) == []
 
 
 def test_the_gift_moped_is_takeable_while_its_card_isnt_locked() -> None:
@@ -926,7 +1128,7 @@ def test_a_failed_seed_search_stops_only_its_run(monkeypatch: pytest.MonkeyPatch
     assert gates["random_pair_overlap"].stopped is None
     assert gates["same_seed_follow_up"].stopped is None
     # Searched once per run name, never for the pairs; every other run played.
-    assert len(searched) == len(set(searched)) == 17
+    assert len(searched) == len(set(searched)) == 17 + len(EXTRA_RUNS)
     assert not set(searched) & _pair_names()
     keys = {spec.key for spec in catalogue(lambda name: 1)}
     assert set(played) == keys - {"careless a (goal 1)", "careless a (goal 3)"}
@@ -1023,6 +1225,7 @@ def test_the_reports_name_every_report_of_fr_58() -> None:
         "ending wellbeing with 1-4 free activities a month",
         "invitations arrived per game year (least / average over the runs)",
         "crisis events per trigger and age (rule 8)",
+        "borrower and shift runs (J1, F3, #48)",
         "run 21c (low spending, the gift kept)",
         "worked example 17b's money chaser and boundary runs",
     ]

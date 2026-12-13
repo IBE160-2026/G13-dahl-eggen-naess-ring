@@ -20,11 +20,12 @@ share the seed (the same name). A run whose seed search fails is stopped with th
 the others still play. A run that raises
 (a policy action refused, or a `pending` no policy answers) is caught: the gates that read it
 report «the run stopped» and the check goes on. Story 7.7: a crisis step is answered by the
-policy's `crisis` (careful: the first offered of asking family (until asked), turning the
-card off, lowering the spending level, extra shifts and selling the moped, then ignoring;
-the careless runs ignore every crisis), and a crisis's end needs no action. At
-each hub every option the view shows takeable (the open options, the mopeds, the jobs, the
-credit card) is applied on the side, the run's state unchanged, again whenever the month's
+policy's `crisis` (careful: the first offered of asking family (until asked), the payment
+plan, turning the card off, lowering the spending level, extra shifts, taking a job (not
+the NOK 0 run, which has none) and selling the moped, then ignoring; the careless runs
+ignore every crisis), and a crisis's end needs no action. At each hub every option the
+view shows takeable (the open options, the mopeds, the jobs, the credit card, the consumer
+loan) is applied on the side, the run's state unchanged, again whenever the month's
 takeable set changes; an open option that makes more options takeable (the licence and the
 mopeds) has those probed from the state after it, once per game year. A refusal is FR-48's
 open-option failure, recorded once per month and option, and so is a policy's own take the
@@ -44,7 +45,15 @@ The catalogue (FR-9b, worked examples 17b, 20 and 21), per library:
 - a NOK 0 run (the gift spent, no job, no saving), runs with 1-4 free activities, run 21c
   (played, and as a set state with each fill, FR-33's report, #440);
 - example 17b's money chaser, played (the hollow win must be a win: it must complete and
-  reach goal 1).
+  reach goal 1);
+- the borrower and shift runs (J1 and F3 of the 2026-12-13 retros, #48): a card borrower
+  (the card from 18 at the minimum payment, card use on, high spending), the same
+  borrower who spends the gift, saves nothing, quits the part-time job in month 40 and
+  takes no full-time job, a loan
+  borrower (the most over the longest term from 18, high spending) and a shift taker (yes
+  to every extra shift, every one-off shift placed). They are in the whole-life gates and
+  have their own report (crises, payment plans, debt at 20, shift pay); no gate judges
+  their goals.
 
 Weekly hours change only as in play (Story 6.6, FR-47, Rule Set note of 2026-11-23, #117): a
 policy with weekly-hours targets asks for more or fewer hours, 2 h at a time, and says yes
@@ -52,7 +61,9 @@ to the employer's answer when it brings the hours closer to the target; the answ
 the month after the ask and applies the month after that. The played money chaser therefore
 ramps towards example 17b's hours instead of setting them: its 40 h from month 19 is
 reached around month 32, and its 10 h from month 49 isn't reached before the full-time job.
-Extra-shift offers are left to lapse.
+Extra-shift offers are left to lapse, but by the shift taker, which says yes to each and
+places every one-off shift the plan view shows placeable (no free evening and rule 10's
+monthly cap lock a shift there); a placeable shift the engine refuses is FR-48's failure.
 
 Example 17b's exact hours are set test states (the same note: «the content check computes
 the hollow-win run (26c) as a set state, not as a played run»): `set_wellbeing` runs rule
@@ -124,7 +135,7 @@ from app.shared.engine.goals import (
     net_savings,
 )
 from app.shared.engine.kernel import Kernel
-from app.shared.engine.ledger import year_of
+from app.shared.engine.ledger import LedgerSection, system_cause, year_of, year_totals
 from app.shared.engine.pipeline import apply
 from app.shared.engine.refusals import ActionRefused
 from app.shared.engine.rounding import round_half_up
@@ -186,8 +197,24 @@ GiftChoice = Literal["save_all", "spend"]
 EventChoice = Literal["free_first", "first", "last", "random"]
 # Story 7.7: a crisis step taken carefully (`CAREFUL_CRISIS`), or every crisis ignored.
 CrisisChoice = Literal["careful", "ignore"]
-# The careful order: the first of these the step offers, then `ignore`.
-CAREFUL_CRISIS = ("ask_family", "card_off", "lower_spending", "extra_shifts", "sell")
+# The careful order: the first of these the step offers, then `ignore`. The payment plan
+# comes right after asking family: it solves the missed-minimum trigger at once (rule 8)
+# and turns card use off itself; taking a job comes with extra shifts, the two work
+# options (one needs a job held, the other none) (J1 of the Epic 7 retro, #48).
+CAREFUL_CRISIS = (
+    "ask_family",
+    "payment_plan",
+    "card_off",
+    "lower_spending",
+    "extra_shifts",
+    "take_job",
+    "sell",
+)
+# In `done`, before a one-off shift's id: the engine refused it this month (F3, #48).
+SHIFT_TRIED = "shift_tried:"
+# How a borrower pays the card's bill (Story 7.1), and answers the card warning (7.6).
+CardPaymentMode = Literal["full", "minimum"]
+WarningAnswer = Literal["pay_full", "use_off", "nothing"]
 GOAL_1: LifeGoal = "save_big"
 GOAL_3: LifeGoal = "experience"
 
@@ -228,6 +255,25 @@ class Policy:
     hours: tuple[tuple[int, Decimal | None], ...]
     # A crisis step (Story 7.7): careful, or every crisis ignored.
     crisis: CrisisChoice = "careful"
+    # Whether the careful crisis policy takes a job (`take_job`); the NOK 0 run is the
+    # player with no job (FR-17's report), so it never does.
+    crisis_take_job: bool = True
+    # The month the job held is quit (from the next month), or None.
+    quit_month: int | None = None
+    # The borrower runs (J1 of the Epic 7 retro, #48); every default borrows nothing.
+    # The card, taken the first month from this one its offer is open, paid by
+    # `card_payment`, with card use turned on the month it is taken; None takes no card.
+    card_month: int | None = None
+    card_payment: CardPaymentMode = "minimum"
+    # The card warning's answer when it is offered, else «Ikke gjør noe nå» (Story 7.6).
+    card_warning: WarningAnswer = "nothing"
+    # The consumer loan, the most over the longest term, the first month from this one
+    # its offer is open while no loan runs (Story 7.3); None takes none.
+    loan_month: int | None = None
+    # The shift runs (F3 of the Epic 6 retro, #48): yes to each extra-shift offer (Story
+    # 6.6), and every one-off shift offered placed while it fits (Story 6.7).
+    extra_shifts: bool = False
+    one_off_shifts: bool = False
 
     def level_for(self, month: int) -> SpendingLevel:
         level: SpendingLevel = self.spending[0][1]
@@ -288,6 +334,7 @@ NOK_0 = replace(
     part_time_month=None,
     full_time_month=None,
     to_savings=False,
+    crisis_take_job=False,
 )
 EXPERIENCE_MONTH = 56
 # Example 17b's money chaser (FR-33): low spending, no summer job, the part-time job from
@@ -303,6 +350,31 @@ MONEY_CHASER = replace(
 )
 # FR-33 judges a hollow win with each life goal's weights.
 GOALS: tuple[LifeGoal, ...] = ("save_big", "debt_free", "experience")
+# The borrower and shift runs (J1 and F3 of the 2026-12-13 retros, #48): lives that use
+# Epic 7's credit and Epic 6's shifts, so the whole-life gates and reports see them. Each
+# is the reference run with high spending plus one thing, but the shift taker, which keeps
+# normal spending. The card borrower keeps the card from 18 at the minimum payment with
+# card use on (the most likely card player, Epic 7 retro R2); the job-losing card borrower
+# does the same but spends the gift, saves nothing, takes no full-time job and quits the
+# part-time job in month 40, so it meets crisis months with card debt and a payment plan
+# (the retro's set C, UJ-4; with the gift kept and the surplus saved, the debt crossed
+# the line only in month 60 on v1, where the plan is hidden); the loan borrower takes
+# the most it can borrow over the longest term from 18; the shift taker says yes to every
+# extra shift and places every one-off shift.
+BORROWER_MONTH = 37
+QUIT_MONTH = 40
+CARD_BORROWER = replace(REFERENCE, spending=((1, "high"),), card_month=BORROWER_MONTH)
+CARD_BORROWER_QUITS = replace(
+    CARD_BORROWER, gift="spend", to_savings=False, full_time_month=None, quit_month=QUIT_MONTH
+)
+LOAN_BORROWER = replace(REFERENCE, spending=((1, "high"),), loan_month=BORROWER_MONTH)
+SHIFT_TAKER = replace(REFERENCE, extra_shifts=True, one_off_shifts=True)
+EXTRA_RUNS: Mapping[str, Policy] = {
+    "card borrower": CARD_BORROWER,
+    "card borrower, job quit": CARD_BORROWER_QUITS,
+    "loan borrower": LOAN_BORROWER,
+    "shift taker": SHIFT_TAKER,
+}
 
 
 def goal_3(policy: Policy) -> Policy:
@@ -351,6 +423,16 @@ class RunRecord:
     branched: set[tuple[int, str]] = field(default_factory=set)
     # The jobs, options and spending levels taken, as (month, action type, what).
     taken: list[tuple[int, str, str]] = field(default_factory=list)
+    # Each crisis step taken, as (month, option) (J1, #48).
+    crisis_steps: list[tuple[int, str]] = field(default_factory=list)
+    # One-off shifts the engine refused, as (month, shift, code), and the pay of those
+    # placed, summed as each next month's income step pays it (F3, #48).
+    shifts_refused: list[tuple[int, str, str]] = field(default_factory=list)
+    shift_pay: int = 0
+    # The months an extra-shift offer was said yes to (F3, #48).
+    extra_shifts_taken: list[int] = field(default_factory=list)
+    # Everything booked `in/wage` over the life, one-off shifts included.
+    wages: int = 0
     error: str | None = None
     completed: bool = False
     net_savings: int = 0
@@ -475,6 +557,80 @@ def _hours_action(policy: Policy, shown: Any, month: int, done: set[str]) -> dic
     return None
 
 
+def _shifts_action(policy: Policy, shown: Any, month: int, done: set[str]) -> dict[str, Any] | None:
+    """F3 (#48): yes to this month's extra-shift offer (Story 6.6), then each one-off shift
+    the plan view shows placeable (`plan.shifts`: not placed, no `locked_reason`, which
+    names the turn lock, no free evening or rule 10's monthly cap), in the view's order
+    (Story 6.7). A shift the engine refused anyway is marked tried (`SHIFT_TRIED`), and
+    the driver records the refusal as FR-48's failure."""
+    job = getattr(shown, "job", None)
+    if job is None:
+        return None
+    if policy.extra_shifts and "extra_answer" not in done:
+        done.add("extra_answer")
+        offer = next(
+            (
+                o
+                for o in job.employer_offers
+                if o.kind == "extra_shifts"
+                and o.month == month
+                and o.status == "open"
+                and o.locked_reason is None
+            ),
+            None,
+        )
+        if offer is not None:
+            return {"type": "answer_work_offer", "offer": "extra_shifts", "answer": "yes"}
+    plan = getattr(shown, "plan", None)
+    shifts = getattr(plan, "shifts", None) if plan is not None else None
+    if policy.one_off_shifts and shifts:
+        item = next(
+            (
+                i
+                for i in shifts
+                if not i.placed and i.locked_reason is None and f"{SHIFT_TRIED}{i.id}" not in done
+            ),
+            None,
+        )
+        if item is not None:
+            return {"type": "place_shift", "shift": item.id, "plan_version": shown.plan_version}
+    return None
+
+
+def _credit_action(policy: Policy, shown: Any, month: int, done: set[str]) -> dict[str, Any] | None:
+    """J1 (#48): the card from `card_month` when its offer is open, with card use turned
+    on the month it is taken; the consumer loan from `loan_month`, the most over the
+    longest term, when its offer is open and no loan runs."""
+    credit = getattr(shown, "credit", None)
+    if credit is None:
+        return None
+    if policy.card_month is not None and month >= policy.card_month:
+        offer = credit.offer
+        if "card" not in done and offer is not None and offer.locked_reason is None:
+            if any(choice.mode == policy.card_payment for choice in offer.choices):
+                done.add("card")
+                return {"type": "take_card", "payment": {"mode": policy.card_payment}}
+        card = credit.card
+        if "card" in done and "card_use" not in done and card is not None:
+            done.add("card_use")
+            if not card.use.on and card.use.locked_reason is None:
+                return {"type": "set_card_use", "on": True}
+    loan = credit.loan
+    if policy.loan_month is not None and month >= policy.loan_month and "loan" not in done:
+        done.add("loan")
+        offer = loan.offer if loan is not None else None
+        if (
+            offer is not None
+            and loan.current is None
+            and offer.locked_reason is None
+            and offer.max is not None
+            and offer.terms
+        ):
+            term = max(t.term for t in offer.terms)
+            return {"type": "take_loan", "amount": offer.max, "term": term}
+    return None
+
+
 def _month_action(policy: Policy, shown: Any, month: int, done: set[str]) -> dict[str, Any] | None:
     """The next thing the policy does in the open month, or None when it is done."""
     if "jobs" not in done:
@@ -483,9 +639,17 @@ def _month_action(policy: Policy, shown: Any, month: int, done: set[str]) -> dic
                 done.add("jobs")
                 return {"type": "take_job", "option": option}
         done.add("jobs")
+    if month == policy.quit_month and "quit" not in done:
+        done.add("quit")
+        job = getattr(shown, "job", None)
+        if job is not None and job.current is not None and job.current.quit_locked_reason is None:
+            return {"type": "quit_job"}
     hours = _hours_action(policy, shown, month, done)
     if hours is not None:
         return hours
+    credit = _credit_action(policy, shown, month, done)
+    if credit is not None:
+        return credit
     if "experience" not in done:
         done.add("experience")
         if month == policy.experience_month:
@@ -515,6 +679,9 @@ def _month_action(policy: Policy, shown: Any, month: int, done: set[str]) -> dic
             if free:
                 return _place(shown, free[0].id)
             done.add("free")
+    shifts = _shifts_action(policy, shown, month, done)
+    if shifts is not None:
+        return shifts
     if policy.to_savings and "savings" not in done:
         done.add("savings")
         direction = next((d for d in shown.bank.directions if d.id == "to_savings"), None)
@@ -529,14 +696,31 @@ def _place(shown: Any, activity: str) -> dict[str, Any]:
 
 def _crisis_option(policy: Policy, step: Any) -> str:
     """The policy's crisis step (Story 7.7): careful takes the first offered of
-    `CAREFUL_CRISIS` (asking family only until family has answered), else ignores."""
+    `CAREFUL_CRISIS` (asking family only until family has answered, taking a job only
+    when `crisis_take_job`), else ignores."""
     if policy.crisis == "careful":
         offered = {option.id: option for option in step.options}
         for wanted in CAREFUL_CRISIS:
             option = offered.get(wanted)
-            if option is not None and not (wanted == "ask_family" and option.note is not None):
-                return wanted
+            if option is None or (wanted == "ask_family" and option.note is not None):
+                continue
+            if wanted == "take_job" and not policy.crisis_take_job:
+                continue
+            return wanted
     return "ignore"
+
+
+def _warning_answer(policy: Policy, shown: Any) -> dict[str, Any] | None:
+    """The card warning (Story 7.6), open as the month's event with no library event to
+    show: `card_warning` when offered, else «Ikke gjør noe nå»; None with no warning."""
+    credit = getattr(shown, "credit", None)
+    card = getattr(credit, "card", None) if credit is not None else None
+    warning = getattr(card, "warning", None) if card is not None else None
+    if warning is None:
+        return None
+    offered = {option.option for option in warning.options}
+    answer = policy.card_warning if policy.card_warning in offered else "nothing"
+    return {"type": "answer_card_warning", "option": answer}
 
 
 def next_action(policy: Policy, shown: Any, done: set[str], rng: random.Random) -> dict[str, Any]:
@@ -545,6 +729,10 @@ def next_action(policy: Policy, shown: Any, done: set[str], rng: random.Random) 
         return {"type": "avatar_choice", "look": shown.avatar.looks[0].id}
     if shown.pending == "setup_gift":
         return {"type": "gift_choice", "option": _gift_option(policy, shown.gift)}
+    if shown.pending == "event" and getattr(shown, "event", None) is None:
+        warning = _warning_answer(policy, shown)
+        if warning is not None:
+            return warning
     if shown.pending == "event":
         return {"type": "event_choice", "option": _event_option(policy, shown.event, rng)}
     if shown.pending == "crisis_step":
@@ -566,7 +754,15 @@ LOGGED: Mapping[str, str] = {
     "gift_choice": "option",
     "ask_hours": "direction",
     "answer_work_offer": "answer",
+    "take_card": "payment",
+    "set_card_use": "on",
+    "answer_card_warning": "option",
+    "take_loan": "amount",
+    "place_shift": "shift",
+    "quit_job": "type",
 }
+# The system cause of a one-off shift's pay (`work`'s income step, Story 6.7).
+SHIFT_PAY_CAUSE = system_cause("one_off_shift")
 
 
 @dataclass(frozen=True)
@@ -677,6 +873,14 @@ def _record_month(game: Game, state: BaseModel, record: RunRecord, last: Mapping
         record.left[GAME_AGES[0] + year_of(month)] = _unseen_eligible(game, state, month, flags)
 
 
+def _record_pay(state: BaseModel, record: RunRecord) -> None:
+    """The open month's one-off shift pay (its entries hold only that month's)."""
+    if section(state, GameCore).status != "active":
+        return
+    entries = section(state, LedgerSection).entries
+    record.shift_pay += sum(e.amount for e in entries if e.cause == SHIFT_PAY_CAUSE)
+
+
 def _reached(game: Game, state: BaseModel, goal: LifeGoal) -> bool:
     """Rule 13's check (`goals.check`) for `goal`, whatever goal the run has."""
     facts = {**merged_facts(state, game.kernel), "life_goal": goal}
@@ -690,6 +894,11 @@ def _finish(game: Game, state: BaseModel, record: RunRecord) -> None:
     record.buffer = buffer_measure(state)
     record.debt = debt(state)
     record.available = available_money(state)
+    # Each game year's `in/wage` through the ledger's one reader of a year's totals.
+    record.wages = sum(
+        year_totals(state, december).get("in", {}).get("wage", 0)
+        for december in range(12, LAST_MONTH + 1, 12)
+    )
     record.goal_1 = _reached(game, state, SAVE_BIG)
     record.goal_2 = _reached(game, state, DEBT_FREE)
     result = goal_result(state)
@@ -734,9 +943,9 @@ def _card_payment(offer: Any) -> dict[str, Any]:
 def _takeable(shown: Any) -> list[tuple[str, dict[str, Any]]]:
     """Every option the hub `shown` shows takeable, with the action that takes it: the open
     options (`phone.options`), the mopeds (`belongings.moped_offers`), the gift moped
-    (`belongings.gift`, Story 8.4), the jobs and the credit card (`credit.offer`, with its
-    first payment choice). A later offer view (the consumer loan, Story 7.3) is added here
-    when it exists."""
+    (`belongings.gift`, Story 8.4), the jobs, the credit card (`credit.offer`, with its
+    first payment choice) and the consumer loan (`credit.loan.offer`, Story 7.3: the most
+    it offers over its first term; J1, #48)."""
     takes: list[tuple[str, dict[str, Any]]] = []
     phone = getattr(shown, "phone", None)
     if phone is not None:
@@ -766,6 +975,16 @@ def _takeable(shown: Any) -> list[tuple[str, dict[str, Any]]]:
     offer = getattr(credit, "offer", None) if credit is not None else None
     if offer is not None and offer.locked_reason is None and offer.choices:
         takes.append(("credit_card", {"type": "take_card", "payment": _card_payment(offer)}))
+    loan = getattr(credit, "loan", None) if credit is not None else None
+    loan_offer = getattr(loan, "offer", None) if loan is not None else None
+    if (
+        loan_offer is not None
+        and loan_offer.locked_reason is None
+        and loan_offer.max is not None
+        and loan_offer.terms
+    ):
+        action = {"type": "take_loan", "amount": loan_offer.max, "term": loan_offer.terms[0].term}
+        takes.append(("consumer_loan", action))
     return takes
 
 
@@ -843,16 +1062,28 @@ def play(game: Game, spec: RunSpec) -> RunRecord:
             try:
                 state = game.apply(state, action, spec.seed)
             except ActionRefused as refused:
+                if action["type"] == "place_shift":
+                    # F3: the plan view showed the shift placeable and the engine refused
+                    # it: FR-48's failure, and the shift is skipped for the month.
+                    record.shifts_refused.append((month, action["shift"], refused.code))
+                    done.add(f"{SHIFT_TRIED}{action['shift']}")
+                    _refuse(record, month, f"one-off shift {action['shift']}", refused.code)
+                    continue
                 if action["type"] not in TAKES:
                     raise
                 # FR-48: the view showed it takeable and the engine refused it.
                 _refuse(record, month, action["option"], refused.code)
                 continue
             if action["type"] in LOGGED:
-                record.taken.append((month, action["type"], str(action[LOGGED[action["type"]]])))
+                record.taken.append((month, action["type"], _what(action)))
+            if action["type"] == "crisis_choice":
+                record.crisis_steps.append((month, action["option"]))
+            if action.get("offer") == "extra_shifts" and action.get("answer") == "yes":
+                record.extra_shifts_taken.append(month)
             if action["type"] == "continue":
                 done = set()
                 _record_month(game, state, record, last)
+                _record_pay(state, record)
         if section(state, GameCore).status == "active":
             raise RunStopped(f"still active after {MAX_ACTIONS} actions")
         _finish(game, state, record)
@@ -860,6 +1091,16 @@ def play(game: Game, spec: RunSpec) -> RunRecord:
         month = section(state, GameCore).current_month if state is not None else 1
         record.error = f"month {month}: {_reason(exc)}"
     return record
+
+
+def _what(action: Mapping[str, Any]) -> str:
+    """What a logged action took: its `LOGGED` field, a card payment's mode, or a loan's
+    amount and term."""
+    if action["type"] == "take_card":
+        return str(action["payment"]["mode"])
+    if action["type"] == "take_loan":
+        return f"{action['amount']} over {action['term']} months"
+    return str(action[LOGGED[action["type"]]])
 
 
 def run_seed_from(name: str) -> int:
@@ -937,6 +1178,7 @@ def catalogue(seeds: Callable[[str], int]) -> list[RunSpec]:
         spec("21c", GOAL_3, goal_3(RUN_21C)),
         spec(HOLLOW_WIN, GOAL_1, MONEY_CHASER),
     ]
+    runs += [spec(name, GOAL_1, policy) for name, policy in EXTRA_RUNS.items()]
     return runs
 
 
@@ -1471,6 +1713,7 @@ def run_reports(
     )
 
     reports.append(f"{where}: {crisis_coverage(game.library)}")
+    reports.append(f"{where}: {_extra_runs_text(by_key)}")
 
     reports.append(
         f"{where}: run 21c (low spending, the gift kept): "
@@ -1496,6 +1739,59 @@ def run_reports(
         f"{played}"
     )
     return reports
+
+
+def _taken_text(record: RunRecord, kind: str) -> str:
+    taken = [f"{what} in {month}" for month, logged, what in record.taken if logged == kind]
+    return ", ".join(taken) or "none"
+
+
+def _extra_runs_text(by_key: Mapping[str, RunRecord]) -> str:
+    """The borrower and shift runs (J1, F3, #48): for each, the crises met and the payment
+    plans taken, the debt at 20 and the ending; the card and the loan taken; the shift
+    taker's wages against the reference run's, and its one-off shift pay."""
+    reference = by_key["reference (goal 1)"]
+    parts = []
+    for name in EXTRA_RUNS:
+        record = by_key[f"{name} (goal 1)"]
+        if record.error is not None:
+            parts.append(f"{name}: the run stopped: {record.error}")
+            continue
+        crises = sorted({month for month, _ in record.crisis_steps})
+        policy = EXTRA_RUNS[name]
+        borrowed = policy.card_month or policy.loan_month
+        before = sum(1 for month in crises if borrowed is not None and month < borrowed)
+        plans = sum(1 for _, option in record.crisis_steps if option == "payment_plan")
+        steps = Counter(option for _, option in record.crisis_steps)
+        counted = ", ".join(f"{option} ×{count}" for option, count in sorted(steps.items()))
+        text = (
+            f"{name}: crises {len(crises)}"
+            + (f" (months {', '.join(map(str, crises))})" if crises else "")
+            + (f", {before} before it borrowed" if before else "")
+            + f", payment plans {plans}"
+            + (f", steps {counted}" if counted else "")
+            + f", debt at 20 {_kr(record.debt)}, net savings {_kr(record.net_savings)}, "
+            f"goal 1 {_met(record.goal_1)}, ending {record.ending}"
+        )
+        if policy.card_month is not None:
+            text += f", card {_taken_text(record, 'take_card')}"
+            text += f", card warnings {_taken_text(record, 'answer_card_warning')}"
+        if policy.loan_month is not None:
+            text += f", loan {_taken_text(record, 'take_loan')}"
+        if policy.extra_shifts or policy.one_off_shifts:
+            extra = record.extra_shifts_taken
+            placed = sum(1 for _, kind, _ in record.taken if kind == "place_shift")
+            codes = Counter(code for _, _, code in record.shifts_refused)
+            refused = ", ".join(f"{code} ×{n}" for code, n in sorted(codes.items())) or "none"
+            more = _kr(record.wages - reference.wages) if reference.error is None else "unknown"
+            text += (
+                f", extra shifts said yes to in months {', '.join(map(str, extra)) or 'none'}, "
+                f"one-off shifts placed {placed} (refused: {refused}) paying "
+                f"{_kr(record.shift_pay)}, wages at 20 {_kr(record.wages)} "
+                f"({more} more than the reference run, on its own seed)"
+            )
+        parts.append(text)
+    return f"borrower and shift runs (J1, F3, #48): {'; '.join(parts)}"
 
 
 def crisis_coverage(library: LibraryVersion) -> str:

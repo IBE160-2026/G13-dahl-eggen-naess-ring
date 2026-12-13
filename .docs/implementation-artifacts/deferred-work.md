@@ -637,3 +637,9 @@ The review rested on three lenses (adversarial, edge-case, verification-gap). Th
 - source_spec: `.docs/implementation-artifacts/spec-fiks-laanekort-rest.md`
   summary: T-795 (`plan.rest`) is now used on the loan card too, but its YAML comment names only the payment plan; a rewrite for the plan alone would change the loan card as well.
   evidence: Review of fiks/laanekort-rest (Blind Hunter finding 8). The fix may not edit v1 texts; for the content lead when polishing T-795 (NFR-8).
+
+## Deferred from: spec-gh-48-seeded-runs-laan-og-vakter.md (2026-12-13)
+
+- source_spec: `.docs/implementation-artifacts/spec-gh-48-seeded-runs-laan-og-vakter.md`
+  summary: A careful seeded run's spending policy (`_month_action`'s `spending`) sets its own level again the month after a crisis step lowered it, so «Senk forbruket» lasts one month in the runs (the job-losing card borrower lowers it 11 times on v1).
+  evidence: Seen in the new borrower run's crisis steps. The behaviour is older than this fix and shared by every careful run (NOK 0 included), so changing it would move the reference catalogue's figures; for the 10.3 tuning (#48) to decide whether a careful run keeps the lowered level.
