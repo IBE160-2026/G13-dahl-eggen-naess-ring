@@ -108,10 +108,12 @@ def extra_shift_chance_key() -> str:
 
 
 def extra_shift_month_key() -> str:
-    """The `work` slice's draw of the month of the year the employer's extra-shift offer
-    may come in (Story 6.6), among the year's twelve months, stored at the year's first
-    month; the draw stores the month itself."""
-    return "extra_shifts:month"
+    """The `work` slice's draw of the month the employer's extra-shift offer comes in
+    (Story 6.6, #416): made in each month where the offer can come while the year's offer
+    is due and hasn't come, among the months left of the year (to month 59 at most), and
+    stored at that month; the draw stores the month it picks, and the offer comes when it
+    picks its own month."""
+    return "extra_shifts:pick"
 
 
 def one_off_shift_key(slot: int) -> str:

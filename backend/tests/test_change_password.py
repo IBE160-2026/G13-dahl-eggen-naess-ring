@@ -227,9 +227,11 @@ def test_a_wrong_current_password_is_refused_and_counted(
     assert client.get("/api/game").status_code == 200
 
 
-def test_at_the_limit_a_wrong_current_password_ends_this_session_only(
+def test_at_the_limit_a_wrong_current_password_is_refused_and_the_session_stays(
     limited_client: TestClient, limited: Settings, sql: SqlRunner, ip: str
 ) -> None:
+    """#246: the wrong password that reaches the limit is an ordinary `403`; the session
+    stays, and the next change here, with the right password too, is paused with `429`."""
     email, user_id = new_user(limited_client, sql)
     other = device(limited_client, email)
     before = password_hash(sql, email)
@@ -237,11 +239,13 @@ def test_at_the_limit_a_wrong_current_password_ends_this_session_only(
 
     response = change_password(limited_client, ip, current=WRONG)
 
-    assert_not_logged_in(response)
-    assert password_hash(sql, email) == before
-    assert len(sessions_of(sql, user_id)) == 1
+    assert_refusal(response, 403, ErrorCode.wrong_password, WRONG_CURRENT)
+    assert len(sessions_of(sql, user_id)) == 2
+    assert limited_client.get("/api/game").status_code == 200
     assert as_device(limited_client, other, "GET", "/api/game").status_code == 200
-    assert_not_logged_in(limited_client.get("/api/game"))
+    assert_refusal(change_password(limited_client, ip), 429, ErrorCode.rate_limited, [])
+    assert password_hash(sql, email) == before
+    assert limited_client.get("/api/game").status_code == 200
     limited_client.cookies.clear()
     login = {"email": email, "password": PASSWORD, "stay_logged_in": False}
     paused = limited_client.post("/api/session", json=login, headers={"X-Client-IP": ip})
@@ -258,7 +262,7 @@ def test_below_the_limit_a_wrong_current_password_is_only_refused(
     assert len(sessions_of(sql, user_id)) == 1
 
 
-def test_while_paused_even_the_right_current_password_ends_this_session(
+def test_while_paused_the_answer_is_429_and_the_session_stays(
     limited_client: TestClient,
     limited: Settings,
     sql: SqlRunner,
@@ -266,6 +270,9 @@ def test_while_paused_even_the_right_current_password_ends_this_session(
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
+    """#246: someone else's failed logins for the address from this network pause it; the
+    player's change then gets `429 rate_limited`, even with the right password, runs no
+    bcrypt and stays logged in. Nothing is counted or changed."""
     email, user_id = new_user(limited_client, sql)
     other = device(limited_client, email)
     before = password_hash(sql, email)
@@ -280,13 +287,14 @@ def test_while_paused_even_the_right_current_password_ends_this_session(
 
     response = change_password(limited_client, ip)
 
-    assert_not_logged_in(response)
+    assert_refusal(response, 429, ErrorCode.rate_limited, [])
     assert password_hash(sql, email) == before
-    assert len(sessions_of(sql, user_id)) == 1
+    assert len(sessions_of(sql, user_id)) == 2
+    assert limited_client.get("/api/game").status_code == 200
     assert as_device(limited_client, other, "GET", "/api/game").status_code == 200
     assert failures(sql, limited, email, ip) == LIMIT  # a paused request inserts nothing
     refusals = [r for r in caplog.records if r.getMessage() == "password change refused"]
-    assert [r.__dict__["code"] for r in refusals] == ["not_logged_in"]
+    assert [r.__dict__["code"] for r in refusals] == ["rate_limited"]
     assert not [r for r in caplog.records if r.getMessage() == "account deletion refused"]
 
 
@@ -316,20 +324,17 @@ def test_the_right_current_password_clears_the_pairs_count(
     assert failures(sql, settings, email, other_ip) == 1
 
 
-def test_a_password_change_never_answers_429(
+def test_a_paused_password_change_answers_429_whatever_the_password(
     limited_client: TestClient, limited: Settings, sql: SqlRunner, ip: str
 ) -> None:
+    """#246: while paused, a wrong and a right current password get the same `429`, and the
+    same session can try again: it was never ended."""
     email, _ = new_user(limited_client, sql)
     insert_failures(sql, limited, email, ip, [10 * s for s in range(1, LIMIT + 1)])
     for current in (WRONG, PASSWORD):
-        # Each try needs a live session: the paused refusal ends the one before.
-        limited_client.cookies.clear()
-        login = {"email": email, "password": PASSWORD, "stay_logged_in": False}
-        again = limited_client.post(
-            "/api/session", json=login, headers={"X-Client-IP": unique_ip()}
-        )
-        assert again.status_code == 204
-        assert_not_logged_in(change_password(limited_client, ip, current=current))
+        response = change_password(limited_client, ip, current=current)
+        assert_refusal(response, 429, ErrorCode.rate_limited, [])
+    assert limited_client.get("/api/game").status_code == 200
 
 
 # --- the new password ------------------------------------------------------------------
@@ -536,8 +541,8 @@ def test_no_log_line_holds_the_email_or_a_password(
         assert put(wrong, new) == 403
         assert put(password, short) == 422
         assert put(None, new) == 422
-        insert_failures(sql, limited, email.lower(), ip, [10 * s for s in range(1, LIMIT - 1)])
-        assert put(wrong, new) == 401
+        insert_failures(sql, limited, email.lower(), ip, [10 * s for s in range(1, LIMIT)])
+        assert put(wrong, new) == 429
         other_ip = unique_ip()
         login = {"email": email, "password": password, "stay_logged_in": False}
         again = client.post("/api/session", json=login, headers={"X-Client-IP": other_ip})
@@ -558,7 +563,7 @@ def test_no_log_line_holds_the_email_or_a_password(
     assert [r.__dict__["code"] for r in refusals] == [
         "wrong_password",
         "invalid_input",
-        "not_logged_in",
+        "rate_limited",
     ]
     for record in refusals:
         assert record.__dict__["user_id"] == str(user_id)

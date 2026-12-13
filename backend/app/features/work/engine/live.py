@@ -12,7 +12,9 @@ evening order, it checks again:
    (`ledger.missing_for_choice`), else it is dropped as `missing` with the kroner. Story
    7.2: a card-payable one (as stored when placed) while card use is on can also go on the
    card when it fits whole under the room left, which `ledger.pay` then does; one that
-   doesn't fit is paid whole from the accounts (worked example 27).
+   doesn't fit is paid whole from the accounts (worked example 27). #411: the applied
+   activity stores whether the card declined it (`card_declined`), so next month's
+   summary can say «Kortet ble avvist» (the fact `activity_card_declined`).
 
 An activity that passes is applied: a choice record of kind `activity` (the activity's id
 and version, the evening as `option`, its stress and social effects, FR-36), and, above
@@ -45,8 +47,14 @@ from app.features.work.engine.plan import (
 from app.features.work.engine.section import AppliedActivity, DroppedActivity, MonthInvitations
 from app.shared.engine.choices import ACTIVITY_CHOICE, record_choice
 from app.shared.engine.context import KernelContext
-from app.shared.engine.ledger import card_use, choice_cause, missing_for_choice, pay
-from app.shared.engine.state import with_section
+from app.shared.engine.ledger import (
+    LedgerSection,
+    card_use,
+    choice_cause,
+    missing_for_choice,
+    pay,
+)
+from app.shared.engine.state import section, with_section
 
 
 def apply_planned_activities[S: BaseModel](state: S, ctx: KernelContext, month: int) -> S:
@@ -124,6 +132,7 @@ def _lived_plan[S: BaseModel](state: S, ctx: KernelContext, month: int) -> S:
             kind=ACTIVITY_CHOICE,
             activity_kind=activity.kind,
         )
+        declined = False
         if planned.cost > 0:
             state = pay(
                 state,
@@ -134,6 +143,8 @@ def _lived_plan[S: BaseModel](state: S, ctx: KernelContext, month: int) -> S:
                 row="choice",
                 card=planned_card,
             )
+            # #411: the entry `pay` just booked says whether the card declined it.
+            declined = section(state, LedgerSection).entries[-1].card_declined
         applied.append(
             AppliedActivity(
                 slot=planned.slot,
@@ -141,6 +152,7 @@ def _lived_plan[S: BaseModel](state: S, ctx: KernelContext, month: int) -> S:
                 version=activity.version,
                 cost=planned.cost,
                 choice_seq=seq,
+                card_declined=declined,
             )
         )
     work = work_section(state)

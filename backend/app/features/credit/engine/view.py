@@ -790,15 +790,17 @@ def build_postponed_row(vctx: ViewContext) -> MonthSummaryRow | None:
 
 def build_declined_row(vctx: ViewContext) -> MonthSummaryRow | None:
     """«Kortet ble avvist» in the month summary when the card declined a card-payable
-    everyday cost this month and the accounts paid it; none otherwise. An event purchase
-    says it on its result screen instead (`_results`). A planned activity is paid in the
-    continue that closes its month, so its entry is gone when the next month opens: the
-    row can't show it (an open point of Story 7.2)."""
+    everyday cost this month and the accounts paid it, or (#411) a planned activity of the
+    month before, which the summary lists under «Kveldene i <måned>»; none otherwise. An
+    event purchase says it on its result screen instead (`_results`). A planned activity is
+    paid in the continue that closes its month, so its entry is gone when the next month
+    opens: `work`'s fact `activity_card_declined` says it instead (AD-16)."""
     state, library = vctx.state, vctx.content
     if state is None or library is None:
         return None
     entries = section(state, LedgerSection).entries
-    if not any(entry.card_declined and entry.part == "costs" for entry in entries):
+    costs = any(entry.card_declined and entry.part == "costs" for entry in entries)
+    if not costs and not vctx.facts["activity_card_declined"]:
         return None
     return MonthSummaryRow(
         id=DECLINED_ROW_ID,

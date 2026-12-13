@@ -315,6 +315,27 @@ def test_an_activity_that_doesnt_fit_on_the_card_is_paid_whole_from_the_accounts
     assert section(lived, LedgerSection).closed[-1].totals["out"]["activities"] == CAFE_PRICE
     applied = section(lived, WorkSection).plans[0].applied
     assert [a.activity for a in applied] == [CAFE]
+    # #411: the applied activity remembers the card declined it, and next month's «Hva gikk
+    # pengene til?» says «Kortet ble avvist» beside «Kveldene i <måned>».
+    assert [a.card_declined for a in applied] == [True]
+    rows = {row.id: row for row in _view(lived).hub.month_summary}
+    assert rows["credit.declined"].title == "Kort summary.declined"
+    assert "work.evenings" in rows
+    # A month later (moved by hand) the row is gone with the evenings it was about.
+    core = section(lived, GameCore)
+    later = with_section(lived, core.model_copy(update={"current_month": MONTH + 2}))
+    assert "credit.declined" not in {row.id for row in _view(later).hub.month_summary}
+
+
+def test_an_activity_on_the_card_or_with_card_use_off_is_not_declined() -> None:
+    """#411: only a card-payable activity the card couldn't take while its use was on is
+    marked; one that fitted on the card, or one paid while card use was off, is not."""
+    on_card = _continue(_place(_with_card(current=500, owed=LIMIT - CAFE_PRICE), CAFE))
+    off = _continue(_place(_with_card(current=500, use_on=False), CAFE))
+    for lived in (on_card, off):
+        applied = section(lived, WorkSection).plans[0].applied
+        assert [a.card_declined for a in applied] == [False]
+        assert "credit.declined" not in {row.id for row in _view(lived).hub.month_summary}
 
 
 def test_repeating_the_plan_with_no_money_puts_a_card_payable_activity_on_the_card() -> None:
