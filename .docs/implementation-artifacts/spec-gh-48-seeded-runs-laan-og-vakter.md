@@ -23,7 +23,7 @@ Decisions, made headless and recorded here:
 - **Card borrower:** the reference run on high spending, with the card from month 37 at the minimum payment and card use turned on the month it is taken. It answers the warning with «Ikke gjør noe nå». It is the retro's most likely card player (R2).
 - **Card borrower who loses the job:** the same run, but it spends the gift, saves nothing, takes no full-time job and quits the part-time job in month 40. With the gift saved, the debt crossed the line only in month 60 on v1, where the plan is hidden. So this variant is the one that shows crises with card debt and a payment plan, on v1 and on test-v1.
 - **Loan borrower:** the reference run on high spending, which takes the most the loan offers over the longest term, from month 37, while no loan runs.
-- **Shift taker:** the reference run, which says yes to every extra-shift offer and places every one-off shift offered. The view doesn't say whether a shift fits the monthly cap, so a refused shift is skipped for that month and the next one is tried. The refusal is kept with its code for the report, not treated as an FR-48 failure (after review: at first, the first refusal ended the month).
+- **Shift taker:** the reference run, which says yes to every extra-shift offer and places every one-off shift offered. The view doesn't say whether a shift fits the monthly cap, so a refused shift is skipped for that month and the next one is tried. The refusal is kept with its code for the report, not treated as an FR-48 failure (after review: at first, the first refusal ended the month). *(Changed in the fresh-eyes review, D4, PR #532:* the plan view's `plan.shifts` does show it, with `locked_reason` for no free evening and the monthly cap. The run now places only the shifts it shows unlocked, and a refusal of one of those is FR-48's failure, recorded once per month and shift, the shift skipped for the month.)
 - No gate judges the new runs' goals: they are tuning evidence (#48), not FR-9b runs.
 
 ## Boundaries & Constraints
@@ -55,7 +55,7 @@ Decisions, made headless and recorded here:
   - The card borrower meets 0 crises and has NOK 9,838 of debt at 20. Its ending is not_reached.
   - The job-losing borrower meets 9 crises (months 5, 14, 17, 47, 50, 53, 56, 59 and 60) and takes 1 payment plan (month 47). Its debt at 20 is NOK 2,468, and its ending is a loss.
   - The loan borrower meets 0 crises. It takes NOK 20,000 over 36 months in month 37, has NOK 8,280 of debt at 20, and its ending is not_reached.
-  - The shift taker meets 0 crises. It says yes to extra shifts 3 times and places 77 one-off shifts (3 refused, all `invalid_option`), which pay NOK 63,473. Its wages are NOK 92,397 above the reference run's, its net savings NOK 126,577, and its ending is a real win.
+  - The shift taker meets 0 crises. It says yes to extra shifts 3 times and places 77 one-off shifts (3 refused, all `invalid_option`; after the D4 review it skips the shifts the plan view locks and none is refused, still 77 placed), which pay NOK 63,473. Its wages are NOK 92,397 above the reference run's, its net savings NOK 126,577, and its ending is a real win.
 - A surprise for #48: every careful policy sets its own spending level again the month after a crisis lowered it (`_month_action`'s `spending`). The job-losing borrower lowers its spending 11 times. This is older behaviour of every careful run, so it was left alone and logged in `deferred-work.md`.
 - `test_upcoming.py`'s seeded-runs test plays the new runs too, and stays green with the card and the loan.
 

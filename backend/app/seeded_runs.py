@@ -62,8 +62,8 @@ the month after the ask and applies the month after that. The played money chase
 ramps towards example 17b's hours instead of setting them: its 40 h from month 19 is
 reached around month 32, and its 10 h from month 49 isn't reached before the full-time job.
 Extra-shift offers are left to lapse, but by the shift taker, which says yes to each and
-places every one-off shift offered until the engine refuses one (the monthly cap or no
-free evening, which the view doesn't show), then no more that month.
+places every one-off shift the plan view shows placeable (no free evening and rule 10's
+monthly cap lock a shift there); a placeable shift the engine refuses is FR-48's failure.
 
 Example 17b's exact hours are set test states (the same note: «the content check computes
 the hollow-win run (26c) as a set state, not as a played run»): `set_wellbeing` runs rule
@@ -559,9 +559,10 @@ def _hours_action(policy: Policy, shown: Any, month: int, done: set[str]) -> dic
 
 def _shifts_action(policy: Policy, shown: Any, month: int, done: set[str]) -> dict[str, Any] | None:
     """F3 (#48): yes to this month's extra-shift offer (Story 6.6), then each one-off shift
-    offered and not placed, in the view's order (Story 6.7). The view doesn't say whether a
-    shift fits the monthly cap or an evening is free, so the driver marks a refused shift
-    tried (`SHIFT_TRIED`) and the next one is tried."""
+    the plan view shows placeable (`plan.shifts`: not placed, no `locked_reason`, which
+    names the turn lock, no free evening or rule 10's monthly cap), in the view's order
+    (Story 6.7). A shift the engine refused anyway is marked tried (`SHIFT_TRIED`), and
+    the driver records the refusal as FR-48's failure."""
     job = getattr(shown, "job", None)
     if job is None:
         return None
@@ -580,10 +581,15 @@ def _shifts_action(policy: Policy, shown: Any, month: int, done: set[str]) -> di
         )
         if offer is not None:
             return {"type": "answer_work_offer", "offer": "extra_shifts", "answer": "yes"}
-    shifts = getattr(job, "shifts", None)
-    if policy.one_off_shifts and shifts is not None:
+    plan = getattr(shown, "plan", None)
+    shifts = getattr(plan, "shifts", None) if plan is not None else None
+    if policy.one_off_shifts and shifts:
         item = next(
-            (i for i in shifts.items if not i.placed and f"{SHIFT_TRIED}{i.id}" not in done),
+            (
+                i
+                for i in shifts
+                if not i.placed and i.locked_reason is None and f"{SHIFT_TRIED}{i.id}" not in done
+            ),
             None,
         )
         if item is not None:
@@ -1057,10 +1063,11 @@ def play(game: Game, spec: RunSpec) -> RunRecord:
                 state = game.apply(state, action, spec.seed)
             except ActionRefused as refused:
                 if action["type"] == "place_shift":
-                    # The view doesn't show whether a shift fits (F3): the shift is skipped
-                    # for the month, and the refusal kept with its code for the report.
+                    # F3: the plan view showed the shift placeable and the engine refused
+                    # it: FR-48's failure, and the shift is skipped for the month.
                     record.shifts_refused.append((month, action["shift"], refused.code))
                     done.add(f"{SHIFT_TRIED}{action['shift']}")
+                    _refuse(record, month, f"one-off shift {action['shift']}", refused.code)
                     continue
                 if action["type"] not in TAKES:
                     raise

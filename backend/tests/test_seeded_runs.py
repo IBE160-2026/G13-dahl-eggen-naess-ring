@@ -508,6 +508,26 @@ def test_the_hub_probe_finds_a_refused_option_no_policy_takes() -> None:
     assert any(name == "credit_card" for _, name, _ in plain.probed)
 
 
+def test_a_placeable_shift_the_engine_refuses_is_an_open_option_failure() -> None:
+    """F3 (#48): the plan view locks a shift that won't fit, so a refused shift it showed
+    placeable is FR-48's failure; the run skips it for the month and goes on."""
+
+    class RefusingGame(Game):
+        def apply(self, state: BaseModel, action: Any, seed: int) -> BaseModel:
+            if action["type"] == "place_shift":
+                raise ActionRefused("invalid_option")
+            return super().apply(state, action, seed)
+
+    base = _game()
+    game = RefusingGame(base.content, base.library, base.kernel, base.adapter)
+    record = play(game, RunSpec("shift taker", GOAL_1, _seed(), SHIFT_TAKER))
+    assert record.error is None and record.completed
+    assert record.shifts_refused
+    assert record.refused
+    assert all(": one-off shift " in item for item in record.refused)
+    assert len(record.refused) == len(set(record.refused))
+
+
 def test_a_policy_action_the_engine_refuses_stops_the_run() -> None:
     class RefusingGame(Game):
         def apply(self, state: BaseModel, action: Any, seed: int) -> BaseModel:
@@ -746,17 +766,24 @@ def test_an_open_event_with_nothing_to_show_and_no_warning_stops_the_run() -> No
         next_action(CARD_BORROWER, shown, set(), random.Random(0))
 
 
-def _shifts_job(offers: list[Any], *items: tuple[str, bool]) -> Any:
-    shifts = _View(items=[_View(id=i, placed=placed) for i, placed in items])
-    return _View(employer_offers=offers, shifts=shifts)
+def _plan_shifts(*items: tuple[str, bool, str | None]) -> Any:
+    shifts = [_View(id=i, placed=placed, locked_reason=locked) for i, placed, locked in items]
+    return _View(shifts=shifts)
 
 
 def test_the_shift_taker_says_yes_to_extra_shifts_and_places_each_one_off_shift() -> None:
-    """F3 (#48): yes to the month's open extra-shift offer, then each one-off shift not
-    placed; a shift the engine refused this month (`SHIFT_TRIED`) is skipped for the next."""
+    """F3 (#48): yes to the month's open extra-shift offer, then each one-off shift the plan
+    view shows placeable (not placed, not locked); a shift the engine refused this month
+    (`SHIFT_TRIED`) is skipped for the next."""
     offer = _View(kind="extra_shifts", month=36, status="open", locked_reason=None)
-    job = _shifts_job([offer], ("evening_shift", True), ("stocktaking", False), ("x", False))
-    shown = _View(pending="none", calendar=_View(month=36), job=job, plan_version=4)
+    job = _View(employer_offers=[offer])
+    plan = _plan_shifts(
+        ("evening_shift", True, None),
+        ("restocking", False, "For mange timer: du kan jobbe høyst 52 t i desember."),
+        ("stocktaking", False, None),
+        ("x", False, None),
+    )
+    shown = _View(pending="none", calendar=_View(month=36), job=job, plan=plan, plan_version=4)
     done: set[str] = set()
     assert _shifts_action(SHIFT_TAKER, shown, 36, done) == {
         "type": "answer_work_offer",
@@ -792,8 +819,8 @@ def test_the_borrower_and_shift_runs_play_to_the_end_on_test_v1(name: str) -> No
         assert "place_shift" in kinds and record.shift_pay > 0
         assert record.extra_shifts_taken
         assert record.wages > _played("reference", GOAL_1).wages
-        # A refused shift is kept with the engine's code; only the cap or a full evening.
-        assert {code for _, _, code in record.shifts_refused} <= {"invalid_option"}
+        # The plan view locks a shift that won't fit, so the engine refuses none.
+        assert record.shifts_refused == []
     report = run_reports(_game(), [_played(s.name, s.goal) for s in catalogue(_seed)])
     line = next(r for r in report if "borrower and shift runs" in r)
     assert f"{name}: crises " in line
