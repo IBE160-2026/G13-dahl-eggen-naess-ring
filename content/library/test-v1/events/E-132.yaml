@@ -9,7 +9,7 @@ type: crisis
 trigger: debt
 title: Gjelden har blitt for stor
 text: >-
-  Gjelden din har blitt stor i forhold til det du tjener. Renter kommer på hver måned, så den vokser hvis ingenting skjer.
+  Du skylder mye i forhold til det du tjener. Renter kommer på hver måned, så gjelden vokser hvis ingenting skjer.
 mechanisms: [credit_card, consumer_loans]
 age: {from: 18y0m, to: 19y11m}
 teaching_point: Gjeld som er stor i forhold til det du tjener, tar lang tid å betale ned. Jo før du starter, jo mindre renter.

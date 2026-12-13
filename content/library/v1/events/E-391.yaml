@@ -6,8 +6,8 @@ version: 1
 type: regular
 title: Gratis prøvetrening
 text: >-
-  Idrettslaget til Amir gir nye en gratis prøvemåned. Etterpå
-  koster det treningsavgift hvis du vil fortsette.
+  Idrettslaget til Amir gir nye medlemmer en gratis prøvemåned. Etterpå koster det
+  treningsavgift hvis du vil fortsette.
 mechanisms: [fixed_costs]
 age: {from: 15y0m, to: 17y11m}
 sender:
