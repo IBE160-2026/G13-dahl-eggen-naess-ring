@@ -1017,6 +1017,18 @@ describe("/meny: the «Slett bruker» sheet", () => {
     expect(within(again).queryByText("Melding fra serveren.")).toBeNull();
   });
 
+  it("a paused deletion (429, issue 246) shows the message and stays logged in", async () => {
+    const user = userEvent.setup();
+    deleteAccount.mockResolvedValue(refused(429, "rate_limited"));
+    await renderMenu();
+    const sheet = await openDelete(user);
+    await confirmDelete(user, sheet);
+    expect(within(sheet).getByText("Melding fra serveren.")).toBeInTheDocument();
+    expect(passwordField(sheet)).not.toHaveAttribute("aria-invalid");
+    expect(screen.getByRole("dialog", { name: "Slette brukeren?" })).toBe(sheet);
+    expect(replace).not.toHaveBeenCalled();
+  });
+
   it("after a lost delete, a later refusal's message is still cleared on reopening", async () => {
     const user = userEvent.setup();
     deleteAccount.mockResolvedValueOnce({ kind: "transport" });
@@ -1316,6 +1328,18 @@ describe("/meny: the «Endre passord» sheet", () => {
     expect(currentField(sheet)).not.toHaveAttribute("aria-invalid");
     expect(within(sheet).queryByText(WAITING)).toBeNull();
     expect(changeSubmit(sheet)).not.toHaveAttribute("aria-describedby");
+  });
+
+  it("a paused change (429, issue 246) shows the message and stays logged in", async () => {
+    const user = userEvent.setup();
+    changePassword.mockResolvedValue(refused(429, "rate_limited"));
+    await renderMenu();
+    const sheet = await openPassword(user);
+    await change(user, sheet);
+    expect(within(sheet).getByText("Melding fra serveren.")).toBeInTheDocument();
+    expect(currentField(sheet)).not.toHaveAttribute("aria-invalid");
+    expect(screen.getByRole("dialog", { name: "Endre passord" })).toBe(sheet);
+    expect(replace).not.toHaveBeenCalled();
   });
 
   it("is single-flight: two presses send one request, and every row is locked", async () => {

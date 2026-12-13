@@ -176,6 +176,7 @@
 - source_spec: `.docs/implementation-artifacts/spec-3-1-move-money-to-savings-and-earn-interest.md`
   summary: The hub's accounts tile (mockup V.hjem `.tile`, «Brukskonto» with the savings line and «Åpne banken») beside the wellbeing tile, and the bank in the right pane from 1100 px (UX-DR3; DESIGN «Phone, bank and job» in the device frame).
   evidence: The hub has no tile grid and no pane yet (the wellbeing tile is full width, Story 2.7), so Story 3.1 reaches the bank through the Penger tab only. The tile also shows the savings target, which comes with Story 3.4 (FR-57).
+  decision: 2026-12-13, by the group (#280): after the playtest. The Penger tab covers the way in for the playtest; EXPERIENCE surface 17 says so.
 
 ## Deferred from: code review of spec-3-1-move-money-to-savings-and-earn-interest.md (2026-12-07)
 
@@ -512,6 +513,7 @@ The review rested on three lenses (adversarial, edge-case, verification-gap). Th
 - source_spec: `.docs/implementation-artifacts/spec-6-6-ask-for-more-or-fewer-hours-and-take-extra-shifts.md`
   summary: A yes to an hours offer or to extra shifts makes no choice record, and the extra wage is booked under `system:wage` with the job's own, so FR-42's three choices and «Hvorfor?» can't name «Ja takk til ekstravakter» as the cause of the extra pay.
   evidence: Spec 6.6 «Never: choice records»; the spine's AD-9 note (2026-12-11). A later story could give an accepted offer its own sequence number and split the wage's cause parts.
+  decision: 2026-12-13, by the group (#415): kept for the playtest. Accepted hours, extra shifts and placed one-off shifts are booked under their system cause and are not choices the ending can name; choice records for them come after the playtest. AD-9, Story 6.7 in `epics.md` and PRD FR-42/FR-47 say so.
 - source_spec: `.docs/implementation-artifacts/spec-6-6-ask-for-more-or-fewer-hours-and-take-extra-shifts.md`
   summary: Extra shifts offered by an event option (the effect kind `extra_shifts` is registered and tested, but no event content uses it), and one-off shifts (6.7).
   evidence: Spec 6.6 «Never: event content using extra_shifts, one-off shifts»; Epic 8 writes the events.
@@ -522,7 +524,7 @@ The review rested on three lenses (adversarial, edge-case, verification-gap). Th
   summary: `frontend/e2e/work-offers.spec.ts` and `uv run mypy app` were not run locally (Playwright needs the compose stack; mypy isn't a dev dependency of the backend); CI runs the e2e test.
   evidence: Implementation of Story 6.6, 2026-12-11.
 - source_spec: `.docs/implementation-artifacts/spec-6-6-ask-for-more-or-fewer-hours-and-take-extra-shifts.md`
-  summary: The yearly chance of an extra-shift offer is in effect below `extra_shift_chance`: the drawn month can fall before the job runs, at the limit or while extra shifts run, and that year's offer is then lost. (2026-12-12, #416) FR-55's flags on the extra-shift message are one more such condition: a month drawn before they start to hold is lost too. Tune it at the playtest (or redraw the month among the months that qualify).
+  summary: The yearly chance of an extra-shift offer is in effect below `extra_shift_chance`: the drawn month can fall before the job runs, at the limit or while extra shifts run, and that year's offer is then lost. (2026-12-12, #416) FR-55's flags on the extra-shift message are one more such condition: a month drawn before they start to hold is lost too. Tune it at the playtest (or redraw the month among the months that qualify). (Resolved 2026-12-13 by #416 point 2: the month is drawn only among the months where the offer can come, each such month drawing among the months left of the year, so a year brings its offer with the chance `extra_shift_chance` whenever the offer can come in the year's last month (December, or 59); a year whose job ends, or reaches the limit, before then can still lose it, less often than before. The number itself stays 0.5; tuning it is #48.)
   evidence: Review of Story 6.6, 2026-12-11. `offers.py` module docstring; `_drawn_month` draws the month once per year at its first month.
 - source_spec: `.docs/implementation-artifacts/spec-6-6-ask-for-more-or-fewer-hours-and-take-extra-shifts.md`
   summary: FR-55's required and blocking flags for the employer's drawn offers aren't modelled (the `employer` arrival has no flags); add them when content needs them. (Resolved 2026-12-12 by #416 point 1: the `employer` arrival takes `requires_flags`/`blocks_flags` for `extra_shifts`, checked in `work`'s `employer_offers` before the draws. No v1 content names a flag.)
@@ -551,9 +553,11 @@ The review rested on three lenses (adversarial, edge-case, verification-gap). Th
 - source_spec: `.docs/implementation-artifacts/spec-6-7-take-one-off-shifts.md`
   summary: A placed one-off shift writes no choice record, so its pay is booked under the system cause `one_off_shift`, not the shift's own `choice:<seq>` (spine AD-9 lists placed one-off shifts among the choices). A choice record of its own needs a kind that `explain` and `year` can name (`option_name`, `library.event()` read event and option records), outside the `work` slice; the same holds for Story 6.6's hours and extra-shift answers.
   evidence: Spec 6.7 Design Notes; epics Story 6.7 «linked to the shift as its cause».
+  decision: 2026-12-13, by the group (#415): kept for the playtest, see the Story 6.6 entry above; the choice record comes after the playtest.
 - source_spec: `.docs/implementation-artifacts/spec-6-7-take-one-off-shifts.md`
   summary: The one-off shifts are config rows (`id`, `hours`, `from_age`, `to_age`) with names as `work` texts, not `library/shifts/` items: no version, flags, source per shift or short description (PRD addendum «One-off shift schema»). A library folder needs the shared content loader and check.
   evidence: Spec 6.7 Design Notes; PRD addendum note of 2026-12-11.
+  resolved: 2026-12-13, decided by the group (#417): the shifts stay in the config, and the as-built row is the schema. The PRD addendum's «One-off shift schema» and the spine's AD-7 layout say so.
 - source_spec: `.docs/implementation-artifacts/spec-6-7-take-one-off-shifts.md`
   summary: Shift names (T-482-T-485), the explain texts (T-480, T-481), the view lines («Vakter du kan ta i <måned>», «For mange timer: …») and the shift lengths and count per month are drafts and tuning values for the group; T-486-T-489 stay reserved on #294, unused.
   evidence: Spec 6.7 «Texts».
@@ -587,6 +591,10 @@ The review rested on three lenses (adversarial, edge-case, verification-gap). Th
 - source_spec: `.docs/implementation-artifacts/spec-9-5-pin-a-savings-target-and-see-this-year-s-activity-spend.md`
   summary: M-007 (goal 1 at 100 %, approved content) says «Du har nådd sparemålet ditt», while 9.5's M-173 uses «sparemålet» for the pinned target (the UX wording keeps «sparemålet» for the target and «livsmålet» for the life goal); M-170/M-171 open with «Bra jobba!»/«Halvveis!» like M-004/M-005. M-170–M-173 and T-800–T-817 are drafts for the content lead.
   evidence: Review of Story 9.5 (triage row 6): a goal-1 player can get M-007 and a savings-target message in the same game.
+- source_spec: `.docs/implementation-artifacts/spec-9-5-pin-a-savings-target-and-see-this-year-s-activity-spend.md`
+  summary: The result's outcome line for the savings target («Sparemålet <navn>: x % → y %») and the hub tile's after-plan mark for the target. EXPERIENCE described both, but they weren't in Story 9.5's acceptance criteria, and 9.5 didn't build them (#471).
+  evidence: `after_plan` is only in the savings target's own view (`explain/engine/savings_target.py`); building them needs new draft texts before the freeze.
+  decision: 2026-12-13, by the group (#471): removed from EXPERIENCE (the wording table, the savings target row and Flow 5's climax) and reconsidered after the playtest.
 - source_spec: `.docs/implementation-artifacts/spec-7-8-split-my-card-debt-into-a-payment-plan.md`
   summary: (Resolved 2026-12-12 by #467: `loan.instalments_by_last` counts both, stopping at month 60.) A consumer loan taken late shows «Avdrag igjen» counting instalments past month 60, though what is left at 20 is debt (rule 13). The payment plan's part is fixed in Story 7.8 (2026-12-12): its note and end screen name the months by month 60 and add that the rest becomes debt (T-795), and `plan.instalments_left` stops at month 60.
   evidence: The consumer loan's `view._instalments_left` loops until the balance is 0, with no stop at `LAST_MONTH` (Story 7.8 review, finding 11).
@@ -599,6 +607,7 @@ The review rested on three lenses (adversarial, edge-case, verification-gap). Th
 - source_spec: `.docs/implementation-artifacts/spec-fiks-kreditt-for-frysen.md`
   summary: M-130 (the consumer loan's offer, #431) is a plain bank message with no open-option item, so its thread shows the bubble only and no loan card under it; the loan offer is in Penger. Whether the thread should show the loan offer (an item, `OWN_ACTION_OPTIONS` in `phone`, a thread answer in `PhoneStatus.tsx`, the open-option gate's FR-48 checks) is open. M-130's text is a draft for the content lead (NFR-8).
   evidence: Spec «M-130 without an option item». The library check's open-option rule names the exception (`PLAIN_OFFER_OPTIONS` in `backend/app/shared/content/check.py`).
+  decision: 2026-12-13, by the group (#431): M-130 stays a plain message for the playtest; the loan card in the thread is built after the playtest. PRD FR-19 and FR-25 say so.
 - source_spec: `.docs/implementation-artifacts/spec-fiks-kreditt-for-frysen.md`
   summary: T-792 («… igjen av lønna hver måned etter kostnadene») still names only the costs, though `left_each_month` now also takes off the loans' next instalments (#468). A wording that names the instalments is for the content lead.
   evidence: Spec «Left each month»: T-792 is another content owner's approved draft.
@@ -643,6 +652,15 @@ The review rested on three lenses (adversarial, edge-case, verification-gap). Th
 - source_spec: `.docs/implementation-artifacts/spec-gh-48-seeded-runs-laan-og-vakter.md`
   summary: A careful seeded run's spending policy (`_month_action`'s `spending`) sets its own level again the month after a crisis step lowered it, so «Senk forbruket» lasts one month in the runs (the job-losing card borrower lowers it 11 times on v1).
   evidence: Seen in the new borrower run's crisis steps. The behaviour is older than this fix and shared by every careful run (NOK 0 included), so changing it would move the reference catalogue's figures; for the 10.3 tuning (#48) to decide whether a careful run keeps the lowered level.
+
+## Deferred from: spec-fiks-beslutninger-2026-12-13.md (2026-12-13)
+
+- source_spec: `.docs/implementation-artifacts/spec-fiks-beslutninger-2026-12-13.md`
+  summary: #411 point 2, after the playtest (group decision 2026-12-13): the month summary doesn't say what went on the card, and «Hverdagsforbruk» counts the card's share, so its amount can be larger than what the current account fell.
+  evidence: Deferred in Story 7.2 (#401) and #411; needs a UX choice and new draft texts, which the group put after the playtest. Point 1 (the declined activity) is built in this fix.
+- source_spec: `.docs/implementation-artifacts/spec-fiks-beslutninger-2026-12-13.md`
+  summary: #411 point 3, after the playtest (group decision 2026-12-13): the savings goal's «Etter planlagte aktiviteter» doesn't show that activities on the card raise the card debt.
+  evidence: Deferred in Story 7.2 (#401) and #411; needs a UX choice (Epic 9 retro R5 waits on it), which the group put after the playtest.
 
 ## Deferred from: spec-fiks-kjop-bekreftelse.md (2026-12-13)
 

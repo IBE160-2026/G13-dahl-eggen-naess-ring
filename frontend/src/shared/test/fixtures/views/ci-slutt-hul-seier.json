@@ -3,8 +3,8 @@
   "bank": {
     "accounts": [
       {
-        "amount": 355102,
-        "amount_text": "355 102 kr",
+        "amount": 353800,
+        "amount_text": "353 800 kr",
         "key": "current",
         "sub": "Til hverdagen",
         "title": "Brukskonto"
@@ -25,12 +25,12 @@
         "id": "to_savings",
         "kind": "transfer",
         "locked_reason": null,
-        "max": 355102,
-        "max_text": "355 102 kr",
+        "max": 353800,
+        "max_text": "353 800 kr",
         "min": 1,
         "min_text": "1 kr",
-        "range_error": "Velg et beløp fra 1 kr til 355 102 kr.",
-        "range_hint": "Fra 1 kr til 355 102 kr",
+        "range_error": "Velg et beløp fra 1 kr til 353 800 kr.",
+        "range_hint": "Fra 1 kr til 353 800 kr",
         "source": "current",
         "step": 1,
         "step_text": "1 kr",
@@ -57,12 +57,12 @@
         "id": "to_bsu",
         "kind": "bsu_deposit",
         "locked_reason": null,
-        "max": 355102,
-        "max_text": "355 102 kr",
+        "max": 353800,
+        "max_text": "353 800 kr",
         "min": 1,
         "min_text": "1 kr",
-        "range_error": "Velg et beløp fra 1 kr til 355 102 kr.",
-        "range_hint": "Fra 1 kr til 355 102 kr. Igjen av årets BSU-tak: 27 500 kr.",
+        "range_error": "Velg et beløp fra 1 kr til 353 800 kr.",
+        "range_hint": "Fra 1 kr til 353 800 kr. Igjen av årets BSU-tak: 27 500 kr.",
         "source": "current",
         "step": 1,
         "step_text": "1 kr",
@@ -192,8 +192,8 @@
       "percent_text": "100 %",
       "rows": [
         {
-          "amount": 376926,
-          "amount_text": "376 926 kr",
+          "amount": 375624,
+          "amount_text": "375 624 kr",
           "label": "Spart"
         },
         {
@@ -1150,9 +1150,21 @@
         "title": "Flere timer"
       },
       {
-        "kind": "hours",
+        "kind": "extra_shifts",
         "locked_reason": null,
         "message_key": "m29-38",
+        "month": 29,
+        "preview": null,
+        "status": "accepted",
+        "status_text": "Du sa ja takk.",
+        "summer_warning": null,
+        "terms": "4 t ekstra i uka i 3 måneder fra juni 2028 · 38 t i uka",
+        "title": "Ekstravakter"
+      },
+      {
+        "kind": "hours",
+        "locked_reason": null,
+        "message_key": "m29-37",
         "month": 29,
         "preview": null,
         "status": "accepted",
@@ -1164,7 +1176,7 @@
       {
         "kind": "hours",
         "locked_reason": null,
-        "message_key": "m28-37",
+        "message_key": "m28-36",
         "month": 28,
         "preview": null,
         "status": "accepted",
@@ -1172,18 +1184,6 @@
         "summer_warning": null,
         "terms": "34 t i uka fra mai 2028 · 2 t mer",
         "title": "Flere timer"
-      },
-      {
-        "kind": "extra_shifts",
-        "locked_reason": null,
-        "message_key": "m27-35",
-        "month": 27,
-        "preview": null,
-        "status": "accepted",
-        "status_text": "Du sa ja takk.",
-        "summer_warning": null,
-        "terms": "4 t ekstra i uka i 3 måneder fra april 2028 · 34 t i uka",
-        "title": "Ekstravakter"
       },
       {
         "kind": "hours",
@@ -1236,7 +1236,7 @@
       {
         "kind": "hours",
         "locked_reason": null,
-        "message_key": "m23-30",
+        "message_key": "m23-29",
         "month": 23,
         "preview": null,
         "status": "accepted",
@@ -1246,9 +1246,21 @@
         "title": "Flere timer"
       },
       {
-        "kind": "hours",
+        "kind": "extra_shifts",
         "locked_reason": null,
         "message_key": "m22-28",
+        "month": 22,
+        "preview": null,
+        "status": "accepted",
+        "status_text": "Du sa ja takk.",
+        "summer_warning": null,
+        "terms": "4 t ekstra i uka i 3 måneder fra november 2027 · 24 t i uka",
+        "title": "Ekstravakter"
+      },
+      {
+        "kind": "hours",
+        "locked_reason": null,
+        "message_key": "m22-27",
         "month": 22,
         "preview": null,
         "status": "accepted",
@@ -1260,7 +1272,7 @@
       {
         "kind": "hours",
         "locked_reason": null,
-        "message_key": "m21-27",
+        "message_key": "m21-26",
         "month": 21,
         "preview": null,
         "status": "accepted",
@@ -1268,18 +1280,6 @@
         "summer_warning": null,
         "terms": "20 t i uka fra oktober 2027 · 2 t mer",
         "title": "Flere timer"
-      },
-      {
-        "kind": "extra_shifts",
-        "locked_reason": null,
-        "message_key": "m20-26",
-        "month": 20,
-        "preview": null,
-        "status": "accepted",
-        "status_text": "Du sa ja takk.",
-        "summer_warning": null,
-        "terms": "4 t ekstra i uka i 3 måneder fra september 2027 · 20 t i uka",
-        "title": "Ekstravakter"
       },
       {
         "kind": "hours",
@@ -2110,7 +2110,7 @@
         "age": 17,
         "age_label": "17 år",
         "drawn_offer": null,
-        "key": "m29-38",
+        "key": "m29-37",
         "kind": "offer",
         "month": 29,
         "month_label": "mai",
@@ -2127,7 +2127,24 @@
         "age": 17,
         "age_label": "17 år",
         "drawn_offer": null,
-        "key": "m28-37",
+        "key": "m29-38",
+        "kind": "offer",
+        "month": 29,
+        "month_label": "mai",
+        "month_name": "mai",
+        "new": false,
+        "option": null,
+        "sender_colour": "job",
+        "sender_initial": "S",
+        "sender_name": "Sjefen",
+        "text": "Hei Mak! Vi har mye å gjøre framover. Vil du ta 4 t ekstra i uka i 3 måneder fra juni?"
+      },
+      {
+        "activity": null,
+        "age": 17,
+        "age_label": "17 år",
+        "drawn_offer": null,
+        "key": "m28-36",
         "kind": "offer",
         "month": 28,
         "month_label": "apr",
@@ -2179,23 +2196,6 @@
         "age_label": "17 år",
         "drawn_offer": null,
         "key": "m27-35",
-        "kind": "offer",
-        "month": 27,
-        "month_label": "mar",
-        "month_name": "mars",
-        "new": false,
-        "option": null,
-        "sender_colour": "job",
-        "sender_initial": "S",
-        "sender_name": "Sjefen",
-        "text": "Hei Mak! Vi har mye å gjøre framover. Vil du ta 4 t ekstra i uka i 3 måneder fra april?"
-      },
-      {
-        "activity": null,
-        "age": 17,
-        "age_label": "17 år",
-        "drawn_offer": null,
-        "key": "m27-36",
         "kind": "info",
         "month": 27,
         "month_label": "mar",
@@ -2263,7 +2263,7 @@
         "age": 16,
         "age_label": "16 år",
         "drawn_offer": null,
-        "key": "m23-30",
+        "key": "m23-29",
         "kind": "offer",
         "month": 23,
         "month_label": "nov",
@@ -2280,7 +2280,24 @@
         "age": 16,
         "age_label": "16 år",
         "drawn_offer": null,
-        "key": "m22-28",
+        "key": "m23-30",
+        "kind": "info",
+        "month": 23,
+        "month_label": "nov",
+        "month_name": "november",
+        "new": false,
+        "option": null,
+        "sender_colour": "bank",
+        "sender_initial": "B",
+        "sender_name": "Banken",
+        "text": "Tre firedeler er spart av målet ditt på 100 000 kr. Nå er du nesten der."
+      },
+      {
+        "activity": null,
+        "age": 16,
+        "age_label": "16 år",
+        "drawn_offer": null,
+        "key": "m22-27",
         "kind": "offer",
         "month": 22,
         "month_label": "okt",
@@ -2297,24 +2314,24 @@
         "age": 16,
         "age_label": "16 år",
         "drawn_offer": null,
-        "key": "m22-29",
-        "kind": "info",
+        "key": "m22-28",
+        "kind": "offer",
         "month": 22,
         "month_label": "okt",
         "month_name": "oktober",
         "new": false,
         "option": null,
-        "sender_colour": "bank",
-        "sender_initial": "B",
-        "sender_name": "Banken",
-        "text": "Tre firedeler er spart av målet ditt på 100 000 kr. Nå er du nesten der."
+        "sender_colour": "job",
+        "sender_initial": "S",
+        "sender_name": "Sjefen",
+        "text": "Hei Mak! Vi har mye å gjøre framover. Vil du ta 4 t ekstra i uka i 3 måneder fra november?"
       },
       {
         "activity": null,
         "age": 16,
         "age_label": "16 år",
         "drawn_offer": null,
-        "key": "m21-27",
+        "key": "m21-26",
         "kind": "offer",
         "month": 21,
         "month_label": "sep",
@@ -2342,23 +2359,6 @@
         "sender_initial": "S",
         "sender_name": "Sjefen",
         "text": "Hei Mak! Du spurte om flere timer. Vi kan gi deg 2 t mer i uka fra september, så du får 18 t i uka. Vil du det?"
-      },
-      {
-        "activity": null,
-        "age": 16,
-        "age_label": "16 år",
-        "drawn_offer": null,
-        "key": "m20-26",
-        "kind": "offer",
-        "month": 20,
-        "month_label": "aug",
-        "month_name": "august",
-        "new": false,
-        "option": null,
-        "sender_colour": "job",
-        "sender_initial": "S",
-        "sender_name": "Sjefen",
-        "text": "Hei Mak! Vi har mye å gjøre framover. Vil du ta 4 t ekstra i uka i 3 måneder fra september?"
       },
       {
         "activity": null,
@@ -3017,7 +3017,7 @@
     "results": []
   },
   "start": null,
-  "state_version": 170,
+  "state_version": 169,
   "status": "active",
   "wellbeing": {
     "average": {
@@ -3434,7 +3434,7 @@
         {
           "id": "year.current",
           "label": "Brukskonto",
-          "text": "355 102 kr"
+          "text": "353 800 kr"
         },
         {
           "id": "phone.messages",

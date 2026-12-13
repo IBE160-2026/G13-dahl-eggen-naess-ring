@@ -28,6 +28,7 @@ from app.features.work.engine.offers import (
     extra_shift_terms,
     extra_shifts_possible,
     hours_answer,
+    open_offer,
 )
 from app.features.work.engine.section import (
     ExtraShifts,
@@ -191,11 +192,11 @@ def _arrived(state: Any) -> list[Any]:
 
 
 def _forced(state: Any, month: int) -> Any:
-    """The year's extra-shift draws stored: offered, in `month`."""
+    """The extra-shift draws stored: the year offers them, and `month` picks itself."""
     first = (month - 1) // 12 * 12 + 1
     values = {
         store_key(first, extra_shift_chance_key()): 1,
-        store_key(first, extra_shift_month_key()): month,
+        store_key(month, extra_shift_month_key()): month,
     }
     store = section(state, DrawStore)
     return with_section(state, DrawStore(values={**store.values, **values}))
@@ -654,14 +655,61 @@ def test_the_year_draws_are_stored_at_its_first_month_and_only_with_a_job() -> N
     some = _continue(_with_job(32), CONTENT)
     values = section(some, DrawStore).values
     assert store_key(25, extra_shift_chance_key()) in values
-    # The chance 0 never offers; the month is drawn only after a hit.
+    # The chance 0 never offers; the month is picked only after a hit, at the month.
     never = _continue(_with_job(32), NEVER)
     assert section(never, DrawStore).values[store_key(25, extra_shift_chance_key())] == 0
-    assert store_key(25, extra_shift_month_key()) not in section(never, DrawStore).values
+    assert store_key(33, extra_shift_month_key()) not in section(never, DrawStore).values
     always = _continue(_with_job(32), _content(extra_shift_chance="1"))
-    drawn = section(always, DrawStore).values[store_key(25, extra_shift_month_key())]
-    assert 25 <= drawn <= 36
-    assert (_work(always).offers != ()) == (drawn == 33)
+    picked = section(always, DrawStore).values[store_key(33, extra_shift_month_key())]
+    # September picks among the months left of the year: 33-36.
+    assert 33 <= picked <= 36
+    assert (_work(always).offers != ()) == (picked == 33)
+
+
+def _extra_offer_months(
+    state: Any, months: int, content: ContentSet, seed: int = SEED
+) -> list[int]:
+    """The months of the extra-shift offers over `months` more months, each said no to."""
+    found: list[int] = []
+    for _ in range(months):
+        plan_version = section(state, GameCore).plan_version
+        state = apply(
+            state, ContinueAction(type="continue", plan_version=plan_version), content, seed, KERNEL
+        )
+        month = section(state, GameCore).current_month
+        if open_offer(_work(state), "extra_shifts", month) is not None:
+            found.append(month)
+            state = apply(state, _answer("extra_shifts", "no"), content, seed, KERNEL)
+    return found
+
+
+def test_a_year_with_a_job_all_year_gets_exactly_one_offer() -> None:
+    """#416 point 2: with the chance 1 and a job running the whole year, the year brings
+    exactly one extra-shift offer, whatever month the draws pick: the real chance is the
+    configured one."""
+    always = _content(extra_shift_chance="1")
+    for seed_month in (24, 36):
+        months = _extra_offer_months(_with_job(seed_month, start=2), 12, always)
+        first = seed_month + 1
+        assert len(months) == 1 and first <= months[0] < first + 12, months
+
+
+def test_the_offer_moves_on_to_a_month_with_a_job() -> None:
+    """#416 point 2: a year whose job starts late still gets its offer, in a month the offer
+    can come: the months before draw nothing, so the old loss (the year's month drawn
+    before the job ran) is gone, whatever the seed. The job starts in October (month 34),
+    so September is the first month whose next month it runs in."""
+    always = _content(extra_shift_chance="1")
+    state = _with_job(24, start=34)
+    for n in range(12):
+        seed = SEED + n
+        months = _extra_offer_months(state, 12, always, seed)
+        assert len(months) == 1 and 33 <= months[0] <= 36, (n, months)
+    before = state
+    for _ in range(8):
+        before = _continue(before, always)
+    values = section(before, DrawStore).values
+    assert not [m for m in range(25, 33) if store_key(m, extra_shift_month_key()) in values]
 
 
 # --- ending them --------------------------------------------------------------------------

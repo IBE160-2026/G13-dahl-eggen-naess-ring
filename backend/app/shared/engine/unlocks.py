@@ -79,6 +79,13 @@ def has_opened(row: UnlockRow, month: int) -> bool:
     return opens_at(row) <= month
 
 
+def has_been_offered(row: UnlockRow, month: int) -> bool:
+    """Whether the row's first offer message is due by `month` (#497: the loan's notes wait
+    for M-130 in month 49, though the loan opens in 37); a row with no offer months asks
+    `has_opened` instead."""
+    return min(row.offers) <= month if row.offers else has_opened(row, month)
+
+
 def has_closed(row: UnlockRow, month: int) -> bool:
     """Whether `month` is after the row's last month (the experience after 56); a row with
     no `closes` never closes."""

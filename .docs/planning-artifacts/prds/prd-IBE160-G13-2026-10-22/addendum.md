@@ -163,6 +163,8 @@ The offers in FR-18 are offer messages (below), so events have no `milestone` fi
 
 ### One-off shift schema (FR-47, FR-52)
 
+*Superseded 2026-12-13 (#417), decided by the group:* the shifts stay in the configuration, and the as-built paragraph under the table is their schema. The table is kept as the original design.
+
 | Field | Content | Checked |
 |---|---|---|
 | id, version | Unique text ID, and a whole-number version | ID unique; version rises on any change to a non-text field (NFR-4) |
@@ -174,7 +176,7 @@ The offers in FR-18 are offer messages (below), so events have no `milestone` fi
 
 A one-off shift pays money, so it is never an activity (FR-53).
 
-(Story 6.7, 2026-12-11) As built, the shifts are rows in the configuration (`one_off_shifts`: `id`, `hours`, `from_age`, `to_age`; `one_off_shifts_per_month`), with each name a `work` text `shift.<id>`, the way the jobs' terms are. The check is the configuration's: unique ids, hours above 0 with at most two decimals, ages 15-19, and hours under the school-month cap (52 t) for a shift offered at 15 or 16, or under the cap after school otherwise. Version, flags, source per shift and the short description are not modelled yet (`deferred-work.md`); the rule set row and date cover the lengths, which are tuning values.
+(Story 6.7, 2026-12-11) As built, the shifts are rows in the configuration (`one_off_shifts`: `id`, `hours`, `from_age`, `to_age`; `one_off_shifts_per_month`), with each name a `work` text `shift.<id>`, the way the jobs' terms are. The check is the configuration's: unique ids, hours above 0 with at most two decimals, ages 15-19, and hours under the school-month cap (52 t) for a shift offered at 15 or 16, or under the cap after school otherwise. Version, flags, source per shift and the short description are not modelled yet (`deferred-work.md`); the rule set row and date cover the lengths, which are tuning values. *Decided by the group 2026-12-13 (#417):* this is the schema. The shifts stay config rows, with no `library/shifts/` folder, version, flags, source per shift or description; a change to a shift's hours is a config change, covered by the config's own fingerprint once it is frozen (AD-7).
 
 ### Message schema (FR-54, FR-55)
 
@@ -802,7 +804,7 @@ The readiness review on 2026-11-23 found 44 edge cases in Rule Set v1 and the PR
 | 33. An item id removed from an unfrozen version | Allowed with `cli clear-game-data` where playthroughs use that version. A state that still names the id fails with one named error | Only development and pre-freeze states are hit, so a loud error is enough, with no upgrade code | Story 2.1 |
 | 34. Month totals after a mid-year schema upgrade | Months closed before the upgrade show as unknown, and the year so far counts from the first month with totals | The same approach as Story 3.6's partial window for goal 2 | Story 4.2 |
 | 35. `too_long` field codes | A nickname over 16 characters or a password over 128 gets `too_long`, with the maximum in the message | The spine already limits passwords to 128 characters but gave the refusal no code or text | FR-1; spine AD-13; Stories 1.3, 1.10 |
-| 36. Wrong current passwords | They count as failed logins for that address and network. At the limit the session is logged out and logins pause | It uses the existing counter and codes. AD-10 answers `429` only for sign-up and login, so logging the session out keeps to that | FR-4; FR-44; spine AD-10; Stories 1.7, 1.10 |
+| 36. Wrong current passwords | They count as failed logins for that address and network. At the limit logins pause; while paused, a password change or deletion gets `429` and the session stays (changed 2026-12-13, #246; it was: at the limit the session is logged out) | It uses the existing counter and codes. Logging the session out let someone else's failed logins on a shared network (a school NAT) end the player's session, so the group chose `429` with the session kept. The trade-off: a session left logged in on a shared PC can keep guessing at the login form's rate (10 per 15 minutes), where it used to end after the limit; FR-4's "Log out on all devices" and the 30-minute idle logout still apply | FR-4; FR-44; spine AD-10; Stories 1.7, 1.10 |
 | 37. Reset links after a password change or «Logg ut på alle enheter» | Both delete every unused reset link | A player securing the account should close every way in | FR-4; FR-5; spine AD-10; Stories 1.4, 1.5, 1.10 |
 | 38. «Logg ut på alle enheter» on this device | All sessions are deleted, this one too, and this device shows the login screen | "All devices" should mean all, which is what a player expects | FR-5; Story 1.4 |
 | 39. A returning tester and `testers_left` | The count isn't lowered: it counts deletions | FR-50 allows no link from the count to an address. The export still shows a returning tester as the same code | FR-50; Story 10.1 |

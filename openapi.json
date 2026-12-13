@@ -115,7 +115,7 @@
           "account"
         ],
         "summary": "Delete My Account",
-        "description": "Delete the player's user, every session and the game (FR-44). Can't be undone.\n\nNever `429`: at the login limit the answer is `401` and this session ends, so a\nshared PC left logged in can't be used to guess the password.",
+        "description": "Delete the player's user, every session and the game (FR-44). Can't be undone.\n\nA wrong password counts as a failed login (FR-44). While logins for the address are\npaused here, the answer is `429` and the session stays (#246): someone else's\nfailed logins on the same network can't log the player out. Guessing on a shared PC\nleft logged in is limited as on the login form.",
         "operationId": "delete_my_account_api_account_delete",
         "requestBody": {
           "content": {
@@ -132,7 +132,7 @@
             "description": "Successful Response"
           },
           "401": {
-            "description": "`not_logged_in`: no valid session, or too many wrong passwords here, which also ends this session.",
+            "description": "`not_logged_in`: no valid session.",
             "content": {
               "application/json": {
                 "schema": {
@@ -153,6 +153,16 @@
           },
           "422": {
             "description": "`invalid_input`: the password is missing or not a string.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limited`: logins for this address are paused here; the session stays.",
             "content": {
               "application/json": {
                 "schema": {
@@ -233,7 +243,7 @@
           "account"
         ],
         "summary": "Change Password",
-        "description": "Change the player's password with the current one (FR-4). This device stays\nlogged in on a new session and cookie; every old session, this one included, and\nevery unused reset link goes, so a copied cookie stops working too.\n\nNever `429`: at the login limit the answer is `401` and this session ends, as on\ndeletion.",
+        "description": "Change the player's password with the current one (FR-4). This device stays\nlogged in on a new session and cookie; every old session, this one included, and\nevery unused reset link goes, so a copied cookie stops working too.\n\nA wrong current password counts as a failed login (FR-4). While logins for the\naddress are paused here, the answer is `429` and the session stays, as on deletion\n(#246).",
         "operationId": "change_password_api_account_password_put",
         "requestBody": {
           "content": {
@@ -250,7 +260,7 @@
             "description": "Successful Response"
           },
           "401": {
-            "description": "`not_logged_in`: no valid session, or too many wrong passwords here, which also ends this session.",
+            "description": "`not_logged_in`: no valid session.",
             "content": {
               "application/json": {
                 "schema": {
@@ -271,6 +281,16 @@
           },
           "422": {
             "description": "`invalid_input`: the new password is too short or too long, or a field is missing or not a string.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`rate_limited`: logins for this address are paused here; the session stays.",
             "content": {
               "application/json": {
                 "schema": {
