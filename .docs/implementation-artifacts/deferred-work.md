@@ -601,7 +601,7 @@ The review rested on three lenses (adversarial, edge-case, verification-gap). Th
   summary: T-792 («… igjen av lønna hver måned etter kostnadene») still names only the costs, though `left_each_month` now also takes off the loans' next instalments (#468). A wording that names the instalments is for the content lead.
   evidence: Spec «Left each month»: T-792 is another content owner's approved draft.
 - source_spec: `.docs/implementation-artifacts/spec-fiks-kreditt-for-frysen.md`
-  summary: A consumer loan taken late shows «Avdrag igjen» counted only to month 60 (#467), but the loan card has no line saying the rest becomes debt at 20, as the payment plan has with T-795. Adding it needs a new text, a field on the loan's view part and a frontend change.
+  summary: (Resolved 2026-12-12 by #493, `spec-fiks-laanekort-rest.md`: the loan's `current` view has `rest_note`, T-795 reused unchanged, shown on the loan card when the instalments by month 60 don't pay the loan off.) A consumer loan taken late shows «Avdrag igjen» counted only to month 60 (#467), but the loan card has no line saying the rest becomes debt at 20, as the payment plan has with T-795. Adding it needs a new text, a field on the loan's view part and a frontend change.
   evidence: Review of fiks/kreditt-for-frysen (Blind Hunter finding 8); `credit/engine/view.py` `_loan_current`.
 
 ## Deferred from: spec-fiks-bil-maaned-60.md (2026-12-12)
@@ -625,3 +625,12 @@ The review rested on three lenses (adversarial, edge-case, verification-gap). Th
 - source_spec: `.docs/implementation-artifacts/spec-10-3-del-1-frys-sjekker.md`
   summary: Let `seeded_runs.crisis_coverage` reuse `check_runner.CRISIS_TRIGGER_AGES` and the gate's coverage rule instead of its own table and loop.
   evidence: Two tables and two loops today; a test pins the tables equal, not the loops (the gate counts month by month, the report by whole year). `seeded_runs.py` was Pakke F's in this loop.
+
+## Deferred from: spec-fiks-laanekort-rest.md (2026-12-12)
+
+- source_spec: `.docs/implementation-artifacts/spec-fiks-laanekort-rest.md`
+  summary: The loan offer's sheet («Se hva et lån koster») says nothing about the rest becoming debt at 20 before the loan is taken, though every 24- and 36-month loan (the loan opens in month 37) and every 12-month loan taken after month 48 runs past month 60. Only the running loan's card says it (#493).
+  evidence: Review of fiks/laanekort-rest (Blind Hunter finding 1). `loan.quote` doesn't know the month; a line in the sheet needs a quote or offer field and a text decision (reuse T-795 or a new draft), which is the group's (FR-19, FR-25).
+- source_spec: `.docs/implementation-artifacts/spec-fiks-laanekort-rest.md`
+  summary: T-795 (`plan.rest`) is now used on the loan card too, but its YAML comment names only the payment plan; a rewrite for the plan alone would change the loan card as well.
+  evidence: Review of fiks/laanekort-rest (Blind Hunter finding 8). The fix may not edit v1 texts; for the content lead when polishing T-795 (NFR-8).
