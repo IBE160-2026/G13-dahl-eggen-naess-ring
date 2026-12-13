@@ -1,13 +1,15 @@
 # A starter crisis event for rule 8's debt trigger (FR-32b, PRD addendum «Crisis event
 # schema»). (Story 7.7; Story 7.8 adds the payment plan's option text.) A draft the group
-# may polish.
+# may polish. Fiks #462: the wording says «det du tjener», not «lønna», since the debt
+# trigger can fire without a job (worked example 9d). Wording approved by the content
+# lead (SE, #462, 2026-12-13).
 id: E-132
 version: 1
 type: crisis
 trigger: debt
 title: Gjelden har blitt for stor
 text: >-
-  Gjelden din er større enn du klarer å dekke med det du tjener. Renter kommer på hver måned, så den vokser hvis ingenting skjer.
+  Du skylder mye i forhold til det du tjener. Renter kommer på hver måned, så gjelden vokser hvis ingenting skjer.
 mechanisms: [credit_card, consumer_loans]
 age: {from: 18y0m, to: 19y11m}
 teaching_point: Gjeld som er stor i forhold til det du tjener, tar lang tid å betale ned. Jo før du starter, jo mindre renter.
