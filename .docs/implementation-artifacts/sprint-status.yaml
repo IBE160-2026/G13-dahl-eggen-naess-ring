@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 11-26-2026 14:41
-last_updated: 12-13-2026 12:00
+last_updated: 12-13-2026 19:58
 project: IBE160-G13
 project_key: NOKEY
 tracking_system: file-system
@@ -176,7 +176,7 @@ action_items:
     action: "A5: Approve or reject #238 (two frozen lines in spec 1.9) and update
       the block with a Spec Change Log line"
     owner: "the group"
-    status: open
+    status: done
     ref: ".docs/implementation-artifacts/epic-1-retro-2026-12-06.md"
   - id: "epic-1-retro-item-6-a6-decide-237-deploy-vs-local-only-playt"
     epic: 1
@@ -237,7 +237,7 @@ action_items:
     action: "B3: Put the sprint-status change in the story PR itself and let the reviewer
       check the template box; no status-only commits on main or status-only PRs (P7)."
     owner: "the group"
-    status: open
+    status: done
     ref: ".docs/implementation-artifacts/epic-2-retro-2026-12-09.md"
   - id: "epic-2-retro-item-14-b4-decide-how-game-data-that-no-longer-f"
     epic: 2
@@ -439,7 +439,7 @@ action_items:
       or reconcile AD-9 and Story 6.7's 'linked to the shift as its cause' to the
       system cause (S1)."
     owner: "SE"
-    status: open
+    status: done
     ref: ".docs/implementation-artifacts/epic-6-retro-2026-12-13.md"
   - id: "epic-6-retro-item-40-f3-add-a-seeded-runs-policy-that-says-ye"
     epic: 6
@@ -606,7 +606,7 @@ action_items:
       %» and the hub tile's after-plan mark, or remove them from EXPERIENCE.md (the
       wording table at line 117 and Flow 4's climax at line 345)."
     owner: "SE"
-    status: open
+    status: done
     ref: ".docs/implementation-artifacts/epic-9-retro-2026-12-13.md"
   - id: "epic-9-retro-item-61-i3-check-forenklet-a-note-skjønner-the-i"
     epic: 9
