@@ -643,3 +643,12 @@ The review rested on three lenses (adversarial, edge-case, verification-gap). Th
 - source_spec: `.docs/implementation-artifacts/spec-gh-48-seeded-runs-laan-og-vakter.md`
   summary: A careful seeded run's spending policy (`_month_action`'s `spending`) sets its own level again the month after a crisis step lowered it, so «Senk forbruket» lasts one month in the runs (the job-losing card borrower lowers it 11 times on v1).
   evidence: Seen in the new borrower run's crisis steps. The behaviour is older than this fix and shared by every careful run (NOK 0 included), so changing it would move the reference catalogue's figures; for the 10.3 tuning (#48) to decide whether a careful run keeps the lowered level.
+
+## Deferred from: spec-fiks-beslutninger-2026-12-13.md (2026-12-13)
+
+- source_spec: `.docs/implementation-artifacts/spec-fiks-beslutninger-2026-12-13.md`
+  summary: #411 point 2, after the playtest (group decision 2026-12-13): the month summary doesn't say what went on the card, and «Hverdagsforbruk» counts the card's share, so its amount can be larger than what the current account fell.
+  evidence: Deferred in Story 7.2 (#401) and #411; needs a UX choice and new draft texts, which the group put after the playtest. Point 1 (the declined activity) is built in this fix.
+- source_spec: `.docs/implementation-artifacts/spec-fiks-beslutninger-2026-12-13.md`
+  summary: #411 point 3, after the playtest (group decision 2026-12-13): the savings goal's «Etter planlagte aktiviteter» doesn't show that activities on the card raise the card debt.
+  evidence: Deferred in Story 7.2 (#401) and #411; needs a UX choice (Epic 9 retro R5 waits on it), which the group put after the playtest.

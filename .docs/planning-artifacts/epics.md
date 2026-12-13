@@ -2100,6 +2100,8 @@ So that I control when I borrow (FR-26).
 **Then** the check pays the planned activities and then the new one in evening order, the way continuing would: on the card when it fits whole under what's left of the limit, otherwise from the accounts; the activity can be placed when one of these works, and «Mangler … kr» shows only when neither does (FR-53, FR-45, #123)
 **And** one engine function answers this for the view and the place action, so the plan never shows «Mangler» for an activity the engine would accept, with a test for a fits-on-card case and a fits-nowhere case
 
+*As built (2026-12-13, #411 point 1):* a planned activity the card declined is paid from the accounts as its month closes, so its ledger entry is gone when the summary shows it. `work` stores `card_declined` on the `AppliedActivity` and provides the fact `activity_card_declined` (the lived month had one), and `credit`'s month-summary row «Kortet ble avvist» shows for it too, with the same texts as for an everyday cost. What the summary says about activities on the card and the savings goal's «Etter planlagte aktiviteter» with card debt (#411 points 2 and 3) wait until after the playtest (`deferred-work.md`).
+
 ### Story 7.3: Take a consumer loan
 
 **Tier:** Extension (FR-25)

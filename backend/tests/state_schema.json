@@ -2,11 +2,16 @@
   "schema": {
     "$defs": {
       "AppliedActivity": {
-        "description": "A planned activity the `planned_activities` step applied when its month ended (Story\n6.2): the evening, the activity's id and version, what it cost in whole kroner (0 for a\nfree one) and the choice record it made (`choice:<seq>`, FR-36).",
+        "description": "A planned activity the `planned_activities` step applied when its month ended (Story\n6.2): the evening, the activity's id and version, what it cost in whole kroner (0 for a\nfree one) and the choice record it made (`choice:<seq>`, FR-36). `card_declined`\n(#411): it was card-payable while card use was on, didn't fit under the card's room,\nand the accounts paid it (FR-26: «the card was declined»).",
         "properties": {
           "activity": {
             "title": "Activity",
             "type": "string"
+          },
+          "card_declined": {
+            "default": false,
+            "title": "Card Declined",
+            "type": "boolean"
           },
           "choice_seq": {
             "title": "Choice Seq",

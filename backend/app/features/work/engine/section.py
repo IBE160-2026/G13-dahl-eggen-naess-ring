@@ -136,7 +136,9 @@ class NotPlaced(BaseModel):
 class AppliedActivity(BaseModel):
     """A planned activity the `planned_activities` step applied when its month ended (Story
     6.2): the evening, the activity's id and version, what it cost in whole kroner (0 for a
-    free one) and the choice record it made (`choice:<seq>`, FR-36)."""
+    free one) and the choice record it made (`choice:<seq>`, FR-36). `card_declined`
+    (#411): it was card-payable while card use was on, didn't fit under the card's room,
+    and the accounts paid it (FR-26: «the card was declined»)."""
 
     model_config = ConfigDict(frozen=True)
 
@@ -145,6 +147,7 @@ class AppliedActivity(BaseModel):
     version: int
     cost: int
     choice_seq: int
+    card_declined: bool = False
 
 
 DroppedReason = Literal["not_available", "missing"]
