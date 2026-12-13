@@ -18,14 +18,16 @@ though it can still give advice or a gift.
 steps are open or the month's event is the card warning (it asks through its own answer),
 `already_chosen` when no event waits for a choice, and `invalid_option` for an index
 outside the list, an option without family help, or one whose other effects aren't
-possible now. An answer with money is the month's real choice: the choice is recorded
-with the option's wellbeing, the option's effects apply under its cause (the family help
-effect moves the stored answer's money) and the result is appended, as `event_choice`
-does. Advice or no isn't: only the answer is stored, and the event stays open for another
-option (FR-27).
+possible now. No answer is the month's real choice (#418, the group's decision
+2026-12-13): an answer with money moves it at once (a loan paid out, or a gift) under
+`system:family`, as the card warning does, and the event stays open with family's answer
+under the option, so the player can spend the money on what the event is about (E-004:
+the repair) with one of its other options. Advice, no or owed only store the answer. No
+choice is recorded and no result appended for asking, so the family option's own
+wellbeing never applies; the option picked next carries the month's.
 
-**The money.** A loan is paid out at once (`ledger.lend`, `internal/transfer`, the cause
-of the choice that took it) and stored as a `FamilyLoan` with 0 % interest: each
+**The money.** A loan is paid out at once (`ledger.lend`, `internal/transfer`, under
+`system:family`) and stored as a `FamilyLoan` with 0 % interest: each
 instalment is the amount / months rounded under rule 2 and the last makes the total
 exact (worked example 8: 5 000 kr over 6 months is 833 × 5 + 835). A gift is money in
 (`in/other`). One family loan at a time (FR-27).
@@ -63,7 +65,6 @@ from app.features.credit.engine.section import (
 )
 from app.shared.engine import ledger
 from app.shared.engine.actions import ActionModel
-from app.shared.engine.choices import record_choice
 from app.shared.engine.content_model import (
     ConfigVersion,
     EffectParams,
@@ -73,10 +74,9 @@ from app.shared.engine.content_model import (
 )
 from app.shared.engine.context import KernelContext
 from app.shared.engine.draws import family_help_key
-from app.shared.engine.effects import apply_effects, handler_for, option_possible, typed_params
-from app.shared.engine.ledger import LedgerSection, choice_cause
+from app.shared.engine.effects import handler_for, option_possible, typed_params
+from app.shared.engine.ledger import LedgerSection
 from app.shared.engine.refusals import ActionRefused
-from app.shared.engine.results import append_result
 from app.shared.engine.rounding import round_half_up
 from app.shared.engine.selection import CARD_WARNING, SelectionSection, open_event
 from app.shared.engine.state import GameCore, section, with_section
@@ -84,7 +84,7 @@ from app.shared.engine.state import GameCore, section, with_section
 FAMILY_HELP = "family_help"
 ASK_FAMILY = "ask_family"
 # The system cause of every family-loan instalment and early payoff, and of family's money
-# asked for outside an event (the card warning, which records no choice for it).
+# (asked for in an event or the card warning, neither of which records a choice for it).
 FAMILY_CAUSE = ledger.system_cause("family")
 # The draw's outcomes, shared out by config's `family_help_odds` in this order.
 DRAW_OUTCOMES = 100
@@ -228,9 +228,10 @@ def family_help_possible(state: BaseModel, params: FamilyHelpParams, ctx: Any) -
 
 
 def apply_family_help[S: BaseModel](state: S, params: FamilyHelpParams, cause: str, ctx: Any) -> S:
-    """Moves the stored answer's money for the open month's event under the choice's
-    `cause`. Only `ask_family` applies it, after storing an answer with money: anything
-    else is a bug, so it fails loudly."""
+    """Moves the stored answer's money for the open month's event under `cause`. No action
+    applies the effect since #418 (`ask_family` moves the money itself, and `event_choice`
+    refuses the option): the handler stays for the effect table's `possible` and amounts,
+    and fails loudly when there is no answer with money to move."""
     month = section(state, GameCore).current_month
     selection = section(state, SelectionSection)
     event = selection.event if selection.month == month else None
@@ -275,34 +276,9 @@ def apply_ask_family[S: BaseModel](state: S, action: AskFamilyAction, ctx: Kerne
 
     # Every refusal is above; the writes follow.
     state, answer = ask(state, ctx, source=event.id, need=params.amount, months=params.months)
-    if answer.kind not in MONEY_ANSWERS:
-        # Not the month's real choice: the event stays open for another option (FR-27).
-        return state
-    month = section(state, GameCore).current_month
-    state, seq = record_choice(
-        state,
-        month=month,
-        event_id=event.id,
-        event_version=stored.version,
-        option=index,
-        stress=option.stress,
-        social=option.social,
-    )
-    before = section(state, LedgerSection)
-    state, lines = apply_effects(state, option.effects, choice_cause(seq), ctx)
-    after = section(state, LedgerSection)
-    state, _ = append_result(
-        state,
-        choice=seq,
-        event_id=event.id,
-        option=index,
-        lines=lines,
-        current_before=before.current.amount,
-        current_after=after.current.amount,
-        savings_before=before.savings.amount,
-        savings_after=after.savings.amount,
-    )
-    return state
+    # Never the month's real choice: the money (if any) lands now and the event stays open
+    # for another option (FR-27, #418). Asking again moves nothing (`take_money`).
+    return take_money(state, answer, FAMILY_CAUSE)
 
 
 # --- the instalments ------------------------------------------------------------------------

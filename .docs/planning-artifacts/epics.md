@@ -2143,7 +2143,7 @@ So that I understand borrowing before I do it (FR-25).
 **Slice:** `credit`
 **Extension points:** effect handlers (family help from events and messages); month-step slot (instalments); facts (provides `has_family_loan`); calls `wellbeing.add()` (a kernel call, not an extension point) for the stress of a postponed instalment
 
-*As built (2026-12-11):* the stress of a postponed instalment goes through rule 12's existing `postponed_instalment` row, fed by `credit`'s fact `family_instalment_postponed`, not a `wellbeing.add()` call (the row was already in the kernel). The family option of an event is answered by `credit`'s own action `ask_family`, not `event_choice`. The card warning (Story 7.6) gets «Spør mamma om hjelp». Messages carry no options with effects yet, so only events and the card warning ask (spec-7-4).
+*As built (2026-12-11):* the stress of a postponed instalment goes through rule 12's existing `postponed_instalment` row, fed by `credit`'s fact `family_instalment_postponed`, not a `wellbeing.add()` call (the row was already in the kernel). The family option of an event is answered by `credit`'s own action `ask_family`, not `event_choice`. The card warning (Story 7.6) gets «Spør mamma om hjelp». Messages carry no options with effects yet, so only events and the card warning ask (spec-7-4). *(2026-12-13, #418)* An answer with money no longer answers the event: it moves the money under `system:family`, as the card warning does, and the event stays open (spec-gh-418-393-familiepenger-og-om-tallene).
 
 As a player in trouble,
 I want to ask my family for help,
@@ -2163,6 +2163,7 @@ So that I learn what family can and can't do (FR-27).
 **And** I can pay off the rest early from the bank with no fee, paid from the current account and then savings, and an amount above what they hold is refused (FR-45, NFR-7)
 **And** while a family loan runs, family can still give advice or a gift but lends nothing more
 **And** asking family in a regular event when they can't help is not the month's real choice, and the event stays open for another option
+**And** *(changed 2026-12-13, #418, the group's decision)* a loan or a gift isn't the month's real choice either: the money lands on the current account at once under `system:family`, the event stays open with the answer under the option, and the option picked next (the repair) can spend it
 
 **Given** a family loan taken in month M
 **When** the instalments run
@@ -2631,6 +2632,8 @@ So that I understand which choice or rule caused it (FR-38).
 **When** it is explained
 **Then** it lists up to the three largest whole-kroner shares and sums the rest, and the shares add up to the effect (FR-36)
 **And** the BSU comparison line («I BSU ville dette vært …») is built only if the team keeps the in-play lines (they are on the cut list)
+
+*(Decided by the group 2026-12-13, #393)* For the playtest, what is booked when a month ends (planned activities among it) never shows in «Hvorfor?» or «Tidligere valg» (`continue` books it and `ledger.open_month` empties the entries in the same action). «Om tallene» says so in a short note; keeping the previous month readable is deferred to after the playtest (`deferred-work.md`).
 
 **As built (2026-12-09):** «Hvorfor?» shows on the result (surface 13), between the chips and the outcome list, and under every transaction row in the bank (surface 17); the hub's interest chip keeps its (i) sheet, and `/aaret` has none. The new `explain` slice's view part carries one explanation per result and per bank row of the open month, keyed by the result's id and the row's new `id` (the ledger's `entry_id`, `"<month>-<n>"`). A result names the choice («I januar valgte du «…».»), then one line per account it changed with the change beside it, and a line saying the choice set the wellbeing when it has a wellbeing chip. A bank row names its cause: a choice by month and option (with the year when the choice was in an earlier calendar year, «januar 2026»), a system cause by its `explain` text `system.<name>`, and only `system.savings_interest` may name a rate (the content check wants one for every name in `SYSTEM_CAUSES`). Interest entries now keep their per-cause shares (`LedgerEntry.shares`, defaulting to `{}`, so no state step), and the explanation lists the three largest and «Resten»; a share held by a choice names the choice, and one held by a system cause (gift money left after a purchase) gets that cause's short label `share.<name>` («Pengegaven»); an entry booked before has the rule line only. The texts are T-160-T-170 in `v1` and `test-v1`, drafts for the group; `lists.yaml` gains the placeholder `option`. The BSU comparison line is not built (`deferred-work.md`). The shared control is `frontend/src/shared/ui/Why/`, with a compact form for the bank rows, where each button is described by its row's text.
 

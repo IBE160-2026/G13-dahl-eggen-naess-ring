@@ -673,3 +673,9 @@ The review rested on three lenses (adversarial, edge-case, verification-gap). Th
 - source_spec: `.docs/implementation-artifacts/spec-fiks-kjop-bekreftelse.md`
   summary: No e2e buys anything through the confirm sheet: test-v1 has no `options/` and no moped item, so no seeded CI player sees a paid row.
   evidence: Adding them to test-v1 changes the seeded views (seed and fixture dump). Joins the Epic 8 retro's R6/H8 (no browser test buys, sells or borrows).
+
+## Deferred from: spec-gh-418-393-familiepenger-og-om-tallene.md (2026-12-13)
+
+- source_spec: `.docs/implementation-artifacts/spec-gh-418-393-familiepenger-og-om-tallene.md`
+  summary: After the playtest, let «Hvorfor?» and «Tidligere valg» read what was booked when the previous month ended (planned activities, and everything else the month step books), which never shows today because `continue` books it and `ledger.open_month` empties the entries in the same action (#393, option (b)); then remove the month-end note «Når en ny måned starter» from «Om tallene» (`frontend/src/features/explain/AboutNumbers.tsx`).
+  evidence: The group decided on 2026-12-13 to accept the limit for the playtest and document it on «Om tallene» (#393, option (a)). Keeping the previous month's entries touches the ledger section's shape (a state-schema step), `explain` and the bank's rows, which is too large before the content freeze. Spec 9.2 deferred the same limit (its `deferred` frontmatter, `ledger.py` `open_month`).

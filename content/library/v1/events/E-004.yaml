@@ -34,8 +34,10 @@ options:
     result: Du lever med sprekkene.
     marker: Sprukket
   # Story 7.4 (FR-27): ask family for the repair. Family's drawn answer decides: a loan of
-  # all or part of it, a gift of part of it, or advice or a no, which leaves the event open
-  # for the two options above.
+  # all or part of it, a gift of part of it, or advice or a no. Since #418 every answer
+  # leaves the event open for the two options above, and the money is on the current
+  # account, so the repair can spend it; this option's wellbeing, result and marker never
+  # show.
   - text: Spør mamma om hjelp
     effects:
       - {kind: family_help, amount: 2500, months: 6}
