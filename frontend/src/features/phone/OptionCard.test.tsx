@@ -280,6 +280,45 @@ describe("OptionCard (Story 5.4)", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
+  it("a purchase that goes through while offline still hands focus on: the card closed the sheet, not the player (review of PR 535)", async () => {
+    const user = userEvent.setup();
+    let answer: (result: GameApiResult) => void = () => {};
+    postAction.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    const onTaken = vi.fn();
+    const card = (option: OpenOption, offline: boolean) => (
+      <main>
+        <h1>Kim</h1>
+        <OptionCard
+          view={VIEW}
+          option={option}
+          variant="card"
+          saving={false}
+          offline={offline}
+          onTaken={onTaken}
+        />
+      </main>
+    );
+    const { rerender } = render(card(EXPERIENCE.available, false));
+    await user.click(buy());
+    await user.click(confirmButton());
+    // The connection drops while the purchase is out, and the bought view lands before the
+    // answer: the option stops asking, so the card closes its own sheet.
+    rerender(card(EXPERIENCE.available, true));
+    rerender(card(EXPERIENCE.taken, true));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await act(async () =>
+      answer({
+        kind: "ok",
+        data: envelope(
+          { ...withOption(HUB_VIEW, EXPERIENCE.taken, []), state_version: VIEW.state_version + 1 },
+          { result: { result_id: null, replayed: false } },
+        ),
+        seq: 0,
+      } as GameApiResult),
+    );
+    await waitFor(() => expect(onTaken).toHaveBeenCalled());
+  });
+
   it("a refusal closes the sheet: its message is the chrome line", async () => {
     const user = userEvent.setup();
     postAction.mockResolvedValue({

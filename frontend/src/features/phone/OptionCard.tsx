@@ -197,8 +197,10 @@ export function OptionCard({
     <Sheet
       open={sheetOpen}
       onClose={() => {
-        // Only offline can the player close it while it saves (`lockedBy` is unset).
-        if (buying && offline) closedWhileBuying.current = true;
+        // Only offline can the player close it while it saves (`lockedBy` is unset). A close
+        // the card made itself (`sheetOpen` already false: the purchase went through and the
+        // option stopped asking) isn't the player moving on, so focus still goes on.
+        if (sheetOpen && buying && offline) closedWhileBuying.current = true;
         setConfirming(false);
       }}
       title={shown.heading}
