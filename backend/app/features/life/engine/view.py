@@ -25,7 +25,7 @@ from typing import Literal, get_args
 
 from pydantic import BaseModel
 
-from app.features.life.engine.effects import MoneyParams
+from app.features.life.engine.effects import MoneyParams, accounts_first, for_event
 from app.features.life.engine.event import month_event
 from app.features.life.engine.gift import eligible_gift_options
 from app.features.life.engine.section import LifeSection
@@ -307,12 +307,19 @@ def _option_view(vctx: ViewContext, index: int, option: Option) -> EventOptionVi
         amount, text = -monthly, per_month
     else:
         amount, text = money, format_kroner(money)
-    locked = not option_possible(vctx.state, refs, vctx.effects, vctx)
+    # #541: the event's own options, so family's money for it is paid first, as in
+    # `event_choice`.
+    event_ctx = for_event(vctx)
+    locked = not option_possible(vctx.state, refs, vctx.effects, event_ctx)
     # The same ledger function, with the same card, the `money` effect's `possible`
-    # reads (#123; the card for a card-payable cost while card use is on, Story 7.2).
-    payable = any(isinstance(effect, MoneyParams) and effect.card_payable for effect in params)
+    # reads (#123; the card for a card-payable cost while card use is on, Story 7.2; and
+    # family's money for the event first, #541).
+    payable = [e for e in params if isinstance(e, MoneyParams) and e.card_payable]
     card = card_use(vctx.facts) if payable else None
-    missing = missing_for_choice(vctx.state, option_cost(refs, vctx.effects), card=card)
+    first = accounts_first(payable[0], event_ctx) if payable else 0
+    missing = missing_for_choice(
+        vctx.state, option_cost(refs, vctx.effects), card=card, accounts_first=first
+    )
     missing_text = None
     if locked and missing > 0:
         missing_text = _event_text(library, "missing", {"amount": format_kroner(missing)})

@@ -16,13 +16,16 @@ refused `invalid_option` here.
 
 Then it records the choice with the option's wellbeing (applied from Story 2.7),
 applies the option's effects in content order under the choice's cause (AD-9, AD-21),
-and appends the result with the balances around it and the effects' lines.
+and appends the result with the balances around it and the effects' lines. Both the
+check and the effects get `for_event(ctx)` (#541): money family gave for this event this
+month pays a card-payable cost from the accounts before the card.
 """
 
 from typing import Literal
 
 from pydantic import BaseModel
 
+from app.features.life.engine.effects import for_event
 from app.shared.engine.actions import ActionModel
 from app.shared.engine.choices import record_choice
 from app.shared.engine.content_model import Event, LibraryVersion
@@ -79,7 +82,9 @@ def apply_event_choice[S: BaseModel](state: S, action: EventChoiceAction, ctx: K
     option = event.options[index]
     if own_action(option.effects, ctx.effects) is not None:
         raise ActionRefused("invalid_option")
-    if not option_possible(state, option.effects, ctx.effects, ctx):
+    # #541: family's money for this event pays its cost from the accounts first.
+    event_ctx = for_event(ctx)
+    if not option_possible(state, option.effects, ctx.effects, event_ctx):
         raise ActionRefused("invalid_option")
 
     # Every refusal is above; the writes follow.
@@ -93,7 +98,7 @@ def apply_event_choice[S: BaseModel](state: S, action: EventChoiceAction, ctx: K
         social=option.social,
     )
     before = section(state, LedgerSection)
-    state, lines = apply_effects(state, option.effects, choice_cause(seq), ctx)
+    state, lines = apply_effects(state, option.effects, choice_cause(seq), event_ctx)
     after = section(state, LedgerSection)
     state, _ = append_result(
         state,

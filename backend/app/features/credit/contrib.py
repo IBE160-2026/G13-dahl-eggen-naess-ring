@@ -53,6 +53,8 @@ summary's row «Avdrag på nedbetalingsplanen» (104).
 #498 adds the fact `payment_plan_offered` (122, in the crisis facts' range after
 `crisis_open`): the crisis step's own rule for offering the plan, which `explain`'s D20
 reads instead of mirroring it.
+#541 adds the fact `family_money_for_event` (108): the kroner family gave for the open
+event this month, which `life` pays the event's card-payable cost with before the card.
 """
 
 from app.features.credit.engine.bill import apply_card_bill
@@ -93,6 +95,7 @@ from app.features.credit.engine.family import (
     apply_pay_family_loan,
     family_help_possible,
     family_instalment_postponed,
+    family_money_for_event,
     has_family_loan,
 )
 from app.features.credit.engine.loan import (
@@ -183,6 +186,8 @@ PAYMENT_PLAN_OFFERED_FACT_ORDER = 122
 PLAN_INTEREST_ORDER = 6
 PLAN_INSTALMENT_ORDER = 40
 HAS_PAYMENT_PLAN_FACT_ORDER = 107
+# #541: family's money for the open event, which `life` pays the event's cost with first.
+FAMILY_MONEY_FACT_ORDER = 108
 PLAN_INSTALMENT_ROW_ORDER = 104
 
 
@@ -204,6 +209,7 @@ def contribute(builder: KernelBuilder) -> None:
     builder.add_fact(
         "family_instalment_postponed", POSTPONED_FACT_ORDER, family_instalment_postponed
     )
+    builder.add_fact("family_money_for_event", FAMILY_MONEY_FACT_ORDER, family_money_for_event)
     builder.add_row(HUB_SUMMARY, INSTALMENT_ROW_ORDER, build_instalment_row)
     builder.add_row(HUB_SUMMARY, POSTPONED_ROW_ORDER, build_postponed_row)
     builder.add_action(TakeLoanAction, apply_take_loan, starts_next_month=False)
