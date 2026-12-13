@@ -129,7 +129,10 @@ def test_month_13_brings_m_080_from_mamma_with_the_option_card() -> None:
         "Gratulerer med 16 år, Ola! Nå er du gammel nok til å ta mopedlappen, hvis du vil."
     )
     assert row.option == _listed(_month_13())
-    assert row.option.model_dump() | {"status": None, "status_text": None, "locked": None} == {
+    shown = row.option.model_dump()
+    # #382: the confirm sheet follows the status, which the balances decide.
+    unset = {"status": None, "status_text": None, "locked": None, "confirm": None}
+    assert shown | unset == {
         "option": OPTION,
         "name": "Mopedlappen",
         "description": "Kjøretimer, obligatorisk kurs og selve lappen, så du kan kjøre moped.",
@@ -139,8 +142,9 @@ def test_month_13_brings_m_080_from_mamma_with_the_option_card() -> None:
         "price_text": f"12{NBSP}000{NBSP}kr",
         "status": None,
         "status_text": None,
-        "action_label": "Kjøp",
+        "action_label": "Kjøp mopedlappen",
         "locked": None,
+        "confirm": None,
     }
 
 

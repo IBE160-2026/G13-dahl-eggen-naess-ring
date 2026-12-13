@@ -1,0 +1,8 @@
+# A paid purchase's confirm sheet (#382): the last line, before «Avbryt» and the
+# purchase button. A draft the group may polish.
+id: T-975
+version: 1
+kind: money
+key: purchase.final
+placeholders: []
+text: "Kjøpet kan ikke angres."

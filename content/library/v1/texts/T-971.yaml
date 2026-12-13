@@ -1,0 +1,8 @@
+# A paid purchase's confirm sheet (#382): what is bought and its price. `option` takes
+# the row's name and `amount` the price, both from the engine. A draft the group may polish.
+id: T-971
+version: 1
+kind: money
+key: purchase.price
+placeholders: [option, amount]
+text: "{option} koster {amount}."

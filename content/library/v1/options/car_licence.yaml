@@ -7,6 +7,8 @@
 # car_licence_gift_missed; a late document shows the line until its draw). The effect
 # stores the licence in `belongings`, so `has_car_licence` follows and marks the item
 # held. A draft the group may polish.
+# #382: the button names what is bought and opens a confirm sheet first; its text is a
+# draft the group may polish.
 id: car_licence
 version: 1
 rule: once
@@ -15,7 +17,7 @@ requires:
   - {flag: car_licence_gift_missed, missing: Familien har ikke sagt ennå om de gir deg billappen.}
 name: Billappen
 description: Kjøretimer, obligatoriske kurs og selve lappen, så du kan kjøre bil.
-action: Kjøp
+action: Kjøp billappen
 tip: Med billappen kan du låne bilen til mamma og pappa, men bensinen betaler du selv.
 effects:
   - {kind: licence, licence: car}

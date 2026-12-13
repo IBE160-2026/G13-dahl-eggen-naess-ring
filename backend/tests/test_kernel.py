@@ -403,7 +403,8 @@ def _family_loan(state: BaseModel) -> BaseModel:
 
 def _family_answer(state: BaseModel) -> BaseModel:
     """The fixtures' family event open with a stored loan answer, so the `family_help`
-    effect has money to move (Story 7.4: only `ask_family` applies it, after asking)."""
+    effect has money to move (since #418 no action applies the effect: `ask_family` moves
+    the money itself, so only this table test calls the handler)."""
     month = section(state, GameCore).current_month
     state = with_event(state, FAMILY_EVENT_ID)
     answer = FamilyAnswer(

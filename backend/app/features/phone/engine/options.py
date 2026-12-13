@@ -43,7 +43,9 @@ month.
 
 `OptionView` is the same in the bank's list (`PhonePart.options`), the offer's thread
 (`MessageRowView.option`) and, from Story 6.3, the job view. Its figures come from
-`format_kroner`; the texts hold none.
+`format_kroner`; the texts hold none. An available option that costs money carries its
+confirm sheet (#382, `open_options.purchase_confirm`): the button opens it, and only its
+own button sends `take_option`.
 
 Story 6.3: the jobs (`WORK_OPTIONS`, with Story 6.4's summer job) are taken with `work`'s
 `take_job`, which starts the job next month with its terms, so `take_option` refuses them
@@ -83,7 +85,13 @@ from app.shared.engine.context import KernelContext
 from app.shared.engine.effects import apply_effects, option_possible, own_action
 from app.shared.engine.facts import derived_flags_set
 from app.shared.engine.format import format_kroner, format_month, render
-from app.shared.engine.open_options import money_for, option_taken, taken_before
+from app.shared.engine.open_options import (
+    PurchaseConfirmView,
+    money_for,
+    option_taken,
+    purchase_confirm,
+    taken_before,
+)
 from app.shared.engine.refusals import ActionRefused
 from app.shared.engine.state import GameCore, section
 from app.shared.engine.unlocks import (
@@ -146,11 +154,14 @@ class OptionView(BaseModel):
     # «fra 18 år», «Mangler 12 000 kr», the condition's line, «Kjøpt.», or «Tilbudet varte
     # ut august.»; None while available.
     status_text: str | None
-    # The button's label, «Kjøp».
+    # The button's label, naming what is bought («Kjøp opplevelsen»).
     action_label: str
     # The button can't send now: the status isn't `available`, the setup is open, or the
     # life isn't active.
     locked: bool
+    # The confirm sheet the button opens (#382): set while the option can be taken now
+    # (`available`, not `locked`) and costs money; None otherwise.
+    confirm: PurchaseConfirmView | None = None
 
 
 def _goal(facts: Mapping[str, object]) -> LifeGoal | None:
@@ -249,6 +260,8 @@ def option_view(
     shown = option_state(state, config, facts, item, month)
     if shown is None:
         return None
+    available = shown.status == "available"
+    acting = can_act(state, facts)
     return OptionView(
         option=item.id,
         name=item.name,
@@ -259,7 +272,12 @@ def option_view(
         status=shown.status,
         status_text=_status_text(library, config, item, shown, month),
         action_label=item.action,
-        locked=shown.status != "available" or not can_act(state, facts),
+        locked=not available or not acting,
+        confirm=(
+            purchase_confirm(state, library, item.name, shown.price, item.action)
+            if available and acting
+            else None
+        ),
     )
 
 

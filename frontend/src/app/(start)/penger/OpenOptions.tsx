@@ -20,6 +20,11 @@
 // waits) moves focus only if it is still in the section, or was lost with the row the sale
 // removed: the player who has moved on keeps their place (PR #400 review). Hidden with no
 // option, no moped row and no moped.
+//
+// #382: every row that costs money (the open options and the moped's two rows) asks once in
+// its confirm sheet (`OptionCard`) before it sends. On a purchase focus goes to the section's
+// heading as before; `OptionCard` skips that when the player closed the sheet offline and
+// moved on.
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { MopedSellSheet, OwnedMopedRow, type OwnedMoped } from "@/features/belongings/OwnedMoped";
@@ -48,7 +53,8 @@ type OpenOptionsProps = {
   stillTrying?: boolean;
   /** Where focus goes when the last option leaves the list. */
   onEmptied?: () => void;
-  /** The sell sheet opened or closed: while it is open its «Prøv igjen» is the only one. */
+  /** The sell sheet or a purchase's confirm sheet opened or closed: while one is open its
+   *  «Prøv igjen» is the only one. */
   onSheetOpenChange?: (open: boolean) => void;
 };
 
@@ -157,6 +163,8 @@ export function OpenOptions({
                 saving={saving}
                 offline={offline}
                 savingId={savingId}
+                stillTrying={stillTrying}
+                onSheetOpenChange={onSheetOpenChange}
                 onTaken={focusHeading}
               />
             ))}
@@ -170,6 +178,8 @@ export function OpenOptions({
                 offline={offline}
                 savingId={savingId}
                 action={{ type: "buy_moped", model: offer.model }}
+                stillTrying={stillTrying}
+                onSheetOpenChange={onSheetOpenChange}
                 onTaken={focusHeading}
               />
             ))}

@@ -116,6 +116,8 @@ deferred:
 
 ## Spec Change Log
 
+- 2026-12-13, after merge (#418, the group's decision): an answer with money in a regular event is no longer the month's real choice. The money moves at once under `system:family` (as in the card warning) and the event stays open, so the option picked next can spend it on what the event is about. The frozen block above describes the behaviour as built in this story; the change is in `spec-gh-418-393-familiepenger-og-om-tallene.md`.
+
 ## Review Triage Log
 
 ### 2026-12-11 — Review pass

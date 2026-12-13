@@ -18,10 +18,10 @@
 // looks it up and passes it in.
 //
 // Story 7.4 (FR-27): an option whose `action` is `ask_family` sends credit's `ask_family`
-// in place of `event_choice`. An answer with money makes it the month's choice (the result
-// follows); with none the event stays open and family's answer (`notes`, by option, from
-// `credit`'s part: the route passes it in) is a meta line under the option, read through
-// its `aria-describedby` and announced.
+// in place of `event_choice`. Asking is never the month's choice (#418): the event stays
+// open and family's answer (`notes`, by option, from `credit`'s part: the route passes it
+// in) is a meta line under the option, read through its `aria-describedby` and announced.
+// Money from family is already on the current account, so another option can spend it.
 import { useRouter } from "next/navigation";
 import type { PlayerView } from "@/shared/api/client";
 import { retryNow, sendAction, type PendingAction } from "@/shared/api/game";
@@ -83,7 +83,7 @@ export function EventScreen({
     const outcome = await sendAction({ type, option }, view);
     if (outcome === "logged-out") router.replace(LOGGED_OUT_HREF);
     if (outcome !== "sent" || !asks) return;
-    // Still open (no money): say family's answer.
+    // Still open: say family's answer.
     const now = getSnapshot().envelope?.state;
     const answer = now?.event && notesAfter ? notesAfter(now)[option] : undefined;
     if (answer) announce(answer);

@@ -241,8 +241,12 @@ def test_before_buying_both_rows_are_available_and_phone_never_lists_the_moped()
     assert (used.name, used.price_text, used.action_label) == (
         "Brukt moped",
         f"11{NBSP}645{NBSP}kr",
-        "Kjøp",
+        "Kjøp brukt moped",
     )
+    # #382: the available row asks once in its confirm sheet; the short one has none.
+    assert used.confirm is not None
+    assert used.confirm.confirm_label == "Kjøp brukt moped"
+    assert _view(state).belongings.moped_offers[1].confirm is None
     assert used.tip == "En moped taper seg i verdi for hvert år du har den."
     assert "moped" not in [o.option for o in _view(state).phone.options]
     with pytest.raises(ActionRefused) as refused:

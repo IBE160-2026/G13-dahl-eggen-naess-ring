@@ -199,9 +199,11 @@ test("«Forenklet» shows once on the hub, «Skjønner» stores it, and «Om tal
   await expect(page).toHaveURL(/\/om-tallene$/);
   await expect(page).toHaveTitle("Om tallene · LifeMode");
   await expect(page.getByRole("heading", { level: 1, name: "Om tallene" })).toBeVisible();
-  await expect(page.getByRole("heading", { level: 2 })).toHaveText(
-    groups.map((group) => group.name),
-  );
+  // The library's groups, then the client's month-end note (#393).
+  await expect(page.getByRole("heading", { level: 2 })).toHaveText([
+    ...groups.map((group) => group.name),
+    "Om forklaringene",
+  ]);
   for (const group of groups) {
     await expect(
       page.getByRole("region", { name: group.name }).locator("details > summary"),
