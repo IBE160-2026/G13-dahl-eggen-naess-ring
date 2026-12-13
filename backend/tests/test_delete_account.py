@@ -358,13 +358,18 @@ def test_the_right_password_clears_the_pairs_count(
     assert failures(sql, settings, email, other_ip) == 1
 
 
-def test_a_deletion_never_answers_429(
+def test_a_paused_deletion_answers_429_whatever_the_password(
     limited_client: TestClient, limited: Settings, sql: SqlRunner, ip: str
 ) -> None:
+    """#246: while paused, a wrong and a right password get the same `429`, the user is
+    kept, and the same session can try again: it was never ended."""
     email, _ = new_user(limited_client, sql)
     insert_failures(sql, limited, email, ip, [10 * s for s in range(1, LIMIT + 1)])
     for body in ({"password": WRONG}, {"password": PASSWORD}):
-        assert delete_account(limited_client, ip, body).status_code != 429
+        response = delete_account(limited_client, ip, body)
+        assert_refusal(response, 429, ErrorCode.rate_limited, [])
+    assert user_exists(sql, email)
+    assert limited_client.get("/api/game").status_code == 200
 
 
 # --- revoked, missing, malformed ---------------------------------------------------
