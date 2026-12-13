@@ -175,10 +175,12 @@ test("a loan from mum keeps the event open, pays for the repair, and the bank pa
   await page.goto("/penger");
   await expect(page.getByRole("heading", { level: 2, name: "Lån fra familien" })).toBeVisible();
   await expect(page.getByText(shown.credit!.family!.loan!.name)).toBeVisible();
-  await expect(page.getByText(`\u22122${NBSP}500${NBSP}kr`)).toBeVisible();
+  // The loan card's own amount: the bank also lists the repair's −2 500 kr (#418).
+  const card = page.getByRole("region", { name: "Lån fra familien" });
+  await expect(card.getByText(`\u22122${NBSP}500${NBSP}kr`)).toBeVisible();
   await expect(page.getByRole("heading", { level: 3, name: "Betal ned lånet" })).toBeVisible();
   await page.getByLabel("Beløp å betale").fill("500");
   await page.getByRole("button", { name: "Betal", exact: true }).click();
-  await expect(page.getByText(`\u22122${NBSP}000${NBSP}kr`)).toBeVisible();
+  await expect(card.getByText(`\u22122${NBSP}000${NBSP}kr`)).toBeVisible();
   expect(requests.offOrigin).toEqual([]);
 });
