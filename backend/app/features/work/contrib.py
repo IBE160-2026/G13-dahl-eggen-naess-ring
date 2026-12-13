@@ -56,6 +56,7 @@ them per month.
 
 from app.features.work.engine.crisis import register_crisis_options
 from app.features.work.engine.facts import (
+    activity_card_declined,
     activity_spend_last_year,
     activity_spend_this_year,
     average_wage_3m,
@@ -163,6 +164,8 @@ ACTIVITY_SPEND_LAST_YEAR_FACT_ORDER = 141
 # #299: the invitations received and applied, read by the playtest record (FR-50, CM-4).
 INVITATIONS_RECEIVED_FACT_ORDER = 142
 INVITATIONS_APPLIED_FACT_ORDER = 143
+# #411: the card declined an activity of the lived month, read by `credit`'s summary row.
+ACTIVITY_CARD_DECLINED_FACT_ORDER = 144
 
 
 def contribute(builder: KernelBuilder) -> None:
@@ -213,6 +216,9 @@ def contribute(builder: KernelBuilder) -> None:
     )
     builder.add_fact("invitations_received", INVITATIONS_RECEIVED_FACT_ORDER, invitations_received)
     builder.add_fact("invitations_applied", INVITATIONS_APPLIED_FACT_ORDER, invitations_applied)
+    builder.add_fact(
+        "activity_card_declined", ACTIVITY_CARD_DECLINED_FACT_ORDER, activity_card_declined
+    )
     builder.add_view_part("job", JobPart, build_job)
     builder.add_view_part("plan", PlanPart, build_plan)
     builder.add_row(HUB_MONTH, WAGE_CHIP_ROW_ORDER, build_wage_chip)

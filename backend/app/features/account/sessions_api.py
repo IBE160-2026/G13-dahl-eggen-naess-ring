@@ -86,9 +86,10 @@ async def count_login_failure(
     row is inserted, and the result is `at_limit` when the newest `limit` rows, the new
     one included, span at most the window (the next attempt is paused), else `counted`.
     Its own transaction, under a per-pair advisory lock, committed before the caller
-    checks the password (AD-4, AD-10). It never raises a refusal: login answers
-    `paused` with `429`; a wrong current password on deletion (Story 1.7, and 1.10)
-    answers `paused` and `at_limit` with `401` and ends the session.
+    checks the password (AD-4, AD-10). It never raises a refusal: login, deletion (Story
+    1.7) and the password change (Story 1.10) answer `paused` with `429`, and the latter
+    two keep the session (#246); `at_limit` is an ordinary wrong password, and the next
+    attempt is paused.
     """
     limit = settings.login_failure_limit
     window = timedelta(minutes=settings.login_failure_window_minutes)

@@ -681,10 +681,11 @@ def _disclosure_kernel(
     owns_moped: bool = False,
     payment_plan_offered: bool = False,
     has_family_loan: bool = False,
+    has_consumer_loan: bool = False,
 ):
     """The stub kernel with the BSU facts, `owns_moped` and `credit`'s facts
-    `has_family_loan` and `payment_plan_offered` set and, when `summary`, one month-summary
-    row."""
+    `has_family_loan`, `has_consumer_loan` and `payment_plan_offered` set and, when
+    `summary`, one month-summary row."""
     builder = KernelBuilder()
     builder.add_slice("goal")
     builder.add_fact("life_goal", 10, lambda state: "save_big")
@@ -697,6 +698,7 @@ def _disclosure_kernel(
     builder.add_fact("owns_moped", 91, lambda state: owns_moped)
     builder.add_slice("credit")
     builder.add_fact("has_family_loan", 104, lambda state: has_family_loan)
+    builder.add_fact("has_consumer_loan", 106, lambda state: has_consumer_loan)
     builder.add_fact("payment_plan_offered", 122, lambda state: payment_plan_offered)
     if summary:
         builder.add_row(HUB_SUMMARY, 10, _summary_row)
@@ -865,19 +867,36 @@ def test_the_licence_offer_and_the_card_follow_the_unlock_table() -> None:
     assert [(item.id, item.screen) for item in opened] == [("D10", "bank"), ("D11", "bank")]
 
 
-def test_the_card_and_the_loan_show_d4_d21_and_d5_on_the_bank_from_month_37() -> None:
-    """#426: the card's and the loan's FR-18 rows open in month 37; D4 (credit approval),
-    D21 (the loan) and D5 (its rate) follow D11 on the bank from then, not from M-130."""
+def test_the_card_shows_d4_from_month_37_and_the_loan_d21_and_d5_from_m_130() -> None:
+    """#426: the card's and the loan's FR-18 rows open in month 37, and D4 (credit approval)
+    follows D11 on the bank from then. #497: D21 (the loan) and D5 (its rate) wait for the
+    loan's offer message M-130 (its row's first offer month, 49), so month 37 brings two
+    notes, not four."""
     state = _started()
     assert not {"D4", "D21", "D5"} & set(_ids(_disclosures(_at(state, 36))))
     bank = [item for item in _disclosures(_at(state, 37)) if item.screen == "bank"]
-    assert [item.id for item in bank][-4:] == ["D11", "D4", "D21", "D5"]
-    assert [item.text for item in bank][-3:] == [
+    assert [item.id for item in bank][-2:] == ["D11", "D4"]
+    assert not {"D21", "D5"} & set(_ids(bank))
+    assert not {"D21", "D5"} & set(_ids(_disclosures(_at(state, 48))))
+    offered = [item for item in _disclosures(_at(state, 49)) if item.screen == "bank"]
+    assert [item.id for item in offered][-4:] == ["D11", "D4", "D21", "D5"]
+    assert [item.text for item in offered][-3:] == [
         "Forenklet D4.",
         "Forenklet D21.",
         "Forenklet D5.",
     ]
     assert not [item for item in _disclosures(_at(state, 37)) if item.id == "D20"]
+
+
+LOAN_NOTES = {"D4", "D21", "D5"}
+
+
+def test_a_loan_taken_before_m_130_shows_d21_and_d5() -> None:
+    """#497: a consumer loan taken from the bank in months 37-48 runs before M-130 is due;
+    while it runs (`has_consumer_loan`) the bank shows D21 and D5 with it."""
+    borrower = _disclosure_kernel(has_consumer_loan=True)
+    bank = [i for i in _ids(_disclosures(_at(_started(), 40), borrower)) if i in LOAN_NOTES]
+    assert bank == ["D4", "D21", "D5"]
 
 
 def _moped(state: Any, month: int, option: int) -> tuple[Any, int]:
@@ -948,7 +967,7 @@ def test_a_running_family_loan_shows_d7_on_the_bank_after_the_loans() -> None:
     assert [(item.screen, item.title, item.text, item.seen) for item in shown] == [
         ("bank", "Tittel D7", "Forenklet D7.", False)
     ]
-    later = [i for i in _ids(_disclosures(_at(_started(), 37), lender)) if i in {"D5", "D7"}]
+    later = [i for i in _ids(_disclosures(_at(_started(), 49), lender)) if i in {"D5", "D7"}]
     assert later == ["D5", "D7"]
     seen = _disclosures(_at(_started(), 16), lender, seen=frozenset({"D7"}))
     assert [item.seen for item in seen if item.id == "D7"] == [True]

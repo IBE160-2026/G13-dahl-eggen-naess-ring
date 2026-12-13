@@ -524,7 +524,7 @@ The review rested on three lenses (adversarial, edge-case, verification-gap). Th
   summary: `frontend/e2e/work-offers.spec.ts` and `uv run mypy app` were not run locally (Playwright needs the compose stack; mypy isn't a dev dependency of the backend); CI runs the e2e test.
   evidence: Implementation of Story 6.6, 2026-12-11.
 - source_spec: `.docs/implementation-artifacts/spec-6-6-ask-for-more-or-fewer-hours-and-take-extra-shifts.md`
-  summary: The yearly chance of an extra-shift offer is in effect below `extra_shift_chance`: the drawn month can fall before the job runs, at the limit or while extra shifts run, and that year's offer is then lost. (2026-12-12, #416) FR-55's flags on the extra-shift message are one more such condition: a month drawn before they start to hold is lost too. Tune it at the playtest (or redraw the month among the months that qualify).
+  summary: The yearly chance of an extra-shift offer is in effect below `extra_shift_chance`: the drawn month can fall before the job runs, at the limit or while extra shifts run, and that year's offer is then lost. (2026-12-12, #416) FR-55's flags on the extra-shift message are one more such condition: a month drawn before they start to hold is lost too. Tune it at the playtest (or redraw the month among the months that qualify). (Resolved 2026-12-13 by #416 point 2: the month is drawn only among the months where the offer can come, each such month drawing among the months left of the year, so a year brings its offer with the chance `extra_shift_chance` whenever the offer can come in the year's last month (December, or 59); a year whose job ends, or reaches the limit, before then can still lose it, less often than before. The number itself stays 0.5; tuning it is #48.)
   evidence: Review of Story 6.6, 2026-12-11. `offers.py` module docstring; `_drawn_month` draws the month once per year at its first month.
 - source_spec: `.docs/implementation-artifacts/spec-6-6-ask-for-more-or-fewer-hours-and-take-extra-shifts.md`
   summary: FR-55's required and blocking flags for the employer's drawn offers aren't modelled (the `employer` arrival has no flags); add them when content needs them. (Resolved 2026-12-12 by #416 point 1: the `employer` arrival takes `requires_flags`/`blocks_flags` for `extra_shifts`, checked in `work`'s `employer_offers` before the draws. No v1 content names a flag.)
@@ -652,3 +652,12 @@ The review rested on three lenses (adversarial, edge-case, verification-gap). Th
 - source_spec: `.docs/implementation-artifacts/spec-gh-48-seeded-runs-laan-og-vakter.md`
   summary: A careful seeded run's spending policy (`_month_action`'s `spending`) sets its own level again the month after a crisis step lowered it, so «Senk forbruket» lasts one month in the runs (the job-losing card borrower lowers it 11 times on v1).
   evidence: Seen in the new borrower run's crisis steps. The behaviour is older than this fix and shared by every careful run (NOK 0 included), so changing it would move the reference catalogue's figures; for the 10.3 tuning (#48) to decide whether a careful run keeps the lowered level.
+
+## Deferred from: spec-fiks-beslutninger-2026-12-13.md (2026-12-13)
+
+- source_spec: `.docs/implementation-artifacts/spec-fiks-beslutninger-2026-12-13.md`
+  summary: #411 point 2, after the playtest (group decision 2026-12-13): the month summary doesn't say what went on the card, and «Hverdagsforbruk» counts the card's share, so its amount can be larger than what the current account fell.
+  evidence: Deferred in Story 7.2 (#401) and #411; needs a UX choice and new draft texts, which the group put after the playtest. Point 1 (the declined activity) is built in this fix.
+- source_spec: `.docs/implementation-artifacts/spec-fiks-beslutninger-2026-12-13.md`
+  summary: #411 point 3, after the playtest (group decision 2026-12-13): the savings goal's «Etter planlagte aktiviteter» doesn't show that activities on the card raise the card debt.
+  evidence: Deferred in Story 7.2 (#401) and #411; needs a UX choice (Epic 9 retro R5 waits on it), which the group put after the playtest.

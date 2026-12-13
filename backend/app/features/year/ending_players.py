@@ -226,7 +226,7 @@ USERS: dict[EndingGoal, tuple[str, str, str]] = {
 # actions leave it. A change to the engine or test-v1 that moves one fails the seed.
 CI_TARGETS: dict[EndingGoal, tuple[int, int]] = {
     "real_win": (48_720, 21_824),
-    "hollow_win": (355_102, 21_824),
+    "hollow_win": (353_800, 21_824),
     "not_reached": (32_217, 21_824),
     "loss": (-48_195, 0),
 }

@@ -150,6 +150,11 @@ FACTS: Mapping[str, FactDeclaration] = MappingProxyType(
         # playtest record's CM-4 count (FR-50). Not a derived flag: no content reads them.
         "invitations_received": FactDeclaration("invitations_received", "int", 0),
         "invitations_applied": FactDeclaration("invitations_applied", "int", 0),
+        # The card declined a card-payable activity of the lived month (the one before the
+        # open month, or month 60 on a completed life) and the accounts paid it (#411,
+        # FR-26), provided by `work`: `credit`'s month-summary row «Kortet ble avvist»
+        # reads it, since the activity's ledger entry is gone once the next month opens.
+        "activity_card_declined": FactDeclaration("activity_card_declined", "bool", False),
         # The content flags that are set (`flag_set` and `flag_clear` effects), provided
         # by `life` from its `flags`; the selection step reads them for `requires_flags`
         # and `blocks_flags` beside the derived flags (Story 2.6).

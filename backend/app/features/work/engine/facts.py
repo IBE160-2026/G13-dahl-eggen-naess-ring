@@ -44,6 +44,10 @@ Rule 8's facts (`average_wage_3m`, `steady_monthly_wage`) stay gross.
   invitation messages of the playthrough's lived months, and how many of them had their
   activity applied, summed over what the `planned_activities` step stored. The open month's
   invitations count once it has ended. Only the playtest record reads them.
+- `activity_card_declined` (#411, FR-26): an activity applied in the lived month (the one
+  before the open month, or month 60 on a completed life) was card-payable, didn't fit under
+  the card's room, and the accounts paid it. Its entry is gone once the next month opens,
+  so `credit`'s «Kortet ble avvist» row in the month summary reads this instead.
 """
 
 from fractions import Fraction
@@ -53,6 +57,8 @@ from pydantic import BaseModel
 from app.features.work.engine.hours import weekly_paid_hours
 from app.features.work.engine.income import wage_in
 from app.features.work.engine.jobs import held_job, work_section
+from app.features.work.engine.plan import plan_for
+from app.features.work.engine.plan_view import lived_month
 from app.features.work.engine.summer import pending_summer
 from app.features.work.engine.tax import tax_in, year_taxes
 from app.shared.engine.choices import ChoicesSection
@@ -163,6 +169,13 @@ def activity_spend_last_year(state: BaseModel) -> int | None:
         return None
     total = sum(_activity_spend_in(state, year_of(month) - 1).values())
     return total or None
+
+
+def activity_card_declined(state: BaseModel) -> bool:
+    """`activity_card_declined`: the card declined an activity of the lived month (#411)."""
+    month = lived_month(state)
+    plan = plan_for(work_section(state), month) if month is not None else None
+    return plan is not None and any(item.card_declined for item in plan.applied)
 
 
 def invitations_received(state: BaseModel) -> int:

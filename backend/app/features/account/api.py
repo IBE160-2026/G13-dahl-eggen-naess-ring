@@ -12,7 +12,9 @@
   FR-1 functions as sign-up (Story 1.6). It writes nothing else.
 - `DELETE /api/account`: the player deletes their user with the current password
   (FR-44, Story 1.7). A wrong password counts as a failed login for (address, network),
-  and at the login limit the request ends this session instead. It holds one pool
+  and while logins for the pair are paused the request gets `429` and the session stays
+  (#246: until 2026-12-13 it ended the session, so someone else's failed logins on the
+  same network could log the player out). It holds one pool
   connection at a time (AD-4): a short read of the session and user, then the count,
   then bcrypt, and only then the request session.
 - `PUT /api/account/password`: the player changes their password with the current one
@@ -179,15 +181,6 @@ async def _read_caller(
     if row is None:
         raise not_logged_in()
     return _Caller(session_id, row.user_id, row.email, row.password_hash, row.stay_logged_in)
-
-
-async def _end_this_session(db: AsyncSession, caller: _Caller, message: str) -> AppError:
-    """At the login limit: lock the user (AD-4), delete this session row, and return the
-    `401 not_logged_in` to raise, logged with `message`. The request session commits on
-    the refusal."""
-    await db.execute(select(User.id).where(User.id == caller.user_id).with_for_update())
-    await db.execute(delete(UserSession).where(UserSession.id == caller.session_id))
-    return _refuse_for(message, AppError(ErrorCode.not_logged_in, 401), caller.user_id)
 
 
 async def _lock_and_reread(db: AsyncSession, caller: _Caller) -> bool:
@@ -365,13 +358,7 @@ def build_account_router(kernel: Kernel) -> APIRouter:
         "/account",
         status_code=204,
         responses={
-            401: {
-                "model": ErrorEnvelope,
-                "description": (
-                    "`not_logged_in`: no valid session, or too many wrong passwords here, "
-                    "which also ends this session."
-                ),
-            },
+            401: {"model": ErrorEnvelope, "description": "`not_logged_in`: no valid session."},
             403: {
                 "model": ErrorEnvelope,
                 "description": "`wrong_password`, with the password's field code in `fields`.",
@@ -379,6 +366,12 @@ def build_account_router(kernel: Kernel) -> APIRouter:
             422: {
                 "model": ErrorEnvelope,
                 "description": "`invalid_input`: the password is missing or not a string.",
+            },
+            429: {
+                "model": ErrorEnvelope,
+                "description": (
+                    "`rate_limited`: logins for this address are paused here; the session stays."
+                ),
             },
             500: {
                 "model": ErrorEnvelope,
@@ -396,8 +389,10 @@ def build_account_router(kernel: Kernel) -> APIRouter:
     ) -> None:
         """Delete the player's user, every session and the game (FR-44). Can't be undone.
 
-        Never `429`: at the login limit the answer is `401` and this session ends, so a
-        shared PC left logged in can't be used to guess the password.
+        A wrong password counts as a failed login (FR-44). While logins for the address are
+        paused here, the answer is `429` and the session stays (#246): someone else's
+        failed logins on the same network can't log the player out. Guessing on a shared PC
+        left logged in is limited as on the login form.
         """
         kernel: Kernel = request.app.state.kernel
         caller = await _read_caller(request, sessionmaker, settings)
@@ -408,12 +403,10 @@ def build_account_router(kernel: Kernel) -> APIRouter:
         )
         if count == "paused":
             # The answer is the same whatever the password is, so bcrypt is skipped.
-            raise await _end_this_session(db, caller, DELETION_REFUSED)
+            raise _refuse_deletion(AppError(ErrorCode.rate_limited, 429, []), caller.user_id)
 
         matches = await run_in_threadpool(verify_password, body.password, caller.password_hash)
         if not matches:
-            if count == "at_limit":
-                raise await _end_this_session(db, caller, DELETION_REFUSED)
             field = FieldError(field="password", code=FieldCode.wrong_password)
             raise _refuse_deletion(AppError(ErrorCode.wrong_password, 403, [field]), caller.user_id)
 
@@ -432,13 +425,7 @@ def build_account_router(kernel: Kernel) -> APIRouter:
         "/account/password",
         status_code=204,
         responses={
-            401: {
-                "model": ErrorEnvelope,
-                "description": (
-                    "`not_logged_in`: no valid session, or too many wrong passwords here, "
-                    "which also ends this session."
-                ),
-            },
+            401: {"model": ErrorEnvelope, "description": "`not_logged_in`: no valid session."},
             403: {
                 "model": ErrorEnvelope,
                 "description": (
@@ -450,6 +437,12 @@ def build_account_router(kernel: Kernel) -> APIRouter:
                 "description": (
                     "`invalid_input`: the new password is too short or too long, or a field "
                     "is missing or not a string."
+                ),
+            },
+            429: {
+                "model": ErrorEnvelope,
+                "description": (
+                    "`rate_limited`: logins for this address are paused here; the session stays."
                 ),
             },
             500: {
@@ -470,8 +463,9 @@ def build_account_router(kernel: Kernel) -> APIRouter:
         logged in on a new session and cookie; every old session, this one included, and
         every unused reset link goes, so a copied cookie stops working too.
 
-        Never `429`: at the login limit the answer is `401` and this session ends, as on
-        deletion.
+        A wrong current password counts as a failed login (FR-4). While logins for the
+        address are paused here, the answer is `429` and the session stays, as on deletion
+        (#246).
         """
         caller = await _read_caller(request, sessionmaker, settings)
         # The new password is checked first, so a too-short one costs neither a count nor
@@ -489,14 +483,12 @@ def build_account_router(kernel: Kernel) -> APIRouter:
             sessionmaker, settings, address=address, network=network, now=datetime.now(UTC)
         )
         if count == "paused":
-            raise await _end_this_session(db, caller, PASSWORD_CHANGE_REFUSED)
+            raise _refuse_password_change(AppError(ErrorCode.rate_limited, 429, []), caller.user_id)
 
         matches = await run_in_threadpool(
             verify_password, body.current_password, caller.password_hash
         )
         if not matches:
-            if count == "at_limit":
-                raise await _end_this_session(db, caller, PASSWORD_CHANGE_REFUSED)
             field = FieldError(field="current_password", code=FieldCode.wrong_password)
             raise _refuse_password_change(
                 AppError(ErrorCode.wrong_password, 403, [field]), caller.user_id

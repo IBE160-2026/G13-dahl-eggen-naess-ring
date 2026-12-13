@@ -23,13 +23,16 @@ while the fact `owns_moped` is true, D9 while the open month has a running cost 
 booked under a moped buy's cause (a choice record of kind `option` on `moped`, option 0),
 so from the month after the buy through the sale month.
 
-D4 (credit approval), D21 (the consumer loan) and D5 (its rate) sit on the bank after D11,
-from the month the card's or the loan's FR-18 row opens (month 37, Stories 7.1 and 7.3), as
-D11 does: the card and the loan are offered on the bank from then, not when their messages
-arrive. D4 has no «shown first when» in the brief and covers both, so it sits with them; it
-follows the card or the loan, D21 and D5 the loan. D20 (the payment plan) sits on its own
-screen, `crisis`: the crisis step is the only place the plan is offered (Story 7.8), a Hjem
-gate that hides the hub, so D20 is active while the step offers «Del opp hele kortgjelden».
+D4 (credit approval) sits on the bank after D11, from the month the card's or the loan's
+FR-18 row opens (month 37, Stories 7.1 and 7.3), as D11 does: the card and the loan are
+offered on the bank from then. D4 has no «shown first when» in the brief and covers both, so
+it follows the card or the loan. D21 (the consumer loan) and D5 (its rate) follow it from the
+month the loan's offer message M-130 is due (its row's first offer month, 49; #497, so month
+37 doesn't bring four notes in a row), or earlier while a consumer loan runs
+(`has_consumer_loan`), so a loan taken from the bank before the message still gets them.
+D20 (the payment plan) sits on its own screen, `crisis`: the crisis step is the only place
+the plan is offered (Story 7.8), a Hjem gate that hides the hub, so D20 is active while the
+step offers «Del opp hele kortgjelden».
 The trigger (`_Now.plan_offered`) reads `credit`'s fact `payment_plan_offered` (#498: the
 step's own rule, so it cannot drift) and checks the stored event's text for the option,
 content's part; it never imports `credit` (AD-21). D7 (family loans, #419) sits on the bank
@@ -63,7 +66,7 @@ from app.shared.engine.context import ViewContext
 from app.shared.engine.ledger import SAVINGS_COVER, SYSTEM, LedgerSection, choice_cause
 from app.shared.engine.selection import crisis_item
 from app.shared.engine.state import GameCore, section
-from app.shared.engine.unlocks import has_opened, row_for
+from app.shared.engine.unlocks import has_been_offered, has_opened, row_for
 from app.shared.engine.view import HUB_SUMMARY
 from app.shared.engine.wellbeing import WellbeingSection
 
@@ -110,6 +113,16 @@ class _Now:
         months = [self.book.totals, *(closed.totals for closed in self.book.closed)]
         return any(totals.get(flow_class, {}).get(part, 0) > 0 for totals in months)
 
+    def offered(self, option: UnlockOption) -> bool:
+        """Whether the first offer message of `option`'s FR-18 row is due by the open month
+        (#497); `opened` for a row with no offer months."""
+        config = self.vctx.config
+        if config is None:
+            return False
+        goal = cast("LifeGoal | None", self.vctx.facts["life_goal"])
+        row = row_for(config, option, goal)
+        return row is not None and has_been_offered(row, self.core.current_month)
+
     def opened(self, option: UnlockOption) -> bool:
         """Whether the FR-18 row of `option` has opened by the open month."""
         config = self.vctx.config
@@ -118,6 +131,11 @@ class _Now:
         goal = cast("LifeGoal | None", self.vctx.facts["life_goal"])
         row = row_for(config, option, goal)
         return row is not None and has_opened(row, self.core.current_month)
+
+    @property
+    def loan_offered(self) -> bool:
+        """D21 and D5 (#497): M-130 is due, or a consumer loan runs."""
+        return self.offered("consumer_loan") or self.fact("has_consumer_loan")
 
     @property
     def wellbeing_changed(self) -> bool:
@@ -188,11 +206,11 @@ TRIGGERS: tuple[tuple[str, DisclosureScreen, Callable[[_Now], bool]], ...] = (
     ("D9", "bank", lambda now: now.moped_costs),
     # The card opens in month 37 (Story 7.1), not when its message arrives.
     ("D11", "bank", lambda now: now.opened("credit_card")),
-    # Credit approval, for the card and the loan; then the loan and its rate, offered on the
-    # bank from month 37 (Story 7.3), not when M-130 arrives.
+    # Credit approval, for the card and the loan, from month 37 (Story 7.3); then the loan
+    # and its rate when M-130 is due (month 49, #497), or once a loan runs.
     ("D4", "bank", lambda now: now.opened("credit_card") or now.opened("consumer_loan")),
-    ("D21", "bank", lambda now: now.opened("consumer_loan")),
-    ("D5", "bank", lambda now: now.opened("consumer_loan")),
+    ("D21", "bank", lambda now: now.loan_offered),
+    ("D5", "bank", lambda now: now.loan_offered),
     # A family loan runs (Story 7.4, #419): family has lent, and the bank shows the loan.
     ("D7", "bank", lambda now: now.fact("has_family_loan")),
     # The first job offer.

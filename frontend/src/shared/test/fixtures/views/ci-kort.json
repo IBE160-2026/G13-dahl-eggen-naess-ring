@@ -533,22 +533,6 @@
         "title": "Kort og lån fra 18"
       },
       {
-        "id": "D21",
-        "label": "Forenklet",
-        "screen": "bank",
-        "seen": false,
-        "text": "I spillet koster det ingenting å betale ned lånet før tiden, og banken ser bare på lønna di de siste tre månedene.",
-        "title": "Forbrukslån"
-      },
-      {
-        "id": "D5",
-        "label": "Forenklet",
-        "screen": "bank",
-        "seen": false,
-        "text": "Lånerenta på 15 % er et anslag midt i markedet. Ekte forbrukslån koster ofte mellom 9 og 22 %, avhengig av bank og hvem du er.",
-        "title": "Lånerenta"
-      },
-      {
         "id": "D12",
         "label": "Forenklet",
         "screen": "job",
@@ -830,25 +814,25 @@
       {
         "kind": "extra_shifts",
         "locked_reason": null,
-        "message_key": "m27-9",
-        "month": 27,
+        "message_key": "m25-9",
+        "month": 25,
         "preview": null,
         "status": "expired",
-        "status_text": "Tilbudet gjaldt bare i mars 2028.",
+        "status_text": "Tilbudet gjaldt bare i januar 2028.",
         "summer_warning": null,
-        "terms": "4 t ekstra i uka i 3 måneder fra april 2028 · 14 t i uka",
+        "terms": "4 t ekstra i uka i 3 måneder fra februar 2028 · 14 t i uka",
         "title": "Ekstravakter"
       },
       {
         "kind": "extra_shifts",
         "locked_reason": null,
-        "message_key": "m20-8",
-        "month": 20,
+        "message_key": "m22-8",
+        "month": 22,
         "preview": null,
         "status": "expired",
-        "status_text": "Tilbudet gjaldt bare i august 2027.",
+        "status_text": "Tilbudet gjaldt bare i oktober 2027.",
         "summer_warning": null,
-        "terms": "4 t ekstra i uka i 3 måneder fra september 2027 · 14 t i uka",
+        "terms": "4 t ekstra i uka i 3 måneder fra november 2027 · 14 t i uka",
         "title": "Ekstravakter"
       },
       {
@@ -964,34 +948,34 @@
         "age": 17,
         "age_label": "17 år",
         "drawn_offer": null,
-        "key": "m27-9",
+        "key": "m25-9",
         "kind": "offer",
-        "month": 27,
-        "month_label": "mar",
-        "month_name": "mars",
+        "month": 25,
+        "month_label": "jan",
+        "month_name": "januar",
         "new": false,
         "option": null,
         "sender_colour": "job",
         "sender_initial": "S",
         "sender_name": "Sjefen",
-        "text": "Hei Mak! Vi har mye å gjøre framover. Vil du ta 4 t ekstra i uka i 3 måneder fra april?"
+        "text": "Hei Mak! Vi har mye å gjøre framover. Vil du ta 4 t ekstra i uka i 3 måneder fra februar?"
       },
       {
         "activity": null,
         "age": 16,
         "age_label": "16 år",
         "drawn_offer": null,
-        "key": "m20-8",
+        "key": "m22-8",
         "kind": "offer",
-        "month": 20,
-        "month_label": "aug",
-        "month_name": "august",
+        "month": 22,
+        "month_label": "okt",
+        "month_name": "oktober",
         "new": false,
         "option": null,
         "sender_colour": "job",
         "sender_initial": "S",
         "sender_name": "Sjefen",
-        "text": "Hei Mak! Vi har mye å gjøre framover. Vil du ta 4 t ekstra i uka i 3 måneder fra september?"
+        "text": "Hei Mak! Vi har mye å gjøre framover. Vil du ta 4 t ekstra i uka i 3 måneder fra november?"
       },
       {
         "activity": null,

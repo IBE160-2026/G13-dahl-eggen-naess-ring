@@ -155,8 +155,9 @@ export function changeNickname(body: NicknameBody): Promise<ApiResult<undefined>
 }
 
 /** `DELETE /api/account`: delete the player's user with the current password (FR-44); a 204
- *  clears the cookie. `403 wrong_password` carries the password's field code, and a `401`
- *  means the session is gone (also when too many wrong passwords ended it). Never retried. */
+ *  clears the cookie. `403 wrong_password` carries the password's field code, `429
+ *  rate_limited` means logins for the address are paused here (the session stays, #246), and a
+ *  `401` means the session is gone. Never retried. */
 export function deleteAccount(body: DeleteAccountBody): Promise<ApiResult<undefined>> {
   return send((signal) => api().DELETE("/api/account", { body, signal }));
 }
@@ -165,8 +166,8 @@ export function deleteAccount(body: DeleteAccountBody): Promise<ApiResult<undefi
  *  204 gives this device a new session and cookie and logs every other device out, so a
  *  request with the old cookie that the server checks after the change gets a `401`.
  *  `403 wrong_password` carries the current password's field code, `422 invalid_input` the
- *  new password's, and a `401` means the session is gone (also when too many wrong passwords
- *  ended it). Never retried. */
+ *  new password's, `429 rate_limited` means logins for the address are paused here (the session
+ *  stays, #246), and a `401` means the session is gone. Never retried. */
 export function changePassword(body: ChangePasswordBody): Promise<ApiResult<undefined>> {
   return send((signal) => api().PUT("/api/account/password", { body, signal }));
 }

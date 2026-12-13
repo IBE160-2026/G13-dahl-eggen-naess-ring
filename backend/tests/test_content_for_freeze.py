@@ -29,8 +29,9 @@ PAIRS = {
     "lift_promised": ("E-388", "E-389"),
 }
 CAR_EVENTS = ("E-388", "E-390")
-# Follow-ups whose age ran out before month 60, so crises pushed them out of the game.
-WIDENED = ("E-201", "E-203", "E-205")
+# Follow-ups whose age ran out before month 60, so crises pushed them out of the game
+# (#488; #502 added E-241, E-243 and E-288, and left E-281, whose drop is harmless).
+WIDENED = ("E-201", "E-203", "E-205", "E-241", "E-243", "E-288")
 # The openers' ages, pinned: spreading the pairs over a few game years each is what lifts
 # `follow_ups_per_run` without two random runs sharing most pairs (`random_pair_overlap`).
 OPENER_AGES = {
