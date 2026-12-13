@@ -199,6 +199,7 @@
 - source_spec: `.docs/implementation-artifacts/spec-8-1-see-my-belongings-in-the-room.md`
   summary: The `belongings` slice has no `frontend/src/features/belongings/`. The picture-key map (`PICTURES`) lives in `frontend/src/shared/ui/Scene/Scene.tsx`, but the spine's Slices rule says each slice has the same name in `backend/app/features/` and `frontend/src/features/`.
   evidence: Low. Stories 8.2-8.5 will add picture keys to a shared component that no slice owns. The fix edits the spine (say the map lives in `shared/ui/Scene`, because every surface's scene uses it) or moves the map into the slice. The group decides.
+  resolved: 2026-12-13 by `fiks/issue-pakke-a` (#288): the spine's Slices rule says the map lives in `shared/ui/Scene`, beside the drawing, because every surface that shows the mirror draws every layer and `shared/` never imports a slice.
 
 ## Deferred from: bmad-review of PR #283, Story 8.1 (2026-12-08)
 
@@ -207,6 +208,7 @@ The review rested on three lenses (adversarial, edge-case, verification-gap). Th
 - source_spec: `.docs/implementation-artifacts/spec-8-1-see-my-belongings-in-the-room.md`
   summary: A room state's `picture` isn't checked against the picture keys the frontend draws (`PICTURES` in `frontend/src/shared/ui/Scene/Scene.tsx`). A typo passes `content check`, and the scene draws nothing while the alt says the belonging is there.
   evidence: Medium once Stories 8.2-8.5 add picture keys. Belongs with the item above on where the picture map lives: a shared list of keys could serve both the check and the scene.
+  resolved: 2026-12-13 by `fiks/issue-pakke-a` (#288): one list, `RoomPicture`/`ROOM_PICTURES` in `content_model.py`, types `RoomState.picture` (the content check refuses a typo, `test_a_typod_picture_is_one_error_naming_the_keys_the_scene_draws`) and `RoomLayerView.picture`, whose OpenAPI enum makes `PICTURES` a `Record<RoomPicture, …>` that tsc checks.
 
 - source_spec: `.docs/implementation-artifacts/spec-8-1-room-in-test-v1.md`
   summary: The room exists in three hand-kept copies: `library/v1/room/`, `library/test-v1/room/` and `ROOM_STATES` in `backend/app/shared/tests/engine_fixtures.py`. No test checks that they match, so a change to v1's room leaves Vitest and the engine tests on a stale room.
@@ -612,6 +614,7 @@ The review rested on three lenses (adversarial, edge-case, verification-gap). Th
 - source_spec: `.docs/implementation-artifacts/spec-fiks-bil-maaned-60.md`
   summary: In month 60 the view's `no_effect_actions` still lists `borrow_car` (and `ask_hours`), though the backend now refuses both with `invalid_option`. No frontend code reads the list.
   evidence: Review of fiks/bil-maaned-60 (Blind Hunter, verification gap, intent audit). The list comes from `kernel.next_month_actions` (`shared/engine/view.py`); excluding refused actions needs a change in the shared engine, and `kernel.py` was frozen this round.
+  resolved: 2026-12-13 by `fiks/issue-pakke-a` (#505): `add_action(..., refused_in_last_month=True)` on `borrow_car` and `ask_hours`, and the view lists `kernel.last_month_no_effect_actions` (`test_month_60s_next_month_actions_have_no_effect`).
 
 ## Deferred from: Story 10.3 part 1, the freeze checks (2026-12-12)
 
@@ -634,6 +637,12 @@ The review rested on three lenses (adversarial, edge-case, verification-gap). Th
 - source_spec: `.docs/implementation-artifacts/spec-fiks-laanekort-rest.md`
   summary: T-795 (`plan.rest`) is now used on the loan card too, but its YAML comment names only the payment plan; a rewrite for the plan alone would change the loan card as well.
   evidence: Review of fiks/laanekort-rest (Blind Hunter finding 8). The fix may not edit v1 texts; for the content lead when polishing T-795 (NFR-8).
+
+## Deferred from: spec-gh-48-seeded-runs-laan-og-vakter.md (2026-12-13)
+
+- source_spec: `.docs/implementation-artifacts/spec-gh-48-seeded-runs-laan-og-vakter.md`
+  summary: A careful seeded run's spending policy (`_month_action`'s `spending`) sets its own level again the month after a crisis step lowered it, so «Senk forbruket» lasts one month in the runs (the job-losing card borrower lowers it 11 times on v1).
+  evidence: Seen in the new borrower run's crisis steps. The behaviour is older than this fix and shared by every careful run (NOK 0 included), so changing it would move the reference catalogue's figures; for the 10.3 tuning (#48) to decide whether a careful run keeps the lowered level.
 
 ## Deferred from: spec-fiks-kjop-bekreftelse.md (2026-12-13)
 

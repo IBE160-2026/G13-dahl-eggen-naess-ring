@@ -360,6 +360,15 @@ def messages() -> dict[str, dict[str, Any]]:
     }
 
 
+# A test state's picture: a key the scene draws (`ROOM_PICTURES`, #288), by state name.
+_STATE_PICTURES = {
+    "owned": "moped",
+    "whole": "phone",
+    "cracked": "phone_cracked",
+    "used": "phone_used",
+}
+
+
 def room_state(
     id: str,
     layer: str,
@@ -377,7 +386,7 @@ def room_state(
         "state": state,
         "requires": list(requires),
         "blocks": list(blocks),
-        "picture": state,
+        "picture": _STATE_PICTURES.get(state, "none"),
         "text": f"Rommet: {layer} {state}.",
         "changed": f"Nå: {layer} {state}.",
     }

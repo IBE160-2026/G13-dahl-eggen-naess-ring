@@ -848,7 +848,7 @@ def view(
             for entry in section(state, ResultsSection).entries
         ]
         if core.status == "active" and core.current_month == LAST_MONTH:
-            no_effect = list(kernel.next_month_actions)
+            no_effect = list(kernel.last_month_no_effect_actions)
     return kernel.player_view_type.model_validate(
         {
             "status": core.status if core is not None else "none",

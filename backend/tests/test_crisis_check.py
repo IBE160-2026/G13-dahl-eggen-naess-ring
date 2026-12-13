@@ -183,6 +183,16 @@ def test_month_60s_next_month_actions_have_no_effect() -> None:
     shown = _view(with_section(state, CreditSection(card=card)))
     # Listed as having no effect (FR-49) and locked by the slices.
     assert "set_card_payment" in shown.no_effect_actions
+    # #505: every action whose effect starts next month, except the two whose handler
+    # refuses them in month 60 (`invalid_option`), which month 60 can't send at all.
+    refused = {"ask_hours", "borrow_car"}
+    assert refused <= set(KERNEL.next_month_actions)
+    assert "take_job" in shown.no_effect_actions
+    assert shown.no_effect_actions == [
+        action for action in KERNEL.next_month_actions if action not in refused
+    ]
+    for month in (LAST_MONTH - 1, LAST_MONTH + 1):
+        assert _view(_at(month, current=1000)).no_effect_actions == []
     assert shown.credit.card.payment_locked_reason == LOCKED_LAST_MONTH
     assert shown.continue_warning == "none"
 

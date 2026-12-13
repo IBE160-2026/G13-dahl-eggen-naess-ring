@@ -905,7 +905,8 @@ def test_a_room_state_matches_when_its_required_flags_are_set_and_no_blocking_on
         ({"requires": ["a", "a"]}, "required flag 'a' is listed twice"),
         ({"id": "T-001"}, "String should match pattern"),
         ({"text": ""}, "String should have at least 1 character"),
-        ({"picture": "Phone"}, "String should match pattern"),
+        ({"picture": "Phone"}, "Input should be 'none', 'moped', 'card', 'phone'"),
+        ({"picture": "moped_red"}, "Input should be 'none', 'moped'"),
     ],
 )
 def test_a_room_state_is_refused(extra: dict[str, Any], message: str) -> None:

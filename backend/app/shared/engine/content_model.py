@@ -1542,14 +1542,24 @@ class CrisisEvent(ContentModel):
 AnyEvent = Annotated[Event | GiftEvent | CrisisEvent, Field(discriminator="type")]
 
 
+# The picture keys the scene draws (FR-34, Story 8.1, #288): the one list. The view types
+# `RoomLayerView.picture` with it, so the OpenAPI enum reaches the frontend's `RoomPicture`
+# and tsc wants the scene's `PICTURES` map (`shared/ui/Scene`) to have exactly these keys.
+# `none` and `phone` draw nothing (no belonging, the whole coral phone). Adding a key is an
+# API change: the frontend must learn to draw it.
+RoomPicture = Literal["none", "moped", "card", "phone", "phone_cracked", "phone_used"]
+ROOM_PICTURES: tuple[RoomPicture, ...] = get_args(RoomPicture)
+
+
 class RoomState(ContentModel):
     """One state of a room layer (PRD addendum «Room state schema», FR-34, Story 8.1).
 
     A state is selected by the playthrough's flags: every flag in `requires` is set and
     none in `blocks` is. The content check wants exactly one state of each layer for every
     combination of the flags its states name. `picture` is the key the frontend maps to
-    its drawing; `text` says what is in the room in this state and `changed` what just
-    changed when the room enters it (NFR-2). Both are shown as written.
+    its drawing, one of `ROOM_PICTURES` (#288); `text` says what is in the room in this
+    state and `changed` what just changed when the room enters it (NFR-2). Both are shown
+    as written.
     """
 
     id: RoomStateId
@@ -1558,7 +1568,7 @@ class RoomState(ContentModel):
     state: Name
     requires: list[Name] = []
     blocks: list[Name] = []
-    picture: Name
+    picture: RoomPicture
     text: Text
     changed: Text
 

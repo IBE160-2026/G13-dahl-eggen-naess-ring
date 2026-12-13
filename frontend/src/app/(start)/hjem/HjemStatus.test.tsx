@@ -497,7 +497,7 @@ describe("/hjem, the game root", () => {
 
   it("fills the event's and the result's scenes with the view's room (Story 8.1)", async () => {
     const user = userEvent.setup();
-    const owned = { layer: "moped", state: "owned", picture: "moped" };
+    const owned = { layer: "moped", state: "owned", picture: "moped" as const };
     const room = EVENT_VIEW.room!;
     // The dumped room in its default states, with only the moped swapped to «owned».
     const noMoped = "Det står ingen moped utenfor vinduet.";
@@ -534,7 +534,9 @@ describe("/hjem, the game root", () => {
       ...EVENT_DONE_VIEW,
       room: {
         layers: doneRoom.layers.map((l) =>
-          l.layer === "phone" ? { layer: "phone", state: "cracked", picture: "phone_cracked" } : l,
+          l.layer === "phone"
+            ? { layer: "phone", state: "cracked", picture: "phone_cracked" as const }
+            : l,
         ),
         alt: crackedRoomAlt,
         results: [

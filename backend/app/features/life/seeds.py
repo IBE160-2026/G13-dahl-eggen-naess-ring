@@ -228,6 +228,29 @@ CI_FERDIG = (*CI_SISTE, *continues(1))
 # October continued: E-007 «Jonas gjør opp» arrives as its follow-up in October and waits,
 # so the event gate, the result and the +750 kr bank row each name the July choice.
 CI_OPPFOLGER = (*CI_HENDELSE_VALGT, *continues(3), choose(0), *continues(3))
+# Issue #413: January at 18, when the card's row opens (FR-18, rule 6), for the e2e of the
+# card warning (Story 7.6). To month 36 the actions are written out from what
+# `ci-slutt-ikke-naadd` (Story 10.5's careful player) recorded on 2026-12-13; they are this
+# user's own, so a new recording there doesn't move it, and the targets below pin it: the
+# whole gift saved, the part-time job from March, so the card's steady wage holds, and each
+# event answered with what the current account can pay. In December all of the savings
+# (20 657 kr) move to the current account and 27 500 kr of it, the year's cap, to the BSU
+# (rule 9), so the e2e can put the rest in next year's BSU and leave the accounts too little
+# for a whole bill (the warning's `couldnt`). No card is taken: each test picks its payment.
+CI_KORT = (
+    start(),
+    look("look-1"),
+    gift(0),
+    *continues(2),
+    {"type": "take_job", "option": "part_time_job"},
+    *continues(1),
+    choose(1),
+    *(action for _ in range(9) for action in (*continues(3), choose(0))),
+    *continues(5),
+    {"type": "transfer", "source": "savings", "amount": 20_657},
+    {"type": "bsu_deposit", "amount": 27_500},
+    *continues(1),
+)
 # Story 3.3: from month 37 the mobile and the ticket are charged, and the monthly costs
 # the event options started are charged from the month after each pick, all by FR-45's
 # row `always`. Story 3.4: savings cover them as far as they reach, so the current account
@@ -302,6 +325,20 @@ CI_SCENARIOS: tuple[SeedScenario, ...] = (
             "pending": "event",
             "balance": 0,
             "savings": 8_951,
+        },
+    ),
+    SeedScenario(
+        name="ci-kort",
+        seed=CI_SEED,
+        library_version=CI_LIBRARY,
+        actions=CI_KORT,
+        targets={
+            "month": 37,
+            "age": 18,
+            "status": "active",
+            "pending": "none",
+            "balance": 18_181,
+            "savings": 0,
         },
     ),
     SeedScenario(

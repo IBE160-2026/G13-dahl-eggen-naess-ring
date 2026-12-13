@@ -1,0 +1,45 @@
+# Test-only (#463): an ordinary event with «Spør mamma om hjelp» (Story 7.4, FR-27), a copy
+# of library v1's E-004 version 2, so `frontend/e2e/familiehjelp.spec.ts` stores test-v1's
+# own event (`prepareEvent`) and no v1 content change can break it. It requires
+# `e2e_only`, which no option sets: never drawn, so the CI seed users' draws stay. The
+# E-9xx ids are test-v1's test-only range, so a later v1 event never shares the id.
+id: E-900
+version: 1
+type: regular
+title: Skjermen sprakk igjen
+text: >-
+  Mobilen glir ut av lomma og treffer asfalten. Skjermen er full av sprekker, men
+  den virker fortsatt.
+mechanisms: [unexpected_expenses, family_help]
+age: {from: 15y0m, to: 19y11m}
+requires_flags: [e2e_only]
+blocks_flags: [phone_cracked]
+teaching_point: En buffer på sparekontoen gjør en uventet regning mindre skummel.
+lk20: [SAK01-01]
+source:
+  - param: price_phone_screen
+options:
+  - text: Reparere skjermen nå
+    effects:
+      - {kind: money, amount: -2500, card_payable: true}
+    stress: -3
+    social: 0
+    result: Du reparerte skjermen.
+    marker: Hel igjen
+    tip: Spør et uavhengig verksted om pris før du bestemmer deg.
+  - text: Leve med sprekkene
+    effects:
+      - kind: flag_set
+        flag: phone_cracked
+        text: Mobilen har sprekker i skjermen.
+    stress: 4
+    social: -1
+    result: Du lever med sprekkene.
+    marker: Sprukket
+  - text: Spør mamma om hjelp
+    effects:
+      - {kind: family_help, amount: 2500, months: 6}
+    stress: -1
+    social: 0
+    result: Du spurte mamma om hjelp.
+    marker: Mamma hjalp

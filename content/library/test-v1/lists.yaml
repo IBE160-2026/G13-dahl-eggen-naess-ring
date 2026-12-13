@@ -26,6 +26,10 @@ flags:
   # The phone in the room (Story 8.1): set by events in Stories 8.6-8.10.
   - {name: phone_cracked, derived: false}
   - {name: phone_used, derived: false}
+  # A flag no option sets (issues #463 and #392): required by the items only the e2e tests
+  # store (E-900, M-030), so the selection step never draws them and the CI seed users keep
+  # their events and messages. `test_content_check.py` checks that nothing sets it.
+  - {name: e2e_only, derived: false}
 
 # The ten money mechanisms (PRD glossary «Mechanism»).
 mechanisms:
@@ -139,6 +143,9 @@ effect_kinds:
   - {kind: flag_clear, owner: life}
   # Story 6.6: an event option gives extra shifts (config's hours and months).
   - {kind: extra_shifts, owner: work}
+  # Issue #463: `{kind: family_help, amount, months}` (Story 7.4, FR-27), for the e2e's
+  # E-900, as in library v1.
+  - {kind: family_help, owner: credit}
 
 # The room's layers, one per belonging (FR-34, Story 8.1), at most six, in the order
 # the room's text alternative names them. Each layer's states are in `room/`, and the

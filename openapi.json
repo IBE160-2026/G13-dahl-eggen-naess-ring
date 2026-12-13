@@ -7418,6 +7418,14 @@
           },
           "picture": {
             "type": "string",
+            "enum": [
+              "none",
+              "moped",
+              "card",
+              "phone",
+              "phone_cracked",
+              "phone_used"
+            ],
             "title": "Picture"
           }
         },

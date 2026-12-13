@@ -144,9 +144,10 @@ function expectFreshSeededLife(seeded: string): void {
 
 /** Stores `eventId` as the current month's event in the playthrough of the user with
  *  `email`, in AD-8's stored-item shape as the selection step (Story 2.6) stores a drawn
- *  one. Only for an event or option that `test-v1` lacks, such as asking family for help
- *  (Story 7.4): the engine never draws one in month 1, and a v1 text change can break the
- *  test. Every other test uses `copySeededLife` (#339), whose notes on psql hold here too. */
+ *  one. For a test-only event of `test-v1` that the draw never picks, such as E-900 with
+ *  asking family for help (Story 7.4, #463), on a copy of a seeded life: the playthrough
+ *  must be on `test-v1`, which has the event. Every other test plays what `copySeededLife`
+ *  (#339) gives, whose notes on psql hold here too. */
 export function prepareEvent(email: string, eventId: string, version = 1): void {
   const sql = `UPDATE playthroughs p SET state = jsonb_set(p.state, '{selection}', jsonb_build_object(
       'month', (p.state->'core'->>'current_month')::int,
@@ -185,8 +186,9 @@ export function setBsuDeposited(email: string, deposited: number): void {
 
 /** Replaces the arrived messages (the kernel section `messages`, Story 5.2) in the
  *  playthrough of the user with `email`, and empties the carried ones: how an e2e test
- *  fixes which messages a month holds, whatever the selection step drew. psql in the
- *  compose stack's `db` container, as `copySeededLife`. */
+ *  fixes which messages a month holds, whatever the selection step drew, or stores one the
+ *  draw never picks, such as test-v1's invitation M-030 (#392). psql in the compose
+ *  stack's `db` container, as `copySeededLife`. */
 export function prepareMessages(email: string, messages: PreparedMessage[]): void {
   const stored = messages.map(({ id, month, params }) => ({
     source: "library",

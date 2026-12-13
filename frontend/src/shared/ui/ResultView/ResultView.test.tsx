@@ -43,7 +43,9 @@ describe("ResultView", () => {
     const alt = `${changed} ${ROOM_ALT.replace("Mobilen er hel.", "Mobilen er sprukket.")}`;
     const room = {
       layers: ROOM.layers.map((l) =>
-        l.layer === "phone" ? { layer: "phone", state: "cracked", picture: "phone_cracked" } : l,
+        l.layer === "phone"
+          ? { layer: "phone", state: "cracked", picture: "phone_cracked" as const }
+          : l,
       ),
       alt: ROOM_ALT.replace("Mobilen er hel.", "Mobilen er sprukket."),
       results: [
