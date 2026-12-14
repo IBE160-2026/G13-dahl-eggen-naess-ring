@@ -11,15 +11,46 @@ Repoet inneholder gruppens applikasjon og dokumentasjon av utvikling, testing og
 - Sara H Naess
 - Nora Ring
 
+Nora Ring var med i starten, men gikk ut av gruppa underveis, og har derfor ingen commits.
+
 ## Appen: LifeMode
 
 LifeMode er et spill om liv og penger for 15–20-åringer i Norge. Spilleren lever fem år av et liv, noen minutter om gangen, og hvert valg får følger senere. Spillet bruker norske regler og tall for 2026, som BSU, frikort, kreditt først fra 18 og mopedlappen fra 16. Trivselen teller også, så å bli rik for enhver pris gir en hul seier. Første versjon har ingen KI. En motor regner ut alle tallene, og hendelsene er skrevet på forhånd.
 
-**Status (01.12.2026):** planleggingen er ferdig (PRD, arkitektur, UX, 74 storyer i 10 epics), og byggingen er i gang. Story 1.1 har lagt grunnmuren: hele appen starter med én kommando (se under). Story 1.2 har lagt til første skjerm, designtokens og de delte komponentene i frontenden.
+Skjermbildene er tatt av testspillerne (se [Testspillere](#testspillere)). På mobil, fra venstre: hjemskjermen i juni som 17-åring, en hendelse med to valg, banken, månedsplanen med kveldene og jobben.
+
+<p>
+  <img src="docs/skjermbilder/hjem-mobil.png" alt="Hjemskjermen på mobil: Ola i speilet i juni som 17-åring, med knappen «Fortsett til juli»" width="19%">
+  <img src="docs/skjermbilder/hendelse-mobil.png" alt="En hendelse på mobil: reklamen i musikkappen, med valgene «Ta Premium» og «Beholde gratisversjonen»" width="19%">
+  <img src="docs/skjermbilder/penger-mobil.png" alt="Banken på mobil: brukskontoen, sparekontoen med rente og hva som kommer neste måned" width="19%">
+  <img src="docs/skjermbilder/plan-mobil.png" alt="Månedsplanen på mobil: fire ledige kvelder i juni" width="19%">
+  <img src="docs/skjermbilder/jobb-mobil.png" alt="Jobben på mobil: butikkmedarbeider med faste timer og lønn for juni" width="19%">
+</p>
+
+På desktop: hjemskjermen med meldingene, året med pengene inn og ut per måned, og en av de fire sluttene.
+
+<p>
+  <img src="docs/skjermbilder/hjem-desktop.png" alt="Hjemskjermen på desktop: sidemenyen, månedens tall og meldingene på mobilen til høyre" width="32%">
+  <img src="docs/skjermbilder/aaret-desktop.png" alt="Året på desktop: stolpediagram over pengene inn og ut for hver måned" width="32%">
+  <img src="docs/skjermbilder/slutt-desktop.png" alt="Sluttskjermen på desktop: «Økonomien holdt ikke» som 20-åring" width="32%">
+</p>
+
+**Status (14.12.2026):** Epic 2–9 er ferdige, så hele livet fra 15 til 20 år kan spilles lokalt, med årsslutt og fire mulige slutter. I Epic 1 gjenstår bare Story 1.9, demomiljøet, som er til review. Playtesten blir ikke kjørt (se under), og i Epic 10 gjenstår Story 10.4 og 10.6. V2, med KI som spillmester (Epic 11), bygges på integrasjonsgrenen `v2/ai-spillmester` ([draft-PR #594](https://github.com/IBE160-2026/G13-dahl-eggen-naess-ring/pull/594)) og kommer bare inn i `main` hvis den blir ferdig før innleveringen.
+
+## Endret fra proposal
+
+Den godkjente proposalen er [product briefen slik faglæreren leste den 06.10.2026](.docs/planning-artifacts/briefs/brief-Ibe160-prosjektmappe-2026-09-17/proposal-approved-2026-10-06.md). Under står de største forskjellene mellom den og appen som leveres. Hele lista, med begrunnelsen for hver endring, står i PRD-addendumet under [Changes from the proposal](.docs/planning-artifacts/prds/prd-IBE160-G13-2026-10-22/addendum.md#changes-from-the-proposal).
+
+- **KI-genererte hendelser er flyttet til V2.** Proposalen hadde hendelser og dilemmaer laget av KI, og en sjekk av KI-svarene før spilleren ser dem (punkt 3 og 4 under «In»). Faglæreren rådet gruppa til å bygge motoren og et bibliotek med forhåndsskrevne hendelser først, så spillet virker uten KI. Gruppa avgjorde 22.11.2026 at KI kommer i en senere versjon ([#39](https://github.com/IBE160-2026/G13-dahl-eggen-naess-ring/issues/39), A-26 i [PRD-en](.docs/planning-artifacts/prds/prd-IBE160-G13-2026-10-22/prd.md#9-assumptions)). Første versjon bruker derfor forhåndsskrevne hendelser og en deterministisk motor, og et helt liv kan spilles uten ett eneste KI-kall (F6 i [PRD §7.3](.docs/planning-artifacts/prds/prd-IBE160-G13-2026-10-22/prd.md#73-functional-criteria)). Arbeidet med V2 er i gang (Epic 11, [#594](https://github.com/IBE160-2026/G13-dahl-eggen-naess-ring/pull/594)).
+- **Playtesten blir ikke kjørt før innleveringen.** Proposalen skulle måle suksesskriteriene i en playtest med 10–20 testere før leveringen i desember. Vi rakk ikke playtesten i tide, og valgte derfor å bruke tiden på å gjøre ferdig resten av appen: epicene, testene og kvalitetssikringen. Suksesskriteriene fra proposalen er derfor ikke målt. Beslutningen ble tatt ved correct course 14.12.2026 ([#568](https://github.com/IBE160-2026/G13-dahl-eggen-naess-ring/issues/568), [PR #578](https://github.com/IBE160-2026/G13-dahl-eggen-naess-ring/pull/578)).
+- **Sluttspillet er med.** Proposalen holdt vinnerbetingelsen, trivselsmåleren og sluttene utenfor første versjon («Out» og «Next»). Appen har tre livsmål, trivsel og fire slutter (FR-9, FR-33, FR-41). Gruppa avgjorde det 03.11.2026 ([#19](https://github.com/IBE160-2026/G13-dahl-eggen-naess-ring/issues/19)), fordi god pengestyring ikke bare handler om å tjene mest mulig.
+- **Innlogging er med.** Proposalen hadde ingen innlogging. Et liv fra 15 til 20 tar mer enn én økt, så spilleren må kunne komme tilbake, også på en annen enhet. Derfor har appen innlogging med e-post, passord og kallenavn.
+- **Færre livsområder.** Etter råd fra faglæreren har første versjon fem pengemekanismer: lønn, sparing, faste kostnader, kreditt fra 18 og uventede utgifter. Utdanning, studielån, flytting og husleie er flyttet til senere ([PRD §4.3](.docs/planning-artifacts/prds/prd-IBE160-G13-2026-10-22/prd.md#43-later-or-left-out)). Spilleren eier ingen bil: den billige bilen som blir dyr å reparere, er byttet ut med mopeden, og med lappen kan spilleren låne foreldrenes bil (FR-29, FR-30).
+- **Fire spillområder.** Gruppa la til månedsplanen med aktiviteter, mobilen med meldinger, jobbvisningen og pengevisningen 10.11.2026, for å gi mer spill og mindre quiz.
 
 ## Kjør appen
 
-Du trenger bare [Docker](https://docs.docker.com/get-docker/) med `docker compose`. Ingen `.env`, nøkler eller passord.
+Du trenger bare [Docker](https://docs.docker.com/get-docker/) med Compose v2, altså kommandoen `docker compose` (ikke den gamle `docker-compose`). Helsesjekkene i [`compose.yaml`](compose.yaml) bruker `start_interval`, som krever Docker Engine 25 eller nyere ([Dockerfile-referansen](https://docs.docker.com/reference/dockerfile/#healthcheck)) og Compose 2.24.0 eller nyere ([v2.24.0](https://github.com/docker/compose/releases/tag/v2.24.0)). Docker Desktop 4.27.0 eller nyere har begge ([release notes](https://docs.docker.com/desktop/release-notes/#4270)). Ingen `.env`, nøkler eller passord.
 
 ```sh
 docker compose up
@@ -97,7 +128,7 @@ Vitest-fixturene i `frontend/src/shared/test/fixtures/views/` er dumpet fra CI-s
 
 ### Tester og sjekker (for utviklere)
 
-Backend-sjekkene trenger [uv](https://docs.astral.sh/uv/) og Postgres fra compose (`docker compose up -d db`). Databaseadressen er `127.0.0.1` og ikke `localhost`: compose åpner databaseporten bare på IPv4, og på Windows prøver `localhost` IPv6 først, så helsesjekken i testene kan bruke opp tidsgrensen sin:
+Backend-sjekkene trenger Python 3.12 (se `backend/pyproject.toml` og `backend/.python-version`, og uv henter den selv hvis den mangler), [uv](https://docs.astral.sh/uv/) og Postgres fra compose (`docker compose up -d db`). Databaseadressen er `127.0.0.1` og ikke `localhost`: compose åpner databaseporten bare på IPv4, og på Windows prøver `localhost` IPv6 først, så helsesjekken i testene kan bruke opp tidsgrensen sin:
 
 ```sh
 cd backend
@@ -162,6 +193,23 @@ Planleggingen ligger i `.docs/` og øktene i `.logs/`. Begge mappene starter med
 | KI-øktene | [.logs/](.logs/), én mappe per gruppemedlem, og den første promptloggen i [arkiv/promptlogg](arkiv/promptlogg/) |
 | Kvalitetssikring av planene | reviews og valideringsrapporter i hver planleggingsmappe, og [klarhetsgjennomgangen](.docs/planning-artifacts/readiness-review-2026-11-23/report.md) før epics |
 | Tidligere runder | research, brainstorming, design thinking, skisser og UX-runde 2 i `.docs/`. De er beholdt som spor av prosessen |
+
+### Koden og oppsettet
+
+| Mappe eller fil | Hva |
+|---|---|
+| [`backend/`](backend/) | Backenden i Python og FastAPI. Hver del av spillet er en slice i `backend/app/features/` (for eksempel `account`, `life`, `money`, `year`), med migreringene i `migrations/` og testene i `tests/` |
+| [`frontend/`](frontend/) | Frontenden i TypeScript og Next.js: sidene i `src/app`, spillets deler i `src/features` og det delte (API-klient, stiler, komponenter) i `src/shared`. Playwright-testene ligger i `e2e/` |
+| [`content/`](content/) | Spilltallene (`config/`) og hendelsene og tekstene (`library/`) som YAML, én mappe per versjon: `v1` og testinnholdet `test-v1` |
+| [`infra/`](infra/) | Caddy, som tar imot alt på port 8080: `Caddyfile`, `Dockerfile`, `entrypoint.sh` og oppsettet for lokalt og for det hostede miljøet i `modes/` |
+| [`.railway/`](.railway/) | Railway-tjenestene for det hostede miljøet, skrevet som kode i TypeScript (Story 1.9) |
+| [`.github/`](.github/) | CI og de andre arbeidsflytene i `workflows/`, og [PR-malen](.github/pull_request_template.md) |
+| [`compose.yaml`](compose.yaml) | Hele appen lokalt med én kommando: Postgres, backend, frontend og Caddy |
+| [`openapi.json`](openapi.json) | Beskrivelsen av API-et, laget fra backenden. Frontendens API-typer lages fra den |
+| [`PRODUCT.md`](PRODUCT.md) | Et sammendrag av produktet for designverktøyet. PRD-en gjelder foran den |
+| [`CLAUDE.md`](CLAUDE.md) | Reglene Claude Code følger i repoet: hvilke dokumenter som gjelder, storyarbeid og sesjonslogger |
+| [`_bmad/`](_bmad/) | BMAD-oppsettet, med gruppas egne regler for byggeskillene i `_bmad/custom/` |
+| [`.claude/`](.claude/) | Claude Code-oppsettet: de delte innstillingene og skillene, både BMAD-skillene og `sesjonslogg` |
 
 ## Slik jobber vi
 
