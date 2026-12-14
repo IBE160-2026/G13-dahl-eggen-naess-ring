@@ -4,7 +4,7 @@
 // player's look and room (glad for a real win and a goal not reached, the selfie for a
 // hollow win and a loss) with «20 år» as marker, the h1 and its one sentence, the facts card
 // (the goal's measure against the livsmål, average wellbeing against the trivselsmål with a
-// past-tense status pill, the debt), the note naming a trigger first true in month 60, and
+// past-tense status pill, the debt), the note naming the triggers behind a loss and a trigger first true in month 60, and
 // one «Spill på nytt». Every text, figure and band is the engine's `year.ending` (AD-13);
 // the pill's dot is hidden from screen readers and the word is always there, so the colour
 // is never the only signal. The pill is the hub's, `shared/ui/StatusPill` (#383, AD-21).
