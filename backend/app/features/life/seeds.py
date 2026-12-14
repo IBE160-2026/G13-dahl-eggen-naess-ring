@@ -222,6 +222,33 @@ CI_SISTE = ignoring_crises(
     CI_CRISIS_MONTHS,
 )
 CI_FERDIG = (*CI_SISTE, *continues(1))
+# Issue #579: the crisis e2e's year end in December, fixed by a seed. `ci-siste`'s life to
+# month 35 (November at 17), the crises of months 27, 30 and 33 ignored: the band says a
+# crisis starts next month, so it opens in December, and the year end follows the crisis
+# end's «Fortsett».
+CI_KRISE_I_DESEMBER = ignoring_crises(
+    (
+        *CI_HENDELSE_VALGT,
+        *(action for option in CI_EVENT_OPTIONS for action in (*continues(3), choose(option))),
+        *continues(7),
+    ),
+    1,
+    CI_CRISIS_MONTHS,
+)
+# Issue #579: the crisis e2e's year end before the CTA, fixed by a seed. The whole gift
+# saved, so savings last longer and the first crisis comes later: at month 36 (December at
+# 17) nothing is pending and the band says a crisis starts next month, so Hjem shows the
+# year end before the hub, and the crisis opens in January. The options are
+# `CI_EVENT_OPTIONS` with the fifth event answered with 1, not 0, found in a replay: with 0 a
+# crisis opens before month 36. No crisis opens before month 37, so none is ignored.
+CI_KRISE_I_JANUAR = (
+    *CI_GAVE,
+    gift(0),
+    *continues(3),
+    choose(1),
+    *(action for option in (1, 1, 0, 2, 1, 0, 2, 0) for action in (*continues(3), choose(option))),
+    *continues(8),
+)
 # Issue #427: a boomerang follow-up (Story 5.5) that waits, for the e2e of «Tidligere valg»
 # (Story 9.2). After April's event, May to July continued: July draws E-006 «Jonas mangler
 # penger», answered by lending him the money (savings pay the 750 kr, FR-45). Then August to
@@ -347,6 +374,34 @@ CI_SCENARIOS: tuple[SeedScenario, ...] = (
         library_version=CI_LIBRARY,
         actions=CI_AARSSLUTT,
         targets={"month": 12, "age": 15, "status": "active", "pending": "none", "balance": 0},
+    ),
+    SeedScenario(
+        name="ci-krise-i-desember",
+        seed=CI_SEED,
+        library_version=CI_LIBRARY,
+        actions=CI_KRISE_I_DESEMBER,
+        targets={
+            "month": 35,
+            "age": 17,
+            "status": "active",
+            "pending": "none",
+            "balance": -11_680,
+            "savings": 0,
+        },
+    ),
+    SeedScenario(
+        name="ci-krise-i-januar",
+        seed=CI_SEED,
+        library_version=CI_LIBRARY,
+        actions=CI_KRISE_I_JANUAR,
+        targets={
+            "month": 36,
+            "age": 17,
+            "status": "active",
+            "pending": "none",
+            "balance": -358,
+            "savings": 0,
+        },
     ),
     SeedScenario(
         name="ci-siste",
