@@ -24,7 +24,7 @@ options:
     social: 4
     result: Du kjøpte jakken og betalte resten selv.
     marker: Ny jakke
-    ending_text: Et gavekort kan friste deg til å bruke mer enn det er verdt.
+    ending_text: Et gavekort kan friste deg til å bruke mer enn det som står på kortet.
   - text: Bruke gavekortet på noe du trenger med en gang
     stress: -2
     social: 1

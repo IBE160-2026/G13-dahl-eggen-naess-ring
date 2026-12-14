@@ -52,3 +52,7 @@ Blind Hunter, 2026-12-14 (13 findings):
 - nit, patched: E-288 called the agreed pay a bonus, against the event's teaching point. Now «Avtal prisen før jobben starter, så vet begge hva du får betalt.»
 - nit, patched: E-240 «så unngår du svindel» promised too much. Now «så er det mye vanskeligere å bli svindlet».
 - nit, patched: the guard asserts it found at least one paying option, so it can't pass on nothing.
+
+Short review of f29428bb (H6), 2026-12-14:
+- nit, patched: E-282's «mer enn det er verdt» was ambiguous. Now «mer enn det som står på kortet».
+- nit, rejected: E-242 «med bufferen eller på kort». «På kort» means on credit, which is the point; «med kort» would lose it.
