@@ -23,6 +23,8 @@ Story X.Y: <tittel fra epics.md>
 - [ ] CI er grønn
 - [ ] Review: funnene og rettelsene fra den automatiske reviewen (`bmad-code-review` eller `bmad-review`) står i PR-en, eller lenke til godkjenning fra en annen i gruppa, eller «live med gruppa <dato>»
 - [ ] Endrer PR-en kode (`backend/`, `frontend/`, `content/`, CI eller oppsettet for deploy): `/code-review` med friske øyne er kjørt før merge, av en økt eller agent som ikke bygde endringen, og funnene og rettelsene står i PR-en (spinen, Review, endret 2026-12-11, D4). Slett linja hvis PR-en bare har dokumenter, logger eller sprintstatus
+- [ ] Kom det en rettelse etter den siste reviewen? Da har diffen til rettelsen fått en kort review av sin egen før merge, og den står i PR-en (spinen, Review, endret 2026-12-14, H6). Slett linja hvis ingen commit kom etter reviewen
+- [ ] Endrer PR-en `content/`: `python -m app.cli content check` viser ingen WARN for v1 på portene storyen nevner, ikke bare ingen feil. Gjelder til innholdsfrysen (H5 i Epic 8-retroen). Slett linja ellers
 - [ ] Grenen er oppdatert med `main`, og CI er grønn på den siste commiten. Da kan forfatteren merge selv (spinen, Review, endret 2026-12-10, #334)
 - [ ] Akseptansekriteriene i storyen er dekket av tester
 - [ ] `sprint-status.yaml` er oppdatert, eller endringen kommer i byggeløkkas samlede status-PR (README «Slik jobber vi», #335)

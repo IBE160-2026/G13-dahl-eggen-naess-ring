@@ -4,7 +4,7 @@
 
 ## Goal
 
-The player can find out why a number changed and what is coming next. «Hvorfor?» explains a result or a money change from its stored cause links. «Tidligere valg» marks effects that come from earlier choices. «Forenklet» notes and the «Om tallene» page say where the game simplifies real life. The bank shows next month's known costs, a pinned savings target and this year's activity spend. The epic turns the ledger's cause data into explanations the player can see, and the understanding metrics rest on them. Stories 9.1-9.4 are done. Only 9.5 is left, and it is in progress: the savings target and the activity spend. Both are on the cut list and are the first to go if scope is cut.
+The player can find out why a number changed and what is coming next. «Hvorfor?» explains a result or a money change from its stored cause links. «Tidligere valg» marks effects that come from earlier choices. «Forenklet» notes and the «Om tallene» page say where the game simplifies real life. The bank shows next month's known costs, a pinned savings target and this year's activity spend. The epic turns the ledger's cause data into explanations the player can see, and the understanding metrics rest on them. Stories 9.1-9.5 are done, and the epic is done (retro 2026-12-13). The savings target and the activity spend (9.5) are on the cut list.
 
 ## Stories
 
@@ -42,9 +42,7 @@ The player can find out why a number changed and what is coming next. «Hvorfor?
   - `work` 10: tax
   - `money` 20 and 40: bills and everyday costs
   - `belongings` 30 and 31: the moped, and fuel for the car
-  - `credit` 50, 51 and 59: the family-loan and consumer-loan instalments, and the card as its current balance with `balance=True`
-
-  The payment-plan instalment comes with 7.8.
+  - `credit` 50, 51, 52 and 59: the family-loan, consumer-loan and payment-plan instalments, and the card as its current balance with `balance=True`
 - **Frontend:** shared controls are in `frontend/src/shared/ui/`: `Why/`, `PastChoiceNote/`, `NoteCards/`, `ClosedRow/`, and `Progress/`, which the life goal also uses. Only `shared/api/` writes the store. Only `announce()`'s region carries `aria-live`, `role="status"` or `role="alert"`.
 
 ## UX & Interaction Patterns
@@ -60,13 +58,13 @@ The player can find out why a number changed and what is coming next. «Hvorfor?
 
 ## Cross-Story Dependencies
 
-- **Done and usable:** Epics 2-6 and 8 (all of it), and 7.1-7.7. These cover:
+- **Done and usable:** Epics 2-8 (all of it). These cover:
   - open options and unlock months, from Epic 5
   - goal 1's bank messages, from Epic 5
   - life-goal clamping, from Epic 3
   - activities, from Epic 6
   - the moped, its gift, and the car licence with its gift draw, from Epic 8
   - the after-action hooks, from 7.7
-- **Not merged:** 7.8 (payment plan) is not merged. It brings its upcoming instalment and its disclosure triggers.
-- **Disclosures without a trigger:** D4, D5, D7, D20 and D21 have texts but no trigger yet. The story that builds each mechanism adds its row to `TRIGGERS` in `features/explain/engine/disclosures.py`.
+  - the payment plan, its upcoming instalment and D20's trigger, from 7.8
+- **Disclosure triggers:** all 26 disclosures have a row in `TRIGGERS` in `features/explain/engine/disclosures.py`. D4, D5, D20 and D21 came with #426, and D7 with #419.
 - **9.5 and Epic 5:** 9.5 adds the savings target's thresholds to Epic 5's bank messages, next to goal 1's.

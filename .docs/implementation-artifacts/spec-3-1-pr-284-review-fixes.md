@@ -2,7 +2,7 @@
 title: 'Story 3.1: fixes from the second review of PR #284'
 type: 'bugfix'
 created: '2026-12-08'
-status: 'in-review'
+status: 'done'
 baseline_commit: '894302548b57bbff47686e5a1ba73c665fcf4863'
 route: 'dispatch'
 review_loop_iteration: 0

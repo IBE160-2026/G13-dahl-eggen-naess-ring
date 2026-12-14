@@ -4,7 +4,7 @@
 
 ## Goal
 
-Make everyday money real. The player gets a bank (`/penger`, surface 17) with a current account, savings and a BSU. They move money between the accounts, earn interest, pay fixed and everyday costs, pick a spending level, meet one unexpected expense a year, and see how close they are to their life goal. The epic owns the `money` slice and adds two shared kernel parts: the FR-45 payment order with savings cover in `ledger.pay()` (3.4) and `goals.py` for rule 13 (3.6). A life must be playable with no job (worked example 15). Wages and tax arrive in Epic 6, so until then spending and the BSU deduction stay at 0 kr. Stories 3.1-3.4 are built. 3.5 and 3.6 remain.
+Make everyday money real. The player gets a bank (`/penger`, surface 17) with a current account, savings and a BSU. They move money between the accounts, earn interest, pay fixed and everyday costs, pick a spending level, meet one unexpected expense a year, and see how close they are to their life goal. The epic owns the `money` slice and adds two shared kernel parts: the FR-45 payment order with savings cover in `ledger.pay()` (3.4) and `goals.py` for rule 13 (3.6). A life must be playable with no job (worked example 15). Wages and tax arrive in Epic 6, so until then spending and the BSU deduction stay at 0 kr. Stories 3.1-3.6 are built, and the epic is done (retro 2026-12-13).
 
 ## Stories
 
