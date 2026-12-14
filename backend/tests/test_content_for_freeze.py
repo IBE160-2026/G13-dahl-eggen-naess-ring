@@ -1,4 +1,5 @@
-"""Fiks #488 and #457: library v1's content for the freeze's run gates.
+"""Fiks #488 and #457: library v1's content for the freeze's run gates. H3 (#529) adds a
+test that an event's one-off pay has its own ending tip.
 
 The fix adds boomerang pairs so the seeded runs meet at least 3 follow-ups on average
 (`follow_ups_per_run`, FR-17), invitations so no game year runs out of them
@@ -7,6 +8,7 @@ check measures the gates; these tests pin what the fix itself adds, so a later e
 breaks it is caught here. They read v1, as the year tests do.
 """
 
+from app.features.life.engine.effects import MoneyParams
 from app.shared.content.check import option_flags
 from app.shared.content.loader import load_content
 from app.shared.content.paths import CONTENT_ROOT
@@ -172,3 +174,28 @@ def test_the_openers_keep_their_ages_and_the_converted_ones_are_v2() -> None:
         assert (age.from_months, age.to_months) == (_months(start), _months(end)), opener_id
     for opener_id in CONVERTED:
         assert events[opener_id].version == 2, opener_id
+
+
+def _money(option: Option) -> int:
+    """The option's money effects summed; each must be typed, so none counts as 0 unseen."""
+    total = 0
+    for effect in option.effects:
+        if effect.kind == "money":
+            assert isinstance(effect.typed, MoneyParams), effect
+            total += effect.typed.amount
+    return total
+
+
+def test_an_events_one_off_pay_has_its_own_ending_tip() -> None:
+    """H3 (#529): an event's own money effect is a one-off amount, never a wage, so an
+    option that pays money under `wages_and_hours` (the first mechanism) has its own
+    `ending_text`; else the ending's tip would be T-431, «Lønn som kommer hver måned …»."""
+    paying = [
+        (f"{event.id} option {index}", option)
+        for event in _events().values()
+        if event.mechanisms[0] == "wages_and_hours"
+        for index, option in enumerate(event.options)
+        if _money(option) > 0
+    ]
+    assert paying, "no option pays money under wages_and_hours: the guard checks nothing"
+    assert [name for name, option in paying if option.ending_text is None] == []

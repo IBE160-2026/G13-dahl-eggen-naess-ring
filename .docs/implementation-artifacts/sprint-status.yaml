@@ -498,7 +498,7 @@ action_items:
       tip doesn't fit, starting with the one-off pay in E-247 and E-367 (T-431 says
       monthly wage) (R3)."
     owner: "SE"
-    status: open
+    status: done
     ref: ".docs/implementation-artifacts/epic-8-retro-2026-12-13.md"
   - id: "epic-8-retro-item-47-h4-make-the-content-check-refuse-a-room"
     epic: 8

@@ -1,6 +1,8 @@
 # Story 8.7 (draft, NFR-8): one Saturday's work, paid with or without a contract
 # (`pay_extra_help_day`); a one-off pay, no job, so not a wage the tax or the job view
 # reads. Under the frikort limit the pay is the same either way.
+# H3 (#529, 2026-12-14): draft `ending_text` on option 0 (one-off pay), option 1 (one-off
+# pay), so the ending's tip fits the amount; for the content lead.
 id: E-247
 version: 1
 type: regular
@@ -22,6 +24,7 @@ options:
     social: 0
     result: Du jobbet med kontrakt.
     marker: Kontrakt
+    ending_text: Kontrakt og lønnsslipp viser hva du har krav på, som feriepenger og forsikring.
   - text: Ta imot kontanter uten kontrakt
     effects:
       - {kind: money, amount: 1045}
@@ -29,6 +32,7 @@ options:
     social: 1
     result: Du jobbet for kontanter.
     marker: Kontanter
+    ending_text: Uten kontrakt og lønnsslipp er det vanskelig å få feriepenger og forsikring du har krav på.
   - text: Takke nei og ha lørdagen fri
     stress: -2
     social: 1

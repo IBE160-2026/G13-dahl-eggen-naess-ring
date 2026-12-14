@@ -1,5 +1,7 @@
 # Year 5 (age 19), Story 8.10: the cheapest ready-built gaming desktop, as the config
 # figure. Approved by the content lead (SE, #249, 2026-12-11).
+# H3 (#529, 2026-12-14): draft `ending_text` on option 0 (a one-off cost), so the ending's
+# tip fits the amount; for the content lead. The approval above doesn't cover it.
 id: E-365
 version: 1
 type: regular
@@ -24,6 +26,7 @@ options:
     social: 3
     result: Du kjøpte en ny gaming-PC.
     marker: Ny PC
+    ending_text: Venter du litt før et stort kjøp, er det lettere å vurdere om du trenger det.
     tip: Sammenlign prisene i flere butikker før du kjøper noe dyrt.
   - text: Spille på den gamle maskinen din
     stress: 1

@@ -1,6 +1,8 @@
 # Fiks #488 (draft, NFR-8): the follow-up of the pair `cat_sitting` (after E-380,
 # `pay_cat_sitting_week`). Its age runs to 19y11m, so a pushed-out follow-up is never
 # dropped for its age.
+# H3 (#529, 2026-12-14): draft `ending_text` on option 0 (one-off pay), so the ending's
+# tip fits the amount; for the content lead.
 id: E-381
 version: 1
 type: regular
@@ -29,6 +31,7 @@ options:
     social: 1
     result: Du passet katten, og naboen betalte deg.
     marker: Kattepass
+    ending_text: Holder du en avtale om en jobb, får du både betalt og tillit.
   - text: Passe katten og si at hun ikke trenger å betale
     effects:
       - kind: flag_clear

@@ -687,3 +687,9 @@ The review rested on three lenses (adversarial, edge-case, verification-gap). Th
 - source_spec: `.docs/implementation-artifacts/spec-gh-549-kjop-laast-grunn.md`
   summary: In the thread, an answer still trying («Prøver fortsatt …») has no «Prøv igjen» on screen (`JobOffer`, `GiftMopedOffer`, and `OptionCard`'s no-sheet take).
   evidence: `PhoneStatus.tsx` renders no `ChromeLine` with `retryNow`, and the offline bar hides its retry while an action is pending.
+
+## Deferred from: spec-fiks-h3-sluttips-engangsbelop.md (2026-12-14)
+
+- source_spec: `.docs/implementation-artifacts/spec-fiks-h3-sluttips-engangsbelop.md`
+  summary: Only one-off pay under `wages_and_hours` is guarded; a new event with a sale or a big one-off purchase and no `ending_text` gets the mechanism's general tip («Små kjøp hver uke …», «Litt mindre forbruk hver måned …») again with no failure.
+  evidence: H3 review. A guard needs a rule for what counts as big or a sale (an amount threshold, or a field), which is a content decision; until then the authoring rule is to write `ending_text` on such options.

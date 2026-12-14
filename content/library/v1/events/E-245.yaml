@@ -1,5 +1,7 @@
 # Story 8.7 (draft, NFR-8): clothes you don't use; selling them brings a little money in
 # (`price_used_clothes_sold`), and the two other options cost nothing.
+# H3 (#529, 2026-12-14): draft `ending_text` on option 0 (a sale), so the ending's tip
+# fits the amount; for the content lead.
 id: E-245
 version: 1
 type: regular
@@ -21,6 +23,7 @@ options:
     social: 0
     result: Du solgte klærne på nett.
     marker: Solgt
+    ending_text: Klær du ikke bruker, kan bli penger i stedet for å henge i skapet.
   - text: Gi dem til en bruktbutikk
     stress: -1
     social: 1

@@ -1,5 +1,7 @@
 # Year 4 (age 18), Story 8.9: the follow-up of the pair `selling_speaker` (after E-330).
 # A draft the group may polish (NFR-8).
+# H3 (#529, 2026-12-14): draft `ending_text` on option 0 (a sale), so the ending's tip
+# fits the amount; for the content lead.
 id: E-331
 version: 1
 type: regular
@@ -29,6 +31,7 @@ options:
     social: 0
     result: Du solgte høyttaleren.
     marker: Solgt
+    ending_text: En ting du ikke bruker, er verdt mer solgt enn liggende i en skuff.
   - text: Ta annonsen ned og beholde høyttaleren
     effects:
       - kind: flag_clear
