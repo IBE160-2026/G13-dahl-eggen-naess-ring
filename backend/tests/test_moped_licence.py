@@ -130,8 +130,15 @@ def test_month_13_brings_m_080_from_mamma_with_the_option_card() -> None:
     )
     assert row.option == _listed(_month_13())
     shown = row.option.model_dump()
-    # #382: the confirm sheet follows the status, which the balances decide.
-    unset = {"status": None, "status_text": None, "locked": None, "confirm": None}
+    # #382: the confirm sheet follows the status, which the balances decide; #549: so does
+    # the locked reason, which the setup and the life decide.
+    unset = {
+        "status": None,
+        "status_text": None,
+        "locked": None,
+        "confirm": None,
+        "locked_reason": None,
+    }
     assert shown | unset == {
         "option": OPTION,
         "name": "Mopedlappen",
@@ -145,6 +152,7 @@ def test_month_13_brings_m_080_from_mamma_with_the_option_card() -> None:
         "action_label": "Kjøp mopedlappen",
         "locked": None,
         "confirm": None,
+        "locked_reason": None,
     }
 
 
