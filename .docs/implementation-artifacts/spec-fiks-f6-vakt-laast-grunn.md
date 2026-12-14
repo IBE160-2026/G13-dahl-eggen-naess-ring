@@ -49,5 +49,6 @@ Blind Hunter, 2026-12-14 (10 findings):
 - nit, patched: Story 6.7's Change Log entry was a heading that swallowed the 2026-12-11 bullet. It is now a dated bullet after it.
 - nit, patched: no test for full evenings and over the cap at once. `test_the_job_views_shift_rows_carry_the_plans_lock` now has it: the plan shows the full-evenings text, /jobb the cap.
 
+## Verification
 
 - Backend suite with the database (4121 passed), ruff, lint-imports (5 kept); frontend typecheck, lint, prettier, stylelint, vitest (1119 passed).
