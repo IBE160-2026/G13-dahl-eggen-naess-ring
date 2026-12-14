@@ -1657,6 +1657,8 @@ export interface components {
             action_label: string;
             /** Locked */
             locked: boolean;
+            /** Locked Reason */
+            locked_reason?: string | null;
         };
         /** GiftOptionView */
         GiftOptionView: {

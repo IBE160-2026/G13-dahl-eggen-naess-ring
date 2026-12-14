@@ -599,6 +599,27 @@ def test_an_owned_moped_has_no_rows_and_shows_its_value_and_sell() -> None:
     }
 
 
+@pytest.mark.parametrize(
+    ("gift_done", "status", "reason"),
+    [
+        (False, "active", "Du kan selge mopeden når oppstarten er ferdig."),
+        (True, "completed", "Livet er ferdig, så du kan ikke selge mopeden."),
+        # A finished life wins over the setup.
+        (False, "completed", "Livet er ferdig, så du kan ikke selge mopeden."),
+        (True, "active", None),
+    ],
+)
+def test_the_owned_mopeds_sell_says_why_it_is_locked(
+    gift_done: bool, status: str, reason: str | None
+) -> None:
+    """#550 (UX-DR11): «Selg» is locked with the engine's reason in the setup and on a
+    finished life."""
+    state = _state(40, moped=_owned(16), parents_pay=False, gift_done=gift_done, status=status)
+    moped = _part(state).moped
+    assert moped is not None
+    assert (moped.locked, moped.sell_reason) == (reason is not None, reason)
+
+
 def test_with_the_parents_share_the_insurance_line_says_they_pay_part() -> None:
     moped = _part(_state(20, moped=_owned(16), parents_pay=True)).moped
     assert moped is not None
