@@ -35,7 +35,10 @@
 // Story 6.7 (FR-47, FR-56, DESIGN «One-off shift row»): this month's one-off shifts under
 // the engine's heading («Vakter du kan ta i november»), each with its name, «4 t · +546 kr
 // lønn i desember» and a small «Til planen» link to /plan#jobb (Plan with Jobb pressed),
-// where they are placed; once placed the row has the chip «I planen». No date.
+// where they are placed; once placed the row has the chip «I planen». No date. F6 (#529):
+// a shift the plan can't take has «Til planen» locked, with the plan's own reason under
+// its meta line (`locked_reason`: the turn lock or «For mange timer: …»). Full evenings
+// keep the link: the plan is where an activity is removed to make room.
 //
 // Story 9.3: «Forenklet» D12 and D2 once the part-time job has opened, and D13 with the
 // full-time job, one note at a time under the h1, then behind the (i) beside it.
@@ -322,12 +325,28 @@ export function Job({ view, job, pendingAction, offline, chrome, session = null 
                     {shift.title}
                   </h3>
                   <p className={styles.meta}>{shift.meta}</p>
+                  {!shift.placed && shift.locked_reason && (
+                    <p id={`job-shift-${shift.id}-reason`} className={styles.meta}>
+                      {shift.locked_reason}
+                    </p>
+                  )}
                 </div>
                 {shift.placed ? (
                   <span className={styles.inPlan}>
                     <Icon name="check" size="sm" />
                     {IN_PLAN_LABEL}
                   </span>
+                ) : shift.locked_reason ? (
+                  // The small pill, locked (UX-DR11): focusable, never `disabled`, and
+                  // the reason under the meta line is read with it.
+                  <button
+                    type="button"
+                    aria-disabled="true"
+                    aria-describedby={`job-shift-${shift.id}-reason job-shift-${shift.id}`}
+                    className={`${styles.toPlan} ${styles.toPlanLocked}`}
+                  >
+                    {TO_PLAN_LABEL}
+                  </button>
                 ) : (
                   <Link
                     href="/plan#jobb"

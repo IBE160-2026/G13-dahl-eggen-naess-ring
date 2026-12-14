@@ -5095,6 +5095,17 @@
           "placed": {
             "type": "boolean",
             "title": "Placed"
+          },
+          "locked_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Locked Reason"
           }
         },
         "type": "object",
@@ -5102,7 +5113,8 @@
           "id",
           "title",
           "meta",
-          "placed"
+          "placed",
+          "locked_reason"
         ],
         "title": "JobShiftView",
         "description": "One of this month's one-off shifts in the job view (Story 6.7)."

@@ -739,12 +739,14 @@ describe("/jobb, one-off shifts (Story 6.7)", () => {
             title: "Kveldsvakt",
             meta: "4 t · +546\u00a0kr lønn i mai",
             placed: false,
+            locked_reason: null,
           },
           {
             id: "stocktaking",
             title: "Varetelling",
             meta: "6,5 t · +887\u00a0kr lønn i mai",
             placed: true,
+            locked_reason: null,
           },
         ],
       },
@@ -762,6 +764,30 @@ describe("/jobb, one-off shifts (Story 6.7)", () => {
     expect(link).toHaveAccessibleDescription("Kveldsvakt");
     expect(within(rows[1]).getByText("I planen")).toBeInTheDocument();
     expect(within(rows[1]).queryByRole("link")).toBeNull();
+  });
+
+  it("locks «Til planen» with the plan's reason when the plan can't take the shift (F6)", async () => {
+    const reason = "For mange timer: du kan jobbe høyst 52 t i april.";
+    const [first, second] = SHIFTS_VIEW.job!.shifts!.items;
+    await showJob({
+      ...SHIFTS_VIEW,
+      job: {
+        ...SHIFTS_VIEW.job!,
+        shifts: {
+          ...SHIFTS_VIEW.job!.shifts!,
+          items: [{ ...first, locked_reason: reason }, second],
+        },
+      },
+    });
+    const shifts = screen.getByRole("region", { name: "Vakter du kan ta i april" });
+    const [row] = within(shifts).getAllByRole("listitem");
+    expect(within(row).queryByRole("link")).toBeNull();
+    const locked = within(row).getByRole("button", { name: "Til planen" });
+    expect(locked).toHaveAttribute("aria-disabled", "true");
+    expect(locked).toHaveAccessibleDescription(`${reason} Kveldsvakt`);
+    expect(row).toHaveTextContent(reason);
+    await userEvent.click(locked);
+    expect(postAction).not.toHaveBeenCalled();
   });
 
   it("shows no shifts section without shifts this month", async () => {

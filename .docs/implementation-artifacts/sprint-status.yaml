@@ -474,7 +474,7 @@ action_items:
     action: "F6: Give /jobb's shift rows the plan's lock reason, so «Til planen» doesn't
       lead to a shift that can't be placed (R2)."
     owner: "SE"
-    status: open
+    status: done
     ref: ".docs/implementation-artifacts/epic-6-retro-2026-12-13.md"
   - id: "epic-8-retro-item-44-h1-decide-how-fr-17-s-at-least-3-follow"
     epic: 8
