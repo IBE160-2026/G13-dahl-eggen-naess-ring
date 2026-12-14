@@ -2,6 +2,8 @@
 # `pay_extra_help_day`): the volunteering comes back as a paid day's work. Two options are
 # free (FR-17), and its age runs to 19y11m, so a pushed-out follow-up is never dropped
 # for its age. A day's pay, no job, so not a wage the tax or the job view reads (as E-247).
+# H3 (#529, 2026-12-14): draft `ending_text` on option 0 (one-off pay), so the ending's
+# tip fits the amount; for the content lead.
 id: E-394
 version: 1
 type: regular
@@ -33,6 +35,7 @@ options:
     social: 2
     result: Du jobbet en hel dag i kiosken og fikk betalt.
     marker: Betalt vakt
+    ending_text: Når folk ser at du stiller opp, får du lettere betalt arbeid.
   - text: Si nei takk, men fortsette som frivillig
     effects:
       - kind: flag_clear

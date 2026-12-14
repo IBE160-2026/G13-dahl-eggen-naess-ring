@@ -22,7 +22,7 @@ from app.features.work import contrib
 from app.features.work.engine.facts import steady_monthly_wage, tax_this_year
 from app.features.work.engine.income import SHIFT_CAUSE
 from app.features.work.engine.jobs import QuitJobAction
-from app.features.work.engine.plan import RemoveActivityAction
+from app.features.work.engine.plan import RemoveActivityAction, shifts_in
 from app.features.work.engine.section import (
     Job,
     MonthPlan,
@@ -456,6 +456,75 @@ def test_the_job_view_lists_the_months_shifts_with_in_the_plan() -> None:
         ("evening_shift", "Vakt evening_shift", f"4 t · +546{NBSP}kr lønn i november", False),
         ("restocking", "Vakt restocking", f"4 t · +546{NBSP}kr lønn i november", True),
     ]
+
+
+def test_the_job_views_shift_rows_carry_the_plans_lock() -> None:
+    """F6 (#529): «Til planen» is locked with the plan's own reason when the plan can't take
+    the shift (the monthly cap, the setup, a finished life), so /jobb never sends the player
+    to a shift that can't be placed. Full evenings lock nothing on /jobb: the plan is where
+    an activity is removed to make room."""
+    october = _opened(10, "10", 4, 0, 0)
+    assert [item.locked_reason for item in _view(october).job.shifts.items] == [None, None]
+    full = tuple(
+        PlannedActivity(slot=slot, activity=f"A-00{slot}", version=1, cost=0)
+        for slot in range(1, 5)
+    )
+    filled = _view(_with_work(october, plans=(MonthPlan(month=10, placed=full),)))
+    assert [row.locked_reason for row in filled.plan.shifts] == [
+        "Alle de frie kveldene er fylt opp. Fjern en aktivitet først."
+    ] * 2
+    assert [item.locked_reason for item in filled.job.shifts.items] == [None, None]
+
+    def locks(state: Any) -> tuple[dict[str, str | None], dict[str, str | None]]:
+        shown = _view(state)
+        job = {item.id: item.locked_reason for item in shown.job.shifts.items}
+        return job, {row.id: row.locked_reason for row in shown.plan.shifts}
+
+    august = _opened(56, "37.5", 55, 3, 0, option="full_time_job")
+    august = _apply(august, _place(august, "stocktaking"))
+    job, plan = locks(august)
+    assert (
+        job["campaign_shift"]
+        == plan["campaign_shift"]
+        == ("For mange timer: du kan jobbe høyst 173 t i august.")
+    )
+    assert job["stocktaking"] is None
+    # Full evenings and over the cap at once: the plan says the evenings are full, /jobb
+    # names the cap, since freeing an evening wouldn't make room for the shift (review of
+    # #557).
+    work = _work(august)
+    taken = {p.slot for p in shifts_in(work, 56)}
+    count = len(_view(august).plan.evenings)
+    rest = tuple(
+        PlannedActivity(slot=slot, activity=f"A-00{slot}", version=1, cost=0)
+        for slot in range(1, count + 1)
+        if slot not in taken
+    )
+    crowded = _with_work(
+        august,
+        plans=tuple(
+            p.model_copy(update={"placed": rest}) if p.month == 56 else p for p in work.plans
+        ),
+    )
+    job, plan = locks(crowded)
+    assert _view(crowded).plan.free == 0
+    assert plan["campaign_shift"] == "Alle de frie kveldene er fylt opp. Fjern en aktivitet først."
+    assert job["campaign_shift"] == "For mange timer: du kan jobbe høyst 173 t i august."
+    setup = with_section(october, Stub(gift_done=False))
+    job, plan = locks(setup)
+    assert (
+        list(job.values())
+        == list(plan.values())
+        == ["Du kan planlegge kveldene når oppstarten er ferdig."] * 2
+    )
+    core = section(october, GameCore)
+    ended = with_section(october, core.model_copy(update={"status": "completed"}))
+    job, plan = locks(ended)
+    assert (
+        list(job.values())
+        == list(plan.values())
+        == ["Livet er ferdig, så du kan ikke planlegge kveldene."] * 2
+    )
 
 
 def test_next_months_previews_count_the_shifts_placed_this_month() -> None:

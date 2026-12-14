@@ -2351,13 +2351,14 @@ MONEY_BSU_PLACEHOLDERS: dict[str, frozenset[str]] = {
 # The spending level's texts in the bank and the month summary (Story 3.3), none with a
 # placeholder: each level's name, its example purchases below and from `own_bills_age`
 # (never an activity kind), and the summary's line in the month the player starts paying
-# their own bills.
+# their own bills, with its variant for a moped owner, who pays no ticket (C1, #529).
 # A key has at most two parts, so a level's name is `spending.<level>` and its examples
 # `examples.<level>_<age>`.
 MONEY_SPENDING_KEYS: tuple[str, ...] = (
     *(f"spending.{level}" for level in get_args(SpendingLevel)),
     *(f"examples.{level}_{age}" for level in get_args(SpendingLevel) for age in ("young", "adult")),
     "summary.bills",
+    "summary.bills_moped",
 )
 
 # The life-goal card in the bank (Story 3.6, rule 13), each with the placeholders its view

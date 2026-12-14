@@ -1,0 +1,9 @@
+# Hjem's month summary «Hva gikk pengene til?»: T-201's line for a moped owner, who pays
+# no ticket in the month they turn 18 (rule 14, C1 in #529). The line follows the ledger, so
+# it never says the player owns a moped now (one sold after the month step). A draft.
+id: T-980
+version: 1
+kind: money
+key: summary.bills_moped
+placeholders: []
+text: "Fra nå betaler du mobilen selv. Med moped trenger du ikke månedskort."

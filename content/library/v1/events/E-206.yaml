@@ -1,4 +1,6 @@
 # Story 8.6 (draft, NFR-8): a one-off evening's pay, no job (`pay_babysitting_evening`).
+# H3 (#529, 2026-12-14): draft `ending_text` on option 0 (one-off pay), so the ending's
+# tip fits the amount; for the content lead.
 id: E-206
 version: 1
 type: regular
@@ -20,6 +22,7 @@ options:
     social: -2
     result: Du passet barna til naboen.
     marker: Barnevakt
+    ending_text: Småjobber gir penger her og nå, men de kommer ikke hver måned.
   - text: Si nei og holde på planene med vennene
     stress: -1
     social: 3

@@ -1,5 +1,7 @@
 # Year 4 (age 18), Story 8.9: one driving lesson before the car licence, blocked once
 # the player has it (Story 8.5). A draft the group may polish (NFR-8).
+# H3 (#529, 2026-12-14): draft `ending_text` on option 0 (a one-off cost), so the ending's
+# tip fits the amount; for the content lead.
 id: E-334
 version: 1
 type: regular
@@ -24,6 +26,7 @@ options:
     result: Du tok din første kjøretime.
     marker: Kjøretime
     tip: Spør trafikkskolen hva hele lappen koster, ikke bare én time.
+    ending_text: Hver kjøretime er en del av prisen på lappen, så spør hva hele lappen koster.
   - text: Øvelseskjøre med mamma i helgene
     stress: 1
     social: 1

@@ -347,6 +347,7 @@ The review rested on three lenses (adversarial, edge-case, verification-gap). Th
 - source_spec: `.docs/implementation-artifacts/spec-3-3-pay-my-costs-and-choose-how-much-i-spend.md`
   summary: For Story 8.3: `summary.bills` (T-201) always names «mobilen og månedskortet», which is wrong for a player who owns a moped in the month they turn 18, once `owns_moped` gets a provider (no ticket is charged then).
   evidence: PR review of Story 3.3, 2026-12-10. `owns_moped` is false until 8.3, so the text is right today; 8.3 needs a moped variant or a text without the ticket.
+  resolved: 2026-12-14 by `spec-fiks-c1-regningslinje-moped.md` (C1, #529). `build_bills_row` shows T-980 (`summary.bills_moped`, mobile only) when the month's ledger holds no `system:transport` charge, and T-201 when it does; both libraries.
 
 ## Deferred from: spec-5-3-unlock-options-as-i-grow-up.md (2026-12-10)
 
@@ -686,3 +687,9 @@ The review rested on three lenses (adversarial, edge-case, verification-gap). Th
 - source_spec: `.docs/implementation-artifacts/spec-gh-549-kjop-laast-grunn.md`
   summary: In the thread, an answer still trying («Prøver fortsatt …») has no «Prøv igjen» on screen (`JobOffer`, `GiftMopedOffer`, and `OptionCard`'s no-sheet take).
   evidence: `PhoneStatus.tsx` renders no `ChromeLine` with `retryNow`, and the offline bar hides its retry while an action is pending.
+
+## Deferred from: spec-fiks-h3-sluttips-engangsbelop.md (2026-12-14)
+
+- source_spec: `.docs/implementation-artifacts/spec-fiks-h3-sluttips-engangsbelop.md`
+  summary: Only one-off pay under `wages_and_hours` is guarded; a new event with a sale or a big one-off purchase and no `ending_text` gets the mechanism's general tip («Små kjøp hver uke …», «Litt mindre forbruk hver måned …») again with no failure.
+  evidence: H3 review. A guard needs a rule for what counts as big or a sale (an amount threshold, or a field), which is a content decision; until then the authoring rule is to write `ending_text` on such options.

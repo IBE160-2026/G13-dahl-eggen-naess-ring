@@ -375,7 +375,7 @@ action_items:
       without the ticket, chosen in build_bills_row by owns_moped, with a test, and
       add a resolved line to deferred-work.md:344-346 (R1)."
     owner: "SE"
-    status: open
+    status: done
     ref: ".docs/implementation-artifacts/epic-3-retro-2026-12-13.md"
   - id: "epic-3-retro-item-32-c2-decide-how-the-life-goal-card-shows-a"
     epic: 3
@@ -400,7 +400,7 @@ action_items:
       reaches a year with a moped expense (U-002 to U-005), and sells the moped before
       its month so that U-001 is charged (R3)."
     owner: "SE"
-    status: open
+    status: done
     ref: ".docs/implementation-artifacts/epic-3-retro-2026-12-13.md"
   - id: "epic-3-retro-item-35-c5-write-into-bmad-build-auto-s-loop-rul"
     epic: 3
@@ -474,7 +474,7 @@ action_items:
     action: "F6: Give /jobb's shift rows the plan's lock reason, so «Til planen» doesn't
       lead to a shift that can't be placed (R2)."
     owner: "SE"
-    status: open
+    status: done
     ref: ".docs/implementation-artifacts/epic-6-retro-2026-12-13.md"
   - id: "epic-8-retro-item-44-h1-decide-how-fr-17-s-at-least-3-follow"
     epic: 8
@@ -498,7 +498,7 @@ action_items:
       tip doesn't fit, starting with the one-off pay in E-247 and E-367 (T-431 says
       monthly wage) (R3)."
     owner: "SE"
-    status: open
+    status: done
     ref: ".docs/implementation-artifacts/epic-8-retro-2026-12-13.md"
   - id: "epic-8-retro-item-47-h4-make-the-content-check-refuse-a-room"
     epic: 8
