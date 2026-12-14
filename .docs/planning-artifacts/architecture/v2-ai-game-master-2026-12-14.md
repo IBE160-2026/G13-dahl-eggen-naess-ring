@@ -128,7 +128,9 @@ The players are 15 to 20, so these are conditions for V2 and not nice-to-haves.
 ## 8. Cost and speed
 
 - **Speed (NFR-10).** The call runs in the background during the month before (§3), so "Continue" is as fast as in the MVP. The month timing gate in CI is unchanged, because the engine path doesn't call the AI.
-- **Cost (NFR-5).** One call per active month without a triggered event, about 60 months a life at most. Each playthrough gets a token budget. When it is spent, the rest of the life runs on the library (§6). The model is chosen by measurement: the quality of the rewritten text against the price per playthrough, on a fixed set of game states.
+- **Cost (NFR-5).** One call per active month without a triggered event, about 60 months a life at most. Each playthrough gets a token budget. When it is spent, the rest of the life runs on the library (§6).
+- **The model: Claude Haiku 5.5** (`claude-haiku-5-5`), *decided by the group 2026-12-14*. Rewriting a short event text is a small task, and Haiku is the cheapest Claude model: $0.10 per million input tokens and $0.50 per million output tokens (Anthropic's list price, November 2026). With about 3,000 tokens in and 1,000 out per call, a life of about 50 calls costs about $0.03, and a test round of 30 lives about $1. The quality set (§10) confirms the choice before the AI is switched on outside `local`; if Haiku falls short there, the group picks again.
+- **Model settings.** Effort `low`, set explicitly, since Haiku 5.5's default is `medium`. Whether thinking is turned off at that level is decided with the quality set. Haiku 5.5 has no server-side fallback when it refuses a request, so a refusal counts as a failed check, and the library is used (§6).
 - **Caching.** The AI's instructions and the description of the rules are the same for every call, so they are sent first and cached; only the summary and the candidates change.
 
 ## 9. What changes in the code
@@ -159,8 +161,9 @@ Mostly additions; the MVP paths stay.
 1. **Text approval.** Today every game text is approved by PR. Rewritten texts can't be. Is the check in §4 plus the content filter enough, or should the AI only be allowed to rewrite items the group has marked as safe to rewrite?
 2. **Bridge lines:** on from the start, or after the rewrites have been followed for a while?
 3. **Privacy:** the update to NFR-3's player information and the privacy review (#24) for a new processor serving minors.
-4. **Budget:** the cost limit per playthrough, and what that means for the "low cost" goal in NFR-5.
-5. **Process:** V2 starts with a new PRD version and an AD in the spine for the AI adapter (this note is the input), and then epics and stories, as the MVP did.
+4. **Budget:** the cost limit per playthrough, and what that means for the "low cost" goal in NFR-5. With Haiku 5.5 (§8) a whole life costs about $0.03, so the limit is mostly a guard against errors.
+5. **Provider:** the Anthropic API directly, or a reseller such as Runware. A reseller adds a second processor of the players' data to NFR-3's list, and Runware's zero data retention doesn't cover Claude text models (its own pages, 2026-12-14). Either way, the terms and the data processing agreement are checked before the AI is switched on outside `local`.
+6. **Process:** V2 starts with a new PRD version and an AD in the spine for the AI adapter (this note is the input), and then epics and stories, as the MVP did.
 
 ## 12. Trace
 
