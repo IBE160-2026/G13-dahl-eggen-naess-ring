@@ -590,5 +590,5 @@ frontend/
 | Privacy review for go-live (#24), including log residency beyond the playtest | Team, before go-live | Out of the school project's scope (PRD §4.3); the playtest's log residency is accepted and disclosed (AD-14) |
 | Backups | Team, before go-live | Playtest data is short-lived and deleted after analysis, so no backup service is set up for the MVP |
 | Zero-downtime deploys | Team, before go-live | The playtest accepts a short restart; the team doesn't deploy during playtest hours |
-| V2: storing generated content with the playthrough | V2 | AD-5's JSONB state and AD-8's single selection step leave room; nothing is built now |
+| V2: storing generated content with the playthrough | V2 | AD-5's JSONB state and AD-8's single selection step leave room; nothing is built now. The proposed hybrid model (the AI chooses and tells, the library and engine decide) is in [v2-ai-game-master-2026-12-14.md](../v2-ai-game-master-2026-12-14.md) |
 | Minigames, including the driving game (FR-51) | V2 (#51, 2026-11-23) | The MVP has none, and the licences are a payment only (FR-28). When they come, they are one saved answer per request, with solutions never in the view |
