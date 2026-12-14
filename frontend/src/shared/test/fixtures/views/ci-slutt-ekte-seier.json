@@ -893,12 +893,14 @@
       "items": [
         {
           "id": "campaign_shift",
+          "locked_reason": null,
           "meta": "5 t · +975 kr lønn i desember",
           "placed": false,
           "title": "Kampanjevakt"
         },
         {
           "id": "stocktaking",
+          "locked_reason": null,
           "meta": "6,5 t · +1 268 kr lønn i desember",
           "placed": false,
           "title": "Varetelling"
