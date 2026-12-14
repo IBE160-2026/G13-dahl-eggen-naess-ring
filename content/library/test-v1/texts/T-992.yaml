@@ -6,4 +6,4 @@ version: 1
 kind: ending
 key: loss.debt
 placeholders: []
-text: "Gjelden var over grensen for hvor mye du kan skylde de to siste månedene."
+text: "Gjelden var over grensen for hvor mye du kan skylde ved slutten av begge de to siste månedene."

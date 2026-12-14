@@ -6,4 +6,4 @@ version: 1
 kind: ending
 key: loss.below_zero
 placeholders: []
-text: "Brukskontoen var i minus de to siste månedene."
+text: "Brukskontoen var i minus ved slutten av begge de to siste månedene."

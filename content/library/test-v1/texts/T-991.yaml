@@ -6,4 +6,4 @@ version: 1
 kind: ending
 key: loss.missed_minimum
 placeholders: []
-text: "Minstebeløpet på kortet var ikke betalt de to siste månedene."
+text: "Minstebeløpet på kortet var ikke betalt ved slutten av begge de to siste månedene."

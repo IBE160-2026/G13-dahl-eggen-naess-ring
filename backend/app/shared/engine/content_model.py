@@ -2756,7 +2756,8 @@ REQUIRED_TEXT_KEYS: dict[str, tuple[str, ...]] = {
     # whether ending wellbeing reached the threshold), the two mirrors' text alternatives,
     # the facts card's sub lines and wellbeing label, the past-tense statuses by band, and
     # the note naming a trigger first true at the end of month 60 (Epic 7 adds the card's
-    # and the loans' notes). Story 4.5 adds the three choices that mattered most
+    # and the loans' notes) and, on a loss, the triggers behind it (#378 point 2). Story 4.5
+    # adds the three choices that mattered most
     # (`ENDING_CHOICE_KEYS`), their tips by mechanism and sign (`ENDING_TIP_KEYS`) and the
     # lines added after review (`ENDING_REVIEW_KEYS`); the Epic 4 retro its own
     # (`ENDING_RETRO_KEYS`).
