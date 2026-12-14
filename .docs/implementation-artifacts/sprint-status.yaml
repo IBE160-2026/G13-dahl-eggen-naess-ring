@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 11-26-2026 14:41
-last_updated: 12-14-2026 11:09
+last_updated: 12-14-2026 21:30
 project: IBE160-G13
 project_key: NOKEY
 tracking_system: file-system
@@ -139,6 +139,17 @@ development_status:
   10-5-log-in-as-a-test-player-close-to-each-ending: done
   10-6-clean-up-after-the-playtest: backlog
   epic-10-retrospective: optional
+
+  # Epic 11 added by correct course 2026-12-14 (sprint-change-proposal-2026-12-14.md): V2, AI off by default
+  epic-11: backlog
+  11-1-show-a-stored-event-in-rewritten-words: backlog
+  11-2-let-a-prepared-pick-decide-the-drawn-event: backlog
+  11-3-check-a-rewritten-event-against-its-original: backlog
+  11-4-prepare-next-months-event-in-the-background: backlog
+  11-5-get-the-library-event-whenever-the-ai-fails: backlog
+  11-6-ask-claude-haiku-5-5-for-the-pick-and-the-words: backlog
+  11-7-read-the-ais-answers-and-decide-on-switching-it-on: backlog
+  epic-11-retrospective: optional
 action_items:
   - id: "epic-1-retro-item-1-a1-add-a-pre-merge-check-the-pr-template"
     epic: 1
