@@ -28,3 +28,31 @@ Dahl ba om status i BMAD (bmad-help) og om en sjekk av hva repoet mangler mot se
 - Minsteversjonene for Docker i README har ingen kilde og må sjekkes (#596).
 - Statuslinja må oppdateres når #578 er merget, og playtest-punktet utdypes ut fra dokumentet Dahl sender om tidsutfordringen (#597).
 - PR #578 (playtesten avlyst) må merges før innleveringen. Ellers sier PRD-en på main fortsatt at playtesten kjøres (#568).
+
+## 2026-12-14 kl. 22:19 — Myggsaa
+
+### Oppgave
+Fortsettelse: Dahl ba om 5–6 skjermbilder til, om kilder for minsteversjonene av Docker (#596) og om en kommentar på PR #578 om at det er avtalt med gruppa at playtesten ikke blir kjørt. Dahl merget selv #578. PR #595 skal merges automatisk når CI er grønn, med «live med gruppa 14.12.2026» i review-linja (Dahls beskjed).
+
+### Plan
+- Skjermbilde-agenten tok seks bilder til uten å lagre noe på serveren. Skriptet blokkerte alle skrivekall til `/api` utenom innloggingen.
+- En subagent fant kildene for Docker-versjonene og rettet README.
+- Main (med #578) ble merget inn i grenen, og så ble statuslinja oppdatert og galleriet lagt inn.
+
+### Resultat
+- **Docker-kildene (ea3f1603):**
+  - Engine 25: Dockerfile-referansen, «requires Docker Engine version 25.0 or later».
+  - Compose 2.24.0: release v2.24.0, «Add support for start_interval». Tallet var feil før (2.20.2).
+  - Desktop 4.27.0: release notes, med Compose v2.24.3 og Engine v25.0.0.
+  - PR #595 lukker #596.
+- **Kommentar på #578** om at beslutningen er avtalt med hele gruppa: https://github.com/IBE160-2026/G13-dahl-eggen-naess-ring/pull/578#issuecomment-7714196366
+- **Merge av main** inn i `docs/readme-sensor` (6cfde4b9), uten konflikt.
+- **e3a16aca:**
+  - Galleri med seks nye bilder i `docs/skjermbilder/`: `hendelse-mobil`, `penger-mobil`, `plan-mobil`, `jobb-mobil`, `aaret-desktop` og `slutt-desktop`. Sluttbildet viser tapsslutten til `ci-ferdig`.
+  - Statuslinja følger sprint-status etter #578: 1.9 er demomiljøet og til review, 10.3 er done, og 10.4 og 10.6 gjenstår.
+  - Kommentar i #597 om at denne halvdelen er gjort.
+- **PR #595:** review-linja er satt til «live med gruppa 14.12.2026», og sjekklista er oppdatert.
+
+### Åpne punkter
+- Playtest-punktet under «Endret fra proposal» skal utdypes ut fra dokumentet Dahl sender om tidsutfordringen (#597).
+- Review-linja i PR #578 står fortsatt tom. Gruppa fyller inn datoen hvis den vil.
