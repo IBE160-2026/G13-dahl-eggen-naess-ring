@@ -507,7 +507,7 @@ action_items:
       (R5)."
     owner: "Myggsaa"
     status: done
-    done_by: "ae6eef65 (#288)"
+    done_by: "#530 (ae6eef65, #288)"
     ref: ".docs/implementation-artifacts/epic-8-retro-2026-12-13.md"
   - id: "epic-8-retro-item-48-h5-until-the-freeze-a-content-pr-s-check"
     epic: 8
