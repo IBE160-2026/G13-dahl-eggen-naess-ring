@@ -270,6 +270,7 @@ def test_the_thread_and_the_bank_show_the_same_option() -> None:
             ],
             "confirm_label": "Kjøp",
         },
+        "locked_reason": None,
     }
 
 
@@ -278,6 +279,36 @@ def test_a_finished_life_shows_the_option_locked() -> None:
     assert listed is not None and (listed.status, listed.locked) == ("available", True)
     # #382: a locked row opens no confirm sheet.
     assert listed.confirm is None
+    # #549: the button says why.
+    assert listed.locked_reason == "Livet er ferdig, så du kan ikke kjøpe noe."
+
+
+def test_the_setup_open_shows_the_option_locked_with_why() -> None:
+    """#549: an available option in the start's setup is locked with the engine's reason,
+    in the bank and in the offer's thread, and opens no confirm sheet."""
+    phone = _phone(_state(44, gift_done=False))
+    for shown in (_listed(phone), _thread(phone)):
+        assert shown is not None
+        assert (shown.status, shown.locked, shown.confirm) == ("available", True, None)
+        assert shown.locked_reason == "Du kan kjøpe når oppstarten er ferdig."
+
+
+def test_a_finished_life_wins_over_the_setup() -> None:
+    listed = _listed(_phone(_state(50, gift_done=False, status="completed")))
+    assert listed is not None
+    assert listed.locked_reason == "Livet er ferdig, så du kan ikke kjøpe noe."
+
+
+@pytest.mark.parametrize("gift_done", [True, False])
+def test_another_status_has_no_locked_reason(gift_done: bool) -> None:
+    """#549: only an available option carries `locked_reason`; the other locked statuses keep
+    `status_text` as their reason, also in the setup."""
+    short = _listed(_phone(_state(50, current=29_999, savings=30_000, gift_done=gift_done)))
+    early = _listed(_phone(_state(43, offer_in=None, gift_done=gift_done)))
+    assert short is not None and (short.status, short.locked_reason) == ("missing_money", None)
+    assert early is not None and (early.status, early.locked_reason) == ("locked", None)
+    expired = _thread(_phone(_state(57, gift_done=gift_done)))
+    assert expired is not None and (expired.status, expired.locked_reason) == ("expired", None)
 
 
 # --- the confirm sheet (#382): every paid purchase asks once ----------------------------------

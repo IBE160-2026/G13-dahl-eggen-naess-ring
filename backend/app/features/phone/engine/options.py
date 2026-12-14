@@ -45,7 +45,9 @@ month.
 (`MessageRowView.option`) and, from Story 6.3, the job view. Its figures come from
 `format_kroner`; the texts hold none. An available option that costs money carries its
 confirm sheet (#382, `open_options.purchase_confirm`): the button opens it, and only its
-own button sends `take_option`.
+own button sends `take_option`. An available option the player can't act on now (the
+start's setup open, or a finished life) carries why in `locked_reason` (#549, UX-DR11), as
+`money` and `credit` do; a finished life wins over the setup.
 
 Story 6.3: the jobs (`WORK_OPTIONS`, with Story 6.4's summer job) are taken with `work`'s
 `take_job`, which starts the job next month with its terms, so `take_option` refuses them
@@ -113,6 +115,11 @@ OWN_ACTION_OPTIONS: frozenset[str] = frozenset({*WORK_OPTIONS, "credit_card", MO
 
 OptionStatus = Literal["locked", "available", "missing_money", "blocked", "taken", "expired"]
 
+# Why an available option's button is locked (#549, UX-DR11; EXPERIENCE «Open options»):
+# a finished life, or the start's setup. `belongings` has its own copy (AD-21).
+LOCKED_ENDED = "Livet er ferdig, så du kan ikke kjøpe noe."
+LOCKED_SETUP = "Du kan kjøpe når oppstarten er ferdig."
+
 
 class TakeOptionAction(ActionModel):
     """Take the open option `option` (its FR-18 option name) now."""
@@ -162,6 +169,10 @@ class OptionView(BaseModel):
     # The confirm sheet the button opens (#382): set while the option can be taken now
     # (`available`, not `locked`) and costs money; None otherwise.
     confirm: PurchaseConfirmView | None = None
+    # Why an available option's button is locked (#549): `LOCKED_ENDED` on a finished life,
+    # else `LOCKED_SETUP` while the setup is open; None otherwise (the other locked statuses
+    # have `status_text` as their reason).
+    locked_reason: str | None = None
 
 
 def _goal(facts: Mapping[str, object]) -> LifeGoal | None:
@@ -248,6 +259,16 @@ def can_act(state: BaseModel, facts: Mapping[str, object]) -> bool:
     return section(state, GameCore).status == "active" and bool(facts.get("gift_done"))
 
 
+def _locked_reason(state: BaseModel, facts: Mapping[str, object]) -> str | None:
+    """Why an available option can't be taken now (`can_act`'s two parts, #549): a finished
+    life before the setup; None when the player can act."""
+    if can_act(state, facts):
+        return None
+    if section(state, GameCore).status != "active":
+        return LOCKED_ENDED
+    return LOCKED_SETUP
+
+
 def option_view(
     state: BaseModel,
     library: LibraryVersion,
@@ -278,6 +299,7 @@ def option_view(
             if available and acting
             else None
         ),
+        locked_reason=_locked_reason(state, facts) if available else None,
     )
 
 

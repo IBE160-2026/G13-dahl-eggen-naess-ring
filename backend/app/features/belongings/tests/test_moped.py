@@ -487,6 +487,7 @@ def test_with_the_licence_and_money_both_rows_are_available_used_first() -> None
             ],
             "confirm_label": "Kjøp brukt moped",
         },
+        "locked_reason": None,
     }
     assert part.moped_offers[1].action_label == "Kjøp ny moped"
     assert part.moped is None
@@ -529,6 +530,44 @@ def test_short_of_money_a_row_says_what_it_lacks() -> None:
 def test_during_the_setup_or_after_the_life_the_rows_are_locked() -> None:
     for part in (_part(_state(16, gift_done=False)), _part(_state(16, status="completed"))):
         assert all(o.locked and o.confirm is None for o in part.moped_offers)
+
+
+ENDED = "Livet er ferdig, så du kan ikke kjøpe noe."
+SETUP = "Du kan kjøpe når oppstarten er ferdig."
+
+
+@pytest.mark.parametrize(
+    ("gift_done", "status", "reason"),
+    [
+        (False, "active", SETUP),
+        (True, "completed", ENDED),
+        # A finished life wins over the setup.
+        (False, "completed", ENDED),
+        (True, "active", None),
+    ],
+)
+def test_an_available_row_says_why_it_is_locked(
+    gift_done: bool, status: str, reason: str | None
+) -> None:
+    """#549 (UX-DR11): an available row the player can't act on carries the engine's reason."""
+    part = _part(_state(16, current=30_000, gift_done=gift_done, status=status))
+    assert [(o.status, o.locked_reason) for o in part.moped_offers] == [
+        ("available", reason),
+        ("available", reason),
+    ]
+
+
+@pytest.mark.parametrize(("gift_done", "status"), [(False, "active"), (True, "completed")])
+def test_another_status_has_no_locked_reason(gift_done: bool, status: str) -> None:
+    """#549: a locked, blocked or short row keeps `status_text` as its reason."""
+    for state in (
+        _state(12, current=30_000, gift_done=gift_done, status=status),
+        _state(13, current=30_000, licence=False, gift_done=gift_done, status=status),
+        _state(16, current=4_000, savings=5_000, gift_done=gift_done, status=status),
+    ):
+        offers = _part(state).moped_offers
+        assert offers and all(o.status != "available" for o in offers)
+        assert [o.locked_reason for o in offers] == [None, None]
 
 
 def test_with_no_item_there_are_no_rows() -> None:

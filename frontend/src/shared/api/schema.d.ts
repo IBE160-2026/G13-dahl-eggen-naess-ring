@@ -2148,6 +2148,8 @@ export interface components {
             /** Locked */
             locked: boolean;
             confirm?: components["schemas"]["PurchaseConfirmView"] | null;
+            /** Locked Reason */
+            locked_reason?: string | null;
         };
         /**
          * NicknameRequest
@@ -2201,6 +2203,8 @@ export interface components {
             /** Locked */
             locked: boolean;
             confirm?: components["schemas"]["PurchaseConfirmView"] | null;
+            /** Locked Reason */
+            locked_reason?: string | null;
         };
         /** OutcomeView */
         OutcomeView: {

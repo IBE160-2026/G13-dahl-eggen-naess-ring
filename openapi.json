@@ -5892,6 +5892,17 @@
                 "type": "null"
               }
             ]
+          },
+          "locked_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Locked Reason"
           }
         },
         "type": "object",
@@ -6049,6 +6060,17 @@
                 "type": "null"
               }
             ]
+          },
+          "locked_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Locked Reason"
           }
         },
         "type": "object",

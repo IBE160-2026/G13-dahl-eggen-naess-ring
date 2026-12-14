@@ -11,7 +11,9 @@
 // same view as the bank's row) with the tip and the engine's button; «Kjøp» sends
 // `take_option`, and after it the card shows the status «Kjøpt.» and takes focus. An
 // expired offer shows its status line instead of a button. #382: a paid option's button
-// opens its confirm sheet first, and only the sheet's button sends.
+// opens its confirm sheet first, and only the sheet's button sends. #549: the card gets no
+// `savingId`, since a tap that sends with no sheet says «Lagrer …» on its own button; in the
+// setup or a finished life «Kjøp» is locked with the engine's reason.
 //
 // A key the view doesn't hold (`/mobil/ukjent`, or a message from another life) shows
 // the not-found text with a link back to the inbox, and sends no request.

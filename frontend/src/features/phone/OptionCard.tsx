@@ -7,13 +7,16 @@
 // the engine's; only the announcement is chrome.
 //
 // By status: `available` has the engine's button («Kjøp»), locked like the bank's other
-// controls (offline, while an action saves) and when the view says `locked` (a finished
-// life or the setup); `locked` (before its month, «fra 18 år»), `missing_money` («Mangler
-// 12 000 kr») and `blocked` (the condition's line) have the button locked with the status
-// as its reason, so it can't be tapped (UX-DR31); `taken` and `expired` have no button,
-// only the status line. A tap sends `take_option{option}`, or the `action` the caller gives
-// (Story 8.3: the bank's moped rows send `buy_moped{model}`); on success «<name> er kjøpt.»
-// is announced and `onTaken` runs after the render. A refusal is the chrome line.
+// controls (offline, while an action saves, described by the offline bar or `savingId`);
+// in the setup or on a finished life the view's `locked_reason` («Du kan kjøpe når
+// oppstarten er ferdig.», «Livet er ferdig, så du kan ikke kjøpe noe.») is read with the
+// locked button (#549, UX-DR11), and it opens no sheet. `locked` (before its month, «fra 18
+// år»), `missing_money` («Mangler 12 000 kr») and `blocked` (the condition's line) have the
+// button locked with the status as its reason, so it can't be tapped (UX-DR31); `taken` and
+// `expired` have no button, only the status line. A tap sends `take_option{option}`, or the
+// `action` the caller gives (Story 8.3: the bank's moped rows send `buy_moped{model}`); on
+// success «<name> er kjøpt.» is announced and `onTaken` runs after the render. A refusal is
+// the chrome line.
 //
 // #382: an available option that costs money carries the engine's `confirm` part, and its
 // button opens a confirm sheet (DESIGN «Sheet»; EXPERIENCE «Open options») in place of
@@ -25,7 +28,9 @@
 // close it again, since the purchase keeps trying behind it. On a purchase the sheet closes
 // and `onTaken` runs (unless the player closed the sheet while it saved and moved on); any other answer (a refusal, a save the server gave up, a game changed
 // on another device) closes it too, since its message is the chrome line. An option with no
-// `confirm` (no price, such as the gift moped's «Ta imot») still sends on the tap. The
+// `confirm` (no price) still sends on the tap, and its own button then reads «Lagrer …»
+// (then «Prøver fortsatt …») until the answer, as the thread's other answers do (#549), so
+// the thread needs no `savingId`. The
 // option's name follows the label for a screen reader only when the label doesn't say it
 // already («Kjøp brukt moped»).
 import { useRouter } from "next/navigation";
@@ -91,6 +96,8 @@ export function OptionCard({
   const [confirming, setConfirming] = useState(false);
   // This card's purchase is out (sent from its sheet).
   const [buying, setBuying] = useState(false);
+  // This card's take is out (sent on the tap, with no sheet: #549).
+  const [taking, setTaking] = useState(false);
   // The player closed the sheet while its purchase was out (offline): they may have moved on.
   const closedWhileBuying = useRef(false);
   const root = useRef<HTMLLIElement & HTMLDivElement>(null);
@@ -122,9 +129,12 @@ export function OptionCard({
     if (fromSheet) {
       setBuying(true);
       closedWhileBuying.current = false;
+    } else {
+      setTaking(true);
     }
     const outcome = await sendAction(sent ?? { type: "take_option", option: option.option }, view);
     if (fromSheet) setBuying(false);
+    else setTaking(false);
     if (outcome === "logged-out") {
       router.replace(LOGGED_OUT_HREF);
       return;
@@ -161,21 +171,32 @@ export function OptionCard({
     </>
   );
   let action = null;
-  if (option.status === "available") {
-    const locked = offline || saving || option.locked;
+  if (option.status === "available" && option.locked_reason) {
+    // The setup or a finished life (#549): the engine's reason is read with the button.
+    action = (
+      <LockedButton
+        variant={variant === "card" ? "primary" : "secondary"}
+        reason={option.locked_reason}
+      >
+        {label}
+      </LockedButton>
+    );
+  } else if (option.status === "available") {
+    const locked = !taking && (offline || saving || option.locked);
     action = (
       <Button
         variant={variant === "card" ? "primary" : "secondary"}
+        saving={taking}
         locked={locked}
         aria-haspopup={confirm ? "dialog" : undefined}
-        aria-describedby={offline ? OFFLINE_BAR_ID : saving ? savingId : undefined}
+        aria-describedby={offline ? OFFLINE_BAR_ID : saving && !taking ? savingId : undefined}
         onClick={() => {
-          if (locked) return;
+          if (locked || taking) return;
           if (confirm) setConfirming(true);
           else void take(false);
         }}
       >
-        {label}
+        {taking ? (stillTrying ? STILL_TRYING_MESSAGE : SAVING_MESSAGE) : label}
       </Button>
     );
   } else if (LOCKED_BY_STATUS.has(option.status) && option.status_text) {

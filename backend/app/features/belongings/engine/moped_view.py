@@ -6,7 +6,9 @@ Stories 8.3 and 8.4): the bank's moped rows, the moped owned and the gift card. 
 `buy_moped{model}`: a row is locked before its month («fra 16 år»), blocked with the item's
 condition line (no moped licence), short of money («Mangler … kr»), or available. Its button
 names the model («Kjøp brukt moped», #382), and an available row carries the confirm sheet
-the button opens (`open_options.purchase_confirm`). The list
+the button opens (`open_options.purchase_confirm`). An available row the player can't act
+on now carries why in `locked_reason` (#549, UX-DR11), as `phone`'s options do: a finished
+life (`LOCKED_ENDED`) before the setup (`LOCKED_SETUP`). The list
 is empty while a moped is owned, and with no item or no FR-18 `moped` row for the goal.
 
 `moped` is the moped owned, or None: its name, its value now (what a sale gets this month)
@@ -64,6 +66,10 @@ from app.shared.engine.view import TEASER_AGE
 BELONGINGS_TEXTS = "belongings"
 # The statuses a buy row is listed with; `taken` and `expired` aren't listed.
 LISTED: frozenset[OfferStatus] = frozenset({"locked", "available", "missing_money", "blocked"})
+# Why an available row's button is locked (#549, UX-DR11): a finished life, or the start's
+# setup. The same lines as `phone`'s options, kept here since no slice imports another.
+LOCKED_ENDED = "Livet er ferdig, så du kan ikke kjøpe noe."
+LOCKED_SETUP = "Du kan kjøpe når oppstarten er ferdig."
 
 
 class MopedOfferView(BaseModel):
@@ -92,6 +98,9 @@ class MopedOfferView(BaseModel):
     # The confirm sheet the button opens (#382): set while the row can be bought now
     # (`available`, not `locked`).
     confirm: PurchaseConfirmView | None = None
+    # Why an available row's button is locked (#549): `LOCKED_ENDED` on a finished life,
+    # else `LOCKED_SETUP` while the setup is open; None otherwise.
+    locked_reason: str | None = None
 
 
 class OwnedMopedView(BaseModel):
@@ -203,6 +212,16 @@ def _status_text(library: LibraryVersion, shown: OfferState) -> str | None:
             return None
 
 
+def _locked_reason(state: BaseModel, facts: Mapping[str, object]) -> str | None:
+    """Why an available row can't be bought now (`can_act`'s two parts, #549): a finished
+    life before the setup; None when the player can act."""
+    if can_act(state, facts):
+        return None
+    if section(state, GameCore).status != "active":
+        return LOCKED_ENDED
+    return LOCKED_SETUP
+
+
 def _offers(vctx: ViewContext, state: BaseModel, library: LibraryVersion) -> list[MopedOfferView]:
     assert vctx.config is not None
     item = moped_item(library)
@@ -232,6 +251,9 @@ def _offers(vctx: ViewContext, state: BaseModel, library: LibraryVersion) -> lis
                     purchase_confirm(state, library, name, shown.price, label)
                     if shown.status == "available" and acting
                     else None
+                ),
+                locked_reason=(
+                    _locked_reason(state, vctx.facts) if shown.status == "available" else None
                 ),
             )
         )
