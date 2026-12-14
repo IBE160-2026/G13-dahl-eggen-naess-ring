@@ -21,6 +21,7 @@ context: []
 
 ## Implementation Notes
 
+- The build differs from the frozen Intent in two places, both from the review below: full evenings lock nothing on /jobb (so /jobb and the plan disagree on purpose there), and the lock is a small pill, not a `LockedButton`. The two notes after this one say why.
 - No new texts: the reasons are the plan's engine constants (`TOO_MANY_HOURS`, the plan's `LOCKED_SETUP`/`LOCKED_ENDED`), so /jobb shows the plan's words exactly. The job page's own controls keep their job-worded turn lock; both are true and name what is locked.
 - `plan_view._shift_lock` holds the lock once; the plan's `_shift` and the job view's `shift_locks` both call it. The job view passes no free-evening count, so full evenings lock nothing there (review finding: the plan is where the player removes an activity, so a locked link would be a dead end). A placed shift keeps only the turn lock, as in the plan; the row shows «I planen» first.
 - `Job.tsx`: a locked row keeps the small `.toPlan` pill (locked look, `aria-disabled`, describedby the reason and the title) and shows the reason as a meta line under the hours and pay, so locked and open rows line up. No `LockedButton`: its full button size and grid wrap would break the row.
@@ -42,6 +43,11 @@ Blind Hunter, 2026-12-14 (10 findings):
 - low, patched in part: `locks.get` → `locks[...]`. `shift_locks` with no offers is an empty dict, so no guard added.
 - low, rejected: no e2e for the locked row. The engine test plays the cases and Vitest checks the markup; a filled month in Playwright would need a new seed user.
 
-## Verification
+/code-review with fresh eyes, 2026-12-14 (reviewed b4239113, 4 findings, no correctness bugs):
+- minor, recorded: a shift over the cap is often one that would fit if another placed shift were removed in the plan, which is the same argument as for full evenings. It stays locked on /jobb: the reason is true, the plan locks it the same way, and «Til planen» would send the player to a locked row. Unlocking it when removing a placed shift would make room is a design choice for the group, not part of F6.
+- nit, patched: the frozen Intent still names `LockedButton` and «never disagree». The Intent stays as it is; the first Implementation Note now points out the two differences.
+- nit, patched: Story 6.7's Change Log entry was a heading that swallowed the 2026-12-11 bullet. It is now a dated bullet after it.
+- nit, patched: no test for full evenings and over the cap at once. `test_the_job_views_shift_rows_carry_the_plans_lock` now has it: the plan shows the full-evenings text, /jobb the cap.
+
 
 - Backend suite with the database (4121 passed), ruff, lint-imports (5 kept); frontend typecheck, lint, prettier, stylelint, vitest (1119 passed).

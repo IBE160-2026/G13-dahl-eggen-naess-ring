@@ -22,7 +22,7 @@ from app.features.work import contrib
 from app.features.work.engine.facts import steady_monthly_wage, tax_this_year
 from app.features.work.engine.income import SHIFT_CAUSE
 from app.features.work.engine.jobs import QuitJobAction
-from app.features.work.engine.plan import RemoveActivityAction
+from app.features.work.engine.plan import RemoveActivityAction, shifts_in
 from app.features.work.engine.section import (
     Job,
     MonthPlan,
@@ -489,6 +489,27 @@ def test_the_job_views_shift_rows_carry_the_plans_lock() -> None:
         == ("For mange timer: du kan jobbe høyst 173 t i august.")
     )
     assert job["stocktaking"] is None
+    # Full evenings and over the cap at once: the plan says the evenings are full, /jobb
+    # names the cap, since freeing an evening wouldn't make room for the shift (review of
+    # #557).
+    work = _work(august)
+    taken = {p.slot for p in shifts_in(work, 56)}
+    count = len(_view(august).plan.evenings)
+    rest = tuple(
+        PlannedActivity(slot=slot, activity=f"A-00{slot}", version=1, cost=0)
+        for slot in range(1, count + 1)
+        if slot not in taken
+    )
+    crowded = _with_work(
+        august,
+        plans=tuple(
+            p.model_copy(update={"placed": rest}) if p.month == 56 else p for p in work.plans
+        ),
+    )
+    job, plan = locks(crowded)
+    assert _view(crowded).plan.free == 0
+    assert plan["campaign_shift"] == "Alle de frie kveldene er fylt opp. Fjern en aktivitet først."
+    assert job["campaign_shift"] == "For mange timer: du kan jobbe høyst 173 t i august."
     setup = with_section(october, Stub(gift_done=False))
     job, plan = locks(setup)
     assert (

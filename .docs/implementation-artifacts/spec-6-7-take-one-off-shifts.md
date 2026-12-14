@@ -83,10 +83,8 @@ deferred: []
 
 ## Spec Change Log
 
-### 2026-12-14 — Fiks F6 (#529, Epic 6 retro R2)
-- `/jobb`'s shift rows now carry `locked_reason` from the plan's own lock (`plan_view._shift_lock`, through `shift_locks`): the turn lock or «For mange timer: …». «Til planen» is then a locked pill with the reason under the row's meta line. Full evenings lock nothing on /jobb, since the plan is where an activity is removed to make room. Why: the link sent the player to shifts the plan refused (401 of 1 936 rows in the retro's simulation). Spec: `spec-fiks-f6-vakt-laast-grunn.md`.
-
 - 2026-12-11 (implementation): restocking is 4 t, not 3 t, so the four shifts hold worked example 29c's two 4 h shifts at 15 (the source's other lengths are tuning values; the PRD addendum note says so). The grunnskole cap check covers every shift offered at 15 or 16 (`GRUNNSKOLE_LAST_AGE`), not only from 15. `plan._with_plan` became the public `with_plan` (keeps the month's shifts unless given), so `shifts.py` writes the plan through the one function. The kernel's handler test (`tests/test_kernel.py`) and the API's one-valid-request test (`tests/test_game_api.py`) gained a `place_shift` member with a prepared job and offer. /plan#jobb is read with `useSyncExternalStore` (see the review log).
+- 2026-12-14 (Fiks F6, #529, Epic 6 retro R2): `/jobb`'s shift rows now carry `locked_reason` from the plan's own lock (`plan_view._shift_lock`, through `shift_locks`): the turn lock or «For mange timer: …». «Til planen» is then a locked pill with the reason under the row's meta line. Full evenings lock nothing on /jobb, since the plan is where an activity is removed to make room. Why: the link sent the player to shifts the plan refused (401 of 1 936 rows in the retro's simulation). Spec: `spec-fiks-f6-vakt-laast-grunn.md`.
 
 ## Review Triage Log
 
