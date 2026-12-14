@@ -5,9 +5,11 @@
 // crisis starts next month with nothing pending. On /penger the band reads «Krise i …». On
 // /hjem the CTA opens the confirm sheet (#434), and «Fortsett likevel» continues into the
 // crisis month: the crisis step's h1 (the event's title) takes focus. «Ikke gjør noe nå»
-// ends the crisis, so its end screen's h1 takes focus; its «Fortsett» shows the hub. The
-// step and the end screen are checked at the four widths with axe, for horizontal scroll and
-// for the one live region.
+// ends the crisis, so its end screen's h1 takes focus; its «Fortsett» shows the hub. The step
+// and the end screen are checked at the four widths with axe, for horizontal scroll and for
+// the one live region. The crisis can land in any month (each life has its own seed): when
+// Hjem's month is December with nothing pending, the year end comes before the hub, both
+// before the CTA and after the crisis end, and the spec closes it (#579).
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import {
   expectNoHorizontalScroll,
@@ -21,6 +23,7 @@ import {
 type Shown = {
   status: string;
   pending: string;
+  year_end: boolean;
   playthrough_id: string | null;
   plan_version: number;
   calendar: { month: number } | null;
@@ -105,6 +108,19 @@ async function playIntoDebt(page: Page): Promise<Shown> {
   return shown;
 }
 
+/** Waits for the hub, closing the year end first when the view has one. The crisis can land
+ *  in any month, since each life gets its own seed, and in December with nothing pending Hjem
+ *  shows the year end before the hub (Story 4.1). Its «Fortsett» closes it in the page
+ *  session only, with no request (#579). */
+async function toHub(page: Page) {
+  const hub = page.getByRole("heading", { level: 1, name: /^Hjem, / });
+  if ((await current(page.request)).year_end) {
+    await expect(page.getByRole("heading", { level: 1, name: /^\d{4} er over$/ })).toBeFocused();
+    await page.getByRole("button", { name: "Fortsett", exact: true }).click();
+  }
+  await expect(hub).toBeFocused();
+}
+
 async function checkEveryWidth(page: Page) {
   for (const width of WIDTHS) {
     await page.setViewportSize({ width, height: 800 });
@@ -131,6 +147,7 @@ test("a crisis month: the band, the confirm sheet, the step, ignoring it and its
 
   // Hjem's CTA opens the confirm sheet; «Fortsett likevel» continues into the crisis.
   await page.goto("/hjem");
+  await toHub(page);
   await page.getByRole("button", { name: /^Fortsett til / }).click();
   const sheet = page.getByRole("dialog");
   await expect(sheet).toBeVisible();
@@ -161,9 +178,10 @@ test("a crisis month: the band, the confirm sheet, the step, ignoring it and its
   await expect(page.getByRole("heading", { level: 1, name: ended.heading })).toBeFocused();
   await checkEveryWidth(page);
 
-  // «Fortsett» closes it in the page session: the hub follows.
+  // «Fortsett» closes it in the page session: the hub follows (after the year end, when the
+  // crisis month is December).
   await page.getByRole("button", { name: "Fortsett", exact: true }).click();
-  await expect(page.getByRole("heading", { level: 1, name: /^Hjem, / })).toBeFocused();
+  await toHub(page);
   const after = await current(page.request);
   expect(after.pending).toBe("none");
   expect(requests.offOrigin).toEqual([]);
