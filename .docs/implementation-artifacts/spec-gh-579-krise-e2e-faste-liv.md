@@ -2,7 +2,8 @@
 title: 'gh-579: the crisis e2e runs both year-end branches on fixed seeded lives'
 type: 'bugfix'
 created: '2026-12-14'
-status: 'ready-for-dev'
+status: 'done'
+baseline_commit: '86ca96918475ba2a8e6d81dfadd45696100da96c'
 route: 'dispatch'
 review_loop_iteration: 0
 context:
@@ -51,11 +52,11 @@ Tighten `toHub` so `year_end` must equal "active, nothing pending, calendar mont
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `backend/app/features/life/seeds.py` -- add `CI_KRISE_I_DESEMBER`: `ignoring_crises` over `CI_HENDELSE_VALGT`, the eight events with `CI_EVENT_OPTIONS`, and 7 continues, from month 1 with `CI_CRISIS_MONTHS`. Targets: month 35, age 17, active, none, balance −11 680, savings 0. Add `CI_KRISE_I_JANUAR`: start, look, `gift(0)`, 3 continues, `choose(1)`, the events with options `(1, 1, 0, 2, 1, 0, 2, 0)`, and 8 continues. Targets: month 36, age 17, active, none, balance −358, savings 0. Add a comment on each that says why its month matters -- so both branches are fixed by a seed.
-- [ ] `frontend/src/shared/test/fixtures/views/ci-krise-i-{desember,januar}.json` -- rebuild the backend, then `seed` and `dump-view-fixtures` in the container -- needed by `copySeededLife`.
-- [ ] `frontend/e2e/krise.spec.ts` -- `Shown.calendar` gains `calendar_month` and `year`. `toHub` asserts `year_end === (active && none && calendar_month === 12)` and the h1 `${year} er over`. Add a test over both seeded lives: signup, `copySeededLife`, then the I/O rows, asserting the year-end branch was taken. Update the header -- to fix both branches.
-- [ ] `README.md` -- two CI rows.
-- [ ] `.docs/implementation-artifacts/spec-gh-579-krise-e2e-aarsslutt.md` -- Blind Hunter 2: change the verdict to "patched in spec-gh-579-krise-e2e-faste-liv", with the `copySeededLife` evidence.
+- [x] `backend/app/features/life/seeds.py` -- add `CI_KRISE_I_DESEMBER`: `ignoring_crises` over `CI_HENDELSE_VALGT`, the eight events with `CI_EVENT_OPTIONS`, and 7 continues, from month 1 with `CI_CRISIS_MONTHS`. Targets: month 35, age 17, active, none, balance −11 680, savings 0. Add `CI_KRISE_I_JANUAR`: start, look, `gift(0)`, 3 continues, `choose(1)`, the events with options `(1, 1, 0, 2, 1, 0, 2, 0)`, and 8 continues. Targets: month 36, age 17, active, none, balance −358, savings 0. Add a comment on each that says why its month matters -- so both branches are fixed by a seed.
+- [x] `frontend/src/shared/test/fixtures/views/ci-krise-i-{desember,januar}.json` -- rebuild the backend, then `seed` and `dump-view-fixtures` in the container -- needed by `copySeededLife`.
+- [x] `frontend/e2e/krise.spec.ts` -- `Shown.calendar` gains `calendar_month` and `year`. `toHub` asserts `year_end === (active && none && calendar_month === 12)` and the h1 `${year} er over`. Add a test over both seeded lives: signup, `copySeededLife`, then the I/O rows, asserting the year-end branch was taken. Update the header -- to fix both branches.
+- [x] `README.md` -- two CI rows.
+- [x] `.docs/implementation-artifacts/spec-gh-579-krise-e2e-aarsslutt.md` -- Blind Hunter 2: change the verdict to "patched in spec-gh-579-krise-e2e-faste-liv", with the `copySeededLife` evidence.
 
 **Acceptance Criteria:**
 - Given the compose stack is seeded, when `krise.spec.ts` runs, then each seeded life takes its year-end branch (asserted, not left to chance), and the random test still passes.
@@ -63,9 +64,30 @@ Tighten `toHub` so `year_end` must equal "active, nothing pending, calendar mont
 
 ## Implementation Notes
 
+- `backend/tests/kernel_order.txt` lists every seed scenario (`test_kernel.py`'s golden file), so it gains the two users; regenerated with `uv run python -m tests.test_kernel`.
+- The fixtures: the compose stack was rebuilt (`docker compose up -d --build --wait`), and its start-up seed added the two users. `dump-view-fixtures` ran from `backend/` on the host, not in the container: README says the container has no `frontend/`. The local database's older CI lives (from before later engine changes) dumped other fixtures that differ; those were restored with `git checkout`, and only the two new files are kept. `test_seed.py` confirms all fixtures equal a fresh dump.
+- `krise.spec.ts`: the path from the band to the hub after the crisis end is one function, `throughTheCrisis(page, month, widths)`, which returns whether the year end showed before the CTA and after the crisis end. The random test calls it with the width checks; the seeded test (one per life) without them, since the random test covers the widths, and asserts both flags with `toEqual`.
+- Checked in a replay: «ci-krise-i-desember» at month 35 is November 2028 with the band `now` («Krise i desember …») and `year_end` false; «ci-krise-i-januar» at month 36 is December 2028 with the band `now` («Krise i januar 2029 …») and `year_end` true. Its life opens no crisis before month 37 (no `crisis_choice` is needed).
+
 ## Spec Change Log
 
 ## Review Triage Log
+
+Three layers. Blind Hunter had 11 findings, Edge Case Hunter 1, and Verification Gap 0.
+
+- Edge Case 1, the year-end h1 locator `${year} er over` has no `exact: true`, so Playwright matches a substring and an h1 like «12028 er over» passes. The earlier review had anchored this (first spec, Blind Hunter 7): **low, patched** with `exact: true`.
+- Blind Hunter 1, the seeded tests never check the band's month: **false**. `throughTheCrisis` asserts `opened.calendar.month === month + 1` with `pending === "crisis_step"`, so a crisis that moved to another month fails at the CTA.
+- Blind Hunter 2, the year end is checked only against the API's own year, but the matrix fixes «2028 er over»: **low, patched**. The seeded test now asserts `before.calendar.year === 2028`.
+- Blind Hunter 3, the random test drops the `YearEnds` it gets back, which would help a later flake triage: **low, rejected**. This is extra diagnostics, not a defect. The seeded tests now pin both branches.
+- Blind Hunter 4, `throughTheCrisis` doesn't assert the preconditions its docstring names: **false**. Both callers assert them (`playIntoDebt`, and the seeded test's three `expect`s).
+- Blind Hunter 5, the header says "the second test" when the loop makes two tests: **low, patched** (reworded).
+- Blind Hunter 6, `CI_KRISE_I_DESEMBER` copies `CI_SISTE`'s actions instead of deriving from them: **low, rejected**. Each life's targets are checked on its own in `test_savings_cover`, so a drift fails loudly. Deriving one from the other would mean a refactor of `ignoring_crises` offsets.
+- Blind Hunter 7, `CI_KRISE_I_JANUAR` spells out `start(), look()` instead of using `*CI_GAVE`, and doesn't explain its option tuple or why it has no `ignoring_crises`: **low, patched** (`*CI_GAVE` and a comment).
+- Blind Hunter 8, this spec doesn't record that the e2e ran: **rejected**. The fix would edit this build's spec; the verification is recorded when the build is presented.
+- Blind Hunter 9, the fixtures task is ticked although the dump ran on the host: **rejected**. The fix would edit this build's spec, and Implementation Notes already records the deviation and why.
+- Blind Hunter 10, the first spec's Implementation Notes still describe the old `toHub` and say a run may miss the December branch: **low, patched** with a note that points here.
+- Blind Hunter 11, the CI seed time the two lives add isn't recorded: **maybe-false, rejected**. Two replays of 35–36 months against a 600 s limit would be low even if it were true. The CI log line «seed: finished in <n> s» settles it.
+- Blind Hunter 12, months 35 and 36 are hard-coded in four places: **low, rejected**. A changed seed fails loudly in `test_savings_cover` and `test_seed`. Reading the months from the fixture would add indirection.
 
 ## Verification
 

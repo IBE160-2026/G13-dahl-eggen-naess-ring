@@ -65,6 +65,8 @@ For CI og Vitest (spiller faste valg på testinnholdet `config/test-v1` og `libr
 | `ci-oppfolger@lifemode.test` | Oktober, Jonas gjør opp: en oppfølger av valget i juli venter, med «Tidligere valg» (#427). Raden i banken kommer når du har svart |
 | `ci-kort@lifemode.test` | Januar som 18-åring (måned 37), deltidsjobb og fast lønn, uten kredittkort. Sparepengene står i BSU-en (#413) |
 | `ci-aarsslutt@lifemode.test` | Desember det første året, årsslutten |
+| `ci-krise-i-desember@lifemode.test` | November som 17-åring (måned 35), brukskontoen i minus: krisen kommer i desember, og årsslutten kommer etter at krisen er over (#579) |
+| `ci-krise-i-januar@lifemode.test` | Desember som 17-åring (måned 36), brukskontoen i minus: årsslutten kommer før hjemskjermen, og krisen kommer i januar (#579) |
 | `ci-siste@lifemode.test` | Måned 60, siste måned |
 | `ci-ferdig@lifemode.test` | Livet er ferdig |
 
