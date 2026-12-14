@@ -33,7 +33,7 @@ options:
     social: 3
     result: Du betalte for billetten.
     marker: Betalt
-    ending_text: Møt selgeren og betal når du får billetten, så unngår du svindel.
+    ending_text: Møt selgeren og betal når du får billetten, så er det mye vanskeligere å bli svindlet.
   - text: Be om å møtes og betale når du får billetten
     stress: 1
     social: -1

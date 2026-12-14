@@ -190,11 +190,12 @@ def test_an_events_one_off_pay_has_its_own_ending_tip() -> None:
     """H3 (#529): an event's own money effect is a one-off amount, never a wage, so an
     option that pays money under `wages_and_hours` (the first mechanism) has its own
     `ending_text`; else the ending's tip would be T-431, «Lønn som kommer hver måned …»."""
-    missing = [
-        f"{event.id} option {index}"
+    paying = [
+        (f"{event.id} option {index}", option)
         for event in _events().values()
         if event.mechanisms[0] == "wages_and_hours"
         for index, option in enumerate(event.options)
-        if option.ending_text is None and _money(option) > 0
+        if _money(option) > 0
     ]
-    assert missing == []
+    assert paying, "no option pays money under wages_and_hours: the guard checks nothing"
+    assert [name for name, option in paying if option.ending_text is None] == []

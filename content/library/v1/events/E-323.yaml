@@ -44,7 +44,7 @@ options:
     social: 0
     result: Du betalte noen dager for sent og fikk purregebyr.
     marker: Purregebyr
-    ending_text: Betaler du etter fristen, kommer det et purregebyr på toppen.
+    ending_text: Betaler du etter fristen, kan det komme et purregebyr på toppen.
   - text: Sende klærne i retur
     effects:
       - kind: flag_clear

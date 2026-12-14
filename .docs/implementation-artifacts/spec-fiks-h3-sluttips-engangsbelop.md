@@ -21,11 +21,11 @@ context: []
 
 ## Implementation Notes
 
-- How the 22 options were found: a script listed the tip each Epic 8 option (E-2xx, E-3xx) would get from `_Texts.tip` (money effect sign → `tip.<mechanism>_cost/_gain`, 0 → `tip.wellbeing`), and each option with money was read against its tip. Options with no money get «Penger er ikke alt …», which fits; small purchases under `everyday_spending` keep «Små kjøp hver uke …», which fits; saving, card, loan, moped and unexpected-cost tips fit their options.
+- How the 22 options were found: a script listed the tip each Epic 8 option (E-2xx, E-3xx) would get from `_Texts.tip` (money effect sign → `tip.<mechanism>_cost/_gain`, 0 → `tip.wellbeing`), and each option with money was read against its tip. Options with no money get «Penger er ikke alt …», which fits; small purchases under `everyday_spending` keep «Små kjøp hver uke …», which fits; saving, card, loan, moped and unexpected-cost tips fit their options. The fresh-eyes review found three this sweep missed (E-282, E-334 and E-368, option 0 each), so 25 options in 21 events have drafts now; the frozen Approach lists the first 22.
 - Library v1 only (content PRs never touch test-v1). No version bump: v1 is unfrozen and `ending_text` is a text; no option, effect or id changed, so stored lives still fit.
 - Each touched event's header comment names its draft options; where the header says the event was approved, it adds that the approval doesn't cover the draft.
 - The ending tip reads only `ending_text` (an option's `tip` shows elsewhere), so E-281 option 0's ending text repeats its `tip`, and E-365's follows its teaching point.
-- `tests/test_content_for_freeze.py::test_an_events_one_off_pay_has_its_own_ending_tip`: an option paying money under `wages_and_hours` (first mechanism) has its own `ending_text`. It caught E-394, which the first list missed. Without the texts it fails on 9 options. A money effect must be typed (`MoneyParams`), so none is counted as 0 unseen.
+- `tests/test_content_for_freeze.py::test_an_events_one_off_pay_has_its_own_ending_tip`: an option paying money under `wages_and_hours` (first mechanism) has its own `ending_text`. It caught E-394, which the first list missed. Without the texts it fails on 7 options (E-206, E-247 ×2, E-288, E-367, E-381, E-394); it also fails if it finds no paying option at all. A money effect must be typed (`MoneyParams`), so none is counted as 0 unseen.
 - Verified after the review fixes: content check (0 errors, 0 failed gates, no WARN for v1), backend suite with the database (4121 passed), ruff.
 
 ## Review Triage Log
@@ -43,3 +43,12 @@ Blind Hunter, 2026-12-14 (13 findings):
 - false: status bookkeeping. The spec is finished in this commit.
 - low, patched: the header note was identical boilerplate; it now names each file's options and their kind.
 - low, patched: E-365 option 0 has a `tip` and an `ending_text` that differed with no reason given. The ending reads only `ending_text`; recorded above, and the text now follows the teaching point.
+
+/code-review with fresh eyes, 2026-12-14 (reviewed 9879197d, 7 findings, no engine issue; the guard and the content check were run on the PR head):
+- minor, patched: three one-off costs still got a tip that misses the option, though this spec said those tips fit: E-334 option 0 (a driving lesson got the vehicle running-costs tip), E-282 option 0 (paying extra on a gift card) and E-368 option 0 (a new jacket, where the teaching point is used or inherited). Each has a draft now; E-368's header says its approval doesn't cover it.
+- minor, patched: the spec said the guard fails on 9 options without the texts; it is 7.
+- nit, patched: E-323's tip stated the reminder fee as certain. Now «kan det komme et purregebyr».
+- nit, patched: E-242 «ta et stort kjøp fra bufferen» → «betale et stort kjøp med bufferen».
+- nit, patched: E-288 called the agreed pay a bonus, against the event's teaching point. Now «Avtal prisen før jobben starter, så vet begge hva du får betalt.»
+- nit, patched: E-240 «så unngår du svindel» promised too much. Now «så er det mye vanskeligere å bli svindlet».
+- nit, patched: the guard asserts it found at least one paying option, so it can't pass on nothing.

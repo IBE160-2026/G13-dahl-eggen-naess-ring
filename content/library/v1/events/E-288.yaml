@@ -35,7 +35,7 @@ options:
     social: 1
     result: Du fikk betalt for jobben.
     marker: Betalt
-    ending_text: Betaling for en enkelt jobb er en bonus, ikke en lønn du kan regne med.
+    ending_text: Avtal prisen før jobben starter, så vet begge hva du får betalt.
   - text: Si at denne jobben var gratis
     effects:
       - kind: flag_clear

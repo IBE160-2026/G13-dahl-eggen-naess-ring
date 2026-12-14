@@ -36,7 +36,7 @@ options:
     social: 4
     result: Du kjøpte en ny mobil.
     marker: Ny mobil
-    ending_text: Sparer du først, slipper du å ta et stort kjøp fra bufferen eller på kort.
+    ending_text: Sparer du først, slipper du å betale et stort kjøp med bufferen eller på kort.
   - text: Begynne å spare til en ny
     effects:
       - kind: flag_set

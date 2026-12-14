@@ -1,6 +1,8 @@
 # Year 3 (age 17), Story 8.8: a gift card that runs out (`price_shopping_trip` as the rest
 # paid for a dearer jacket). Replaced the ticket scam after /code-review on PR #456: 8.7's
 # E-240/E-241 tell that story. A draft the group may polish (NFR-8).
+# H3 (#529, 2026-12-14): draft `ending_text` on option 0 (a one-off cost), so the ending's
+# tip fits the amount; for the content lead.
 id: E-282
 version: 1
 type: regular
@@ -22,6 +24,7 @@ options:
     social: 4
     result: Du kjøpte jakken og betalte resten selv.
     marker: Ny jakke
+    ending_text: Et gavekort kan friste deg til å bruke mer enn det er verdt.
   - text: Bruke gavekortet på noe du trenger med en gang
     stress: -2
     social: 1
