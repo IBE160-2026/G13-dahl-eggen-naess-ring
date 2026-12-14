@@ -1847,6 +1847,8 @@ export interface components {
             meta: string;
             /** Placed */
             placed: boolean;
+            /** Locked Reason */
+            locked_reason: string | null;
         };
         /**
          * JobShiftsView
