@@ -357,6 +357,7 @@ MONEY_TEXTS: list[tuple[str, str, str]] = [
         for age in ("young", "adult")
     ),
     ("money", "summary.bills", "Nå betaler du regningene selv."),
+    ("money", "summary.bills_moped", "Nå betaler du mobilen selv."),
     # The automatic transfer's summary line (Story 3.4).
     ("money", "summary.cover", "Brukskontoen hadde ikke nok."),
     ("money", "summary.on_card", "på kortet"),
