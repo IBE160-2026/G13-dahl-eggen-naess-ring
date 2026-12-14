@@ -7,7 +7,7 @@ import { LiveRegion } from "@/shared/ui/LiveRegion/LiveRegion";
 
 export const metadata: Metadata = {
   title: { template: "%s · LifeMode", default: "LifeMode" },
-  description: "Lev fra 15 til 20, én måned om gangen.",
+  description: "Lev livet fra du er 15 år til du fyller 20 år, én måned om gangen.",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
