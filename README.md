@@ -36,7 +36,7 @@ Den godkjente proposalen er [product briefen slik faglæreren leste den 06.10.20
 
 ## Kjør appen
 
-Du trenger bare [Docker](https://docs.docker.com/get-docker/) med Compose v2, altså kommandoen `docker compose` (ikke den gamle `docker-compose`). Helsesjekkene i [`compose.yaml`](compose.yaml) bruker `start_interval`, som krever Docker Engine 25 eller nyere og Compose 2.20.2 eller nyere. Docker Desktop 4.27 eller nyere har begge. Ingen `.env`, nøkler eller passord.
+Du trenger bare [Docker](https://docs.docker.com/get-docker/) med Compose v2, altså kommandoen `docker compose` (ikke den gamle `docker-compose`). Helsesjekkene i [`compose.yaml`](compose.yaml) bruker `start_interval`, som krever Docker Engine 25 eller nyere ([Dockerfile-referansen](https://docs.docker.com/reference/dockerfile/#healthcheck)) og Compose 2.24.0 eller nyere ([v2.24.0](https://github.com/docker/compose/releases/tag/v2.24.0)). Docker Desktop 4.27.0 eller nyere har begge ([release notes](https://docs.docker.com/desktop/release-notes/#4270)). Ingen `.env`, nøkler eller passord.
 
 ```sh
 docker compose up
