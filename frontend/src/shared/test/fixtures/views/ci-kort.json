@@ -860,12 +860,14 @@
       "items": [
         {
           "id": "evening_shift",
+          "locked_reason": null,
           "meta": "4 t · +780 kr lønn i februar",
           "placed": false,
           "title": "Kveldsvakt"
         },
         {
           "id": "restocking",
+          "locked_reason": null,
           "meta": "4 t · +780 kr lønn i februar",
           "placed": false,
           "title": "Varepåfylling"

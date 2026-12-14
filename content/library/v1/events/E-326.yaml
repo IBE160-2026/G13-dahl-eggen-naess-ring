@@ -1,6 +1,8 @@
 # Year 4 (age 18), Story 8.9: the russedress, ordered in Vg3 before russetiden in the
 # spring of year 5 (Rule Set worked example 7: Vg3 is months 44-54), so 18y8m-19y3m; it
 # doesn't cover a whole year. A draft the group may polish (NFR-8).
+# H3 (#529, 2026-12-14): draft `ending_text` on option 0 (a one-off cost), option 1 (a
+# one-off cost), so the ending's tip fits the amount; for the content lead.
 id: E-326
 version: 1
 type: regular
@@ -25,6 +27,7 @@ options:
     social: 5
     result: Du bestilte en ny russedress.
     marker: Ny dress
+    ending_text: En dress du bruker noen uker, koster mye for hver gang du har den på.
   - text: Kjøpe en brukt dress på nett
     effects:
       - {kind: money, amount: -600, card_payable: true}
@@ -32,6 +35,7 @@ options:
     social: 4
     result: Du kjøpte en brukt russedress.
     marker: Brukt dress
+    ending_text: En brukt dress gjorde samme nytten for mye mindre penger.
   - text: Droppe dressen og være med på det som er gratis
     stress: 1
     social: -2

@@ -1,6 +1,8 @@
 # Year 5 (age 19), Story 8.10: a cheap jacket at the shopping-trip figure, half a month's
 # SIFO clothes budget for ages 14-17; the budget at 19 is a little higher, so this is a
 # sale price (/code-review of PR #460). Approved by the content lead (SE, #249, 2026-12-11).
+# H3 (#529, 2026-12-14): draft `ending_text` on option 0 (a one-off cost), so the ending's
+# tip fits the amount; for the content lead. The approval above doesn't cover it.
 id: E-368
 version: 1
 type: regular
@@ -21,6 +23,7 @@ options:
     social: 1
     result: Du kjøpte en ny jakke.
     marker: Ny jakke
+    ending_text: En brukt eller arvet jakke kunne gjort samme nytten for mindre penger.
   - text: Spørre mamma om du kan arve en jakke
     stress: 0
     social: 1

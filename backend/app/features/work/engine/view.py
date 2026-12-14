@@ -107,7 +107,7 @@ from app.features.work.engine.offers import (
     room_terms,
 )
 from app.features.work.engine.plan import shifts_in
-from app.features.work.engine.plan_view import shift_meta, shift_name
+from app.features.work.engine.plan_view import shift_locks, shift_meta, shift_name
 from app.features.work.engine.section import (
     ExtraShifts,
     Job,
@@ -359,6 +359,11 @@ class JobShiftView(BaseModel):
     meta: str
     # Placed in this month's plan: the row shows «I planen» instead of «Til planen».
     placed: bool
+    # Why the plan can't take it, in the plan's own words: the turn lock or «For mange
+    # timer: …» (F6, #529). «Til planen» is locked with it. Null when it can be placed, and
+    # when only the free evenings are full, since the plan is where one is freed. The row
+    # shows «I planen» when `placed`, whatever this says.
+    locked_reason: str | None
 
 
 class JobShiftsView(BaseModel):
@@ -902,7 +907,11 @@ def _work_offer(
 
 
 def _shifts_view(
-    work: WorkSection, month: int, library: LibraryVersion, config: ConfigVersion
+    work: WorkSection,
+    month: int,
+    library: LibraryVersion,
+    config: ConfigVersion,
+    locks: dict[str, str | None],
 ) -> JobShiftsView | None:
     offers = offered_in(work, month)
     if not offers:
@@ -918,6 +927,7 @@ def _shifts_view(
                 title=shift_name(library, offer.shift),
                 meta=shift_meta(offer.hours, pay, month, month, config),
                 placed=planned is not None,
+                locked_reason=locks[offer.shift],
             )
         )
     return JobShiftsView(
@@ -986,7 +996,7 @@ def build_job(vctx: ViewContext) -> JobPart | None:
         and any(
             offer.status == "open" and offer.locked_reason is None for offer in employer_offers
         ),
-        shifts=_shifts_view(work, month, library, config),
+        shifts=_shifts_view(work, month, library, config, shift_locks(state, vctx, config)),
     )
 
 
