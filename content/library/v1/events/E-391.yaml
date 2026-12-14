@@ -1,4 +1,5 @@
-# Fiks #488 (draft, NFR-8): the opener of the pair `club_trial` (E-392 follows 2-3 months
+# Fiks #488 (approved in the text review 2026-12-14, #567): the opener of the pair `club_trial`
+# (E-392 follows 2-3 months
 # later, when the free trial month is over). Ages 15-17, and both options are free.
 # Joining the trial sets `club_trial`; a no opens nothing.
 id: E-391

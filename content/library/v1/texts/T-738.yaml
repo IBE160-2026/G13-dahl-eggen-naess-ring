@@ -1,4 +1,6 @@
-# The line after the true triggers in month 60 when none of them held at the end of month 59: it gives no loss, and the summary names it (FR-41, review of #430). (Story 7.5.) A draft the group may polish.
+# The line after the true triggers in month 60 when none of them held at the end of month 59:
+# it gives no loss, and the summary names it (FR-41, review of #430). (Story 7.5.) Approved in
+# the text review 2026-12-14 (#567).
 # Fiks (#569, 2026-12-14): «når livet er slutt» → «når spillet er slutt», like the end texts.
 id: T-738
 version: 1

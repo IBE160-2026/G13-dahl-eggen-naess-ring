@@ -1,5 +1,6 @@
 # A paid purchase's confirm sheet (#382): the current account pays what it has and
-# savings cover the rest (FR-45). The engine writes both amounts. A draft the group may polish.
+# savings cover the rest (FR-45). The engine writes both amounts. Approved in the text review
+# 2026-12-14 (#567).
 id: T-973
 version: 1
 kind: money

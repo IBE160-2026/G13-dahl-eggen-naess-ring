@@ -1,6 +1,6 @@
 # Invitation activity (FR-53, Fiks #488). It can be placed only in a month its invitation,
 # M-292, arrived. Free, so a player with NOK 0 can say yes to it.
-# A draft text the group may polish (NFR-8).
+# Approved in the text review 2026-12-14 (#567).
 id: A-032
 version: 1
 availability: invitation

@@ -1,4 +1,5 @@
-# Fiks #488 (draft, NFR-8): the follow-up of the pair `loan_ads` (after E-324): the
+# Fiks #488 (approved in the text review 2026-12-14, #567): the follow-up of the pair
+# `loan_ads` (after E-324): the
 # lender's marketing comes back after the click. Every option is free and moves no money:
 # a consumer loan is taken in the bank (FR-25), never from an event. E-mail and SMS
 # marketing needs consent (markedsføringsloven § 15), so the text says the player gave

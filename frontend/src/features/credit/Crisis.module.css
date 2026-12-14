@@ -99,7 +99,7 @@
   color: var(--color-ink-muted);
 }
 
-/* The card warning's 24px cobalt (i) on «det minste» (FR-31), as in CardWarning. */
+/* The card warning's 24px cobalt (i) on «minstebeløpet» (FR-31), as in CardWarning. */
 .info {
   display: inline-grid;
   flex: none;

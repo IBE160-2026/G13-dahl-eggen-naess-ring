@@ -1,5 +1,8 @@
 # Basic activity (FR-53, Story 6.1), activity catalogue v1 `a-fotballtrening` (#57).
-# The price is config's `price_football_training`, cited there. A draft text the group may polish.
+# The price is config's `price_football_training`, cited there. Approved in the text review
+# 2026-12-14 (#567).
+# Fiks (text review 2026-12-14): the name is shortened to «Fotballtrening»; the catalogue and
+# test-v1 keep «Fotballtrening i idrettslaget».
 id: A-007
 version: 1
 availability: basic
@@ -10,5 +13,5 @@ price: price_football_training
 card_payable: true
 stress: -3
 social: 3
-name: "Fotballtrening i idrettslaget"
-description: "Trening med laget i idrettslaget, betalt som en del av årsavgiften."
+name: "Fotballtrening"
+description: "Du trener med fotballaget ditt. Treningen er betalt gjennom årsavgiften."

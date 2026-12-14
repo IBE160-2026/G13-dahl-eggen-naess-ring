@@ -1,4 +1,5 @@
-# Fiks #488 (draft, NFR-8): the follow-up of the pair `skin_care_wait` (after E-246,
+# Fiks #488 (approved in the text review 2026-12-14, #567): the follow-up of the pair
+# `skin_care_wait` (after E-246,
 # `price_skin_care_set`), the choice to wait coming back. Two options are free (FR-17),
 # and its age runs to 19y11m, so a pushed-out follow-up is never dropped for its age.
 id: E-393

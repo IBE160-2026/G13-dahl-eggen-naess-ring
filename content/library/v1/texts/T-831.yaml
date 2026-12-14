@@ -1,6 +1,6 @@
 # Story 8.5: «Hvorfor?»: the rule behind the car's fuel (system cause `car_fuel`, FR-30). No
 # amount: the entry shows it. How it is paid follows `ledger.pay` with `card_use` (review of
-# PR #450). A draft the group may polish.
+# PR #450). Approved in the text review 2026-12-14 (#567).
 id: T-831
 version: 1
 kind: explain

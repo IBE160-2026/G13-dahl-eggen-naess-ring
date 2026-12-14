@@ -2,8 +2,9 @@
 # the game's hourly wage from 18 (`hourly_wage_rates`, 195.04), as `pay_extra_help_day`
 # is at 16 (/code-review of PR #460). Pay from a private person for work in the home is tax-free up to a yearly
 # limit per household (skatteetaten.no). Approved by the content lead (SE, #249, 2026-12-11).
-# H3 (#529, 2026-12-14): draft `ending_text` on option 0 (one-off pay), so the ending's
-# tip fits the amount; for the content lead. The approval above doesn't cover it.
+# H3 (#529, 2026-12-14): `ending_text` on option 0 (one-off pay), so the ending's
+# tip fits the amount; the approval above didn't cover it, the text
+# review 2026-12-14 (#567) did.
 id: E-367
 version: 1
 type: regular

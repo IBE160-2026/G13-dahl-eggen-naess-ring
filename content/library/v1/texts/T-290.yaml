@@ -1,6 +1,6 @@
 # The job view (surface 16, UX-DR19): the summer job's workplace (FR-18 row `summer_job`).
-# The hours, the rate and the pay are the engine's, beside it. (Story 6.4.) A draft the
-# group may polish.
+# The hours, the rate and the pay are the engine's, beside it. (Story 6.4.) Approved in the
+# text review 2026-12-14 (#567).
 id: T-290
 version: 1
 kind: work

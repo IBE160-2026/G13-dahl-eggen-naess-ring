@@ -1,4 +1,5 @@
-# Fiks #488 (draft, NFR-8): the follow-up of the pair `lent_bike` (after E-382,
+# Fiks #488 (approved in the text review 2026-12-14, #567): the follow-up of the pair
+# `lent_bike` (after E-382,
 # `price_bike_tube_repair`). Two of its options are free (FR-17), and its age runs to
 # 19y11m, so a pushed-out follow-up is never dropped for its age.
 id: E-383

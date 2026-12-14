@@ -1,7 +1,8 @@
 # The car licence's offer (FR-18 row `car_licence`, offered in month 37; FR-30, FR-48,
 # FR-55; Story 8.5), from Mamma, when the family's gift draw missed. Blocked while the
 # licence is held, so a player the family gave it to never gets it. The item's card, with
-# its price and status, sits under the bubble in the thread. A draft the group may polish.
+# its price and status, sits under the bubble in the thread. Approved in the text review
+# 2026-12-14 (#567).
 id: M-180
 version: 1
 kind: offer

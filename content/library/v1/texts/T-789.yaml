@@ -1,4 +1,6 @@
-# «Hvorfor?»: the rule behind the payment plan's money (system cause `payment_plan`: the card balance moved into it, its instalments and its early payoff; rule 15, FR-45). (Story 7.8.) A draft the group may polish.
+# «Hvorfor?»: the rule behind the payment plan's money (system cause `payment_plan`: the card
+# balance moved into it, its instalments and its early payoff; rule 15, FR-45). (Story 7.8.)
+# Approved in the text review 2026-12-14 (#567).
 id: T-789
 version: 1
 kind: explain

@@ -1,7 +1,7 @@
 # Year 4 (age 18), Story 8.9: one driving lesson before the car licence, blocked once
-# the player has it (Story 8.5). A draft the group may polish (NFR-8).
-# H3 (#529, 2026-12-14): draft `ending_text` on option 0 (a one-off cost), so the ending's
-# tip fits the amount; for the content lead.
+# the player has it (Story 8.5). Approved in the text review 2026-12-14 (#567).
+# H3 (#529, 2026-12-14): `ending_text` on option 0 (a one-off cost), so the ending's
+# tip fits the amount.
 id: E-334
 version: 1
 type: regular

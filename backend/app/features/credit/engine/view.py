@@ -35,7 +35,7 @@ Story 7.6 adds `card.warning` while the month's card warning waits for its answe
 UX-DR27): the reason as the heading (`couldnt` or `chose`, never scolding), a teaching
 line, the facts card (the bill, this month's interest, what is owed after it, the yearly
 rate, and the minimum-only months, total and interest of the bill's balance, as worked
-example 7 counts them) with the (i) on «det minste» and its sheet, and the options
+example 7 counts them) with the (i) on «minstebeløpet» and its sheet, and the options
 possible now with what each does. The amounts are the stored bill's, so purchases later
 in the month don't move them; the yearly rate and the minimum-only payoff read the pinned
 config's card rate (AD-6), which stays the same for the whole life. The scene's alt text
@@ -273,7 +273,7 @@ class CardResultView(BaseModel):
 
 
 class CardWarningInfoView(BaseModel):
-    """The (i) on «det minste» and its sheet: the button's label, the title and the text."""
+    """The (i) on «minstebeløpet» and its sheet: the button's label, the title and the text."""
 
     label: str
     title: str
@@ -631,7 +631,7 @@ def warning_rows(
 
 
 def warning_info(library: LibraryVersion) -> CardWarningInfoView:
-    """The (i) on «det minste» and its sheet."""
+    """The (i) on «minstebeløpet» and its sheet."""
     return CardWarningInfoView(
         label=_text(library, "warning.info_label"),
         title=_text(library, "mode.minimum"),

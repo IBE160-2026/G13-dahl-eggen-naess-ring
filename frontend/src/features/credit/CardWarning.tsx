@@ -4,7 +4,7 @@
 // when a card bill wasn't paid in full: the timeline (inert), the dimmed mirror, the reason
 // as the heading («Du kunne ikke betale hele kortregningen» or that the player chose to pay
 // part of it; never scolding, NFR-8), a teaching line, the facts card (the bill, this
-// month's interest, what is owed now, the yearly rate, and what paying only «det minste»
+// month's interest, what is owed now, the yearly rate, and what paying only «minstebeløpet»
 // takes, with an (i) that opens a sheet) and the options the engine says are possible now,
 // each with what it does under it. Every text and figure comes from the engine. A tap sends
 // the answer once; while it saves the option reads «Lagrer …» and keeps focus and every

@@ -3,7 +3,7 @@
 // path into a crisis month with card debt through the API: the first look, the last gift
 // option (the pengegave spent), the part-time job, each event's first unlocked option and
 // «Ikke gjør noe nå» on a card warning, to month 37 (January at 18 with a steady wage).
-// There it takes the card with «det minste», turns «Bruk kortet» on, sets high spending,
+// There it takes the card with «minstebeløpet», turns «Bruk kortet» on, sets high spending,
 // quits the job and puts what the current account and savings hold into the BSU (as far
 // as the year's cap reaches), so purchases go on the card and its bill can't be paid. It
 // continues (ignoring a crisis with no card debt) until a crisis step offers «Del opp hele
@@ -131,7 +131,7 @@ function next(shown: Shown): Record<string, unknown> | null {
   return { type: "continue", plan_version: shown.plan_version };
 }
 
-/** At 18: the card on «det minste» and in use, high spending, no job, and the money in
+/** At 18: the card on «minstebeløpet» and in use, high spending, no job, and the money in
  *  the BSU, so the card's bill can't be paid. */
 async function intoCardDebt(request: APIRequestContext, shown: Shown): Promise<Shown> {
   shown = await act(request, shown, { type: "take_card", payment: { mode: "minimum" } });

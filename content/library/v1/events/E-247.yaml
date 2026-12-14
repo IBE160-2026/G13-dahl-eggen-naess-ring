@@ -1,8 +1,9 @@
-# Story 8.7 (draft, NFR-8): one Saturday's work, paid with or without a contract
+# Story 8.7 (approved in the text review 2026-12-14, #567): one Saturday's work, paid with or
+# without a contract
 # (`pay_extra_help_day`); a one-off pay, no job, so not a wage the tax or the job view
 # reads. Under the frikort limit the pay is the same either way.
-# H3 (#529, 2026-12-14): draft `ending_text` on option 0 (one-off pay), option 1 (one-off
-# pay), so the ending's tip fits the amount; for the content lead.
+# H3 (#529, 2026-12-14): `ending_text` on option 0 (one-off pay), option 1 (one-off
+# pay), so the ending's tip fits the amount.
 id: E-247
 version: 1
 type: regular

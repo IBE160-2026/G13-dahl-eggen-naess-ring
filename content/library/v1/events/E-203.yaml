@@ -1,4 +1,5 @@
-# Story 8.6 (draft, NFR-8): the free trial pair's follow-up. Every option clears
+# Story 8.6 (approved in the text review 2026-12-14, #567): the free trial pair's follow-up.
+# Every option clears
 # `free_trial_running`; keeping it starts the monthly cost. E-202 can make it due in
 # months 6-13. Fiks #488: its age ran to 16y11m (month 24), so a run whose crises pushed
 # it past month 24 dropped it (`no_fit`); it now runs to 19y11m, since a trial left
@@ -30,7 +31,7 @@ options:
     stress: -1
     social: 3
     result: Du beholdt abonnementet.
-    marker: Eget abo
+    marker: Eget abonnement
   - text: Si opp abonnementet
     effects:
       - kind: flag_clear

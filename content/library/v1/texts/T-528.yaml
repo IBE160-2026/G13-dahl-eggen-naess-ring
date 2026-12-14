@@ -1,4 +1,6 @@
-# Surface 17: a transaction the card paid (a purchase, a cost, an activity or spending), shown as a move with no sign, since no account paid it (FR-26). (Story 7.2.) A draft the group may polish.
+# Surface 17: a transaction the card paid (a purchase, a cost, an activity or spending), shown
+# as a move with no sign, since no account paid it (FR-26). (Story 7.2.) Approved in the text
+# review 2026-12-14 (#567).
 id: T-528
 version: 1
 kind: money

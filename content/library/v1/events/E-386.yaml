@@ -1,4 +1,5 @@
-# Fiks #488 (draft, NFR-8): the opener of the pair `gift_pool` (E-387 follows 2-4 months
+# Fiks #488 (approved in the text review 2026-12-14, #567): the opener of the pair `gift_pool`
+# (E-387 follows 2-4 months
 # later). Ages 15-18, and both options are free. Joining sets `gift_pool_joined`; making a
 # gift of your own opens nothing.
 id: E-386
