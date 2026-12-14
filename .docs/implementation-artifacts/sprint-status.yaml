@@ -400,7 +400,7 @@ action_items:
       reaches a year with a moped expense (U-002 to U-005), and sells the moped before
       its month so that U-001 is charged (R3)."
     owner: "SE"
-    status: open
+    status: done
     ref: ".docs/implementation-artifacts/epic-3-retro-2026-12-13.md"
   - id: "epic-3-retro-item-35-c5-write-into-bmad-build-auto-s-loop-rul"
     epic: 3
