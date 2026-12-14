@@ -1,4 +1,4 @@
-# Story 8.6 (draft, NFR-8): in-game currency bought with real money
+# Story 8.6 (approved in the text review 2026-12-14, #567): in-game currency bought with real money
 # (`price_game_currency`).
 id: E-208
 version: 1

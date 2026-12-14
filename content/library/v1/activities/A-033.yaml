@@ -1,6 +1,6 @@
 # Invitation activity (FR-53, Fiks #488). It can be placed only in a month its invitation,
 # M-293, arrived. Free: the library's quiz costs nothing to join.
-# A draft text the group may polish (NFR-8).
+# Approved in the text review 2026-12-14 (#567).
 id: A-033
 version: 1
 availability: invitation

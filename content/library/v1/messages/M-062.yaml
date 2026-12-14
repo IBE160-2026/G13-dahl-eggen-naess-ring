@@ -1,8 +1,8 @@
 # The employer's no to a request for more hours at rule 10's weekly limit (FR-47, FR-55;
 # Story 6.6): the weekly hours the player already has.
 # Triggered by the `work` slice, outside the message cap and never carried. The figures are
-# the engine's (AD-13); the answer and the preview are the offer card under it. A draft the
-# group may polish.
+# the engine's (AD-13); the answer and the preview are the offer card under it. Approved in the
+# text review 2026-12-14 (#567).
 id: M-062
 version: 1
 kind: offer

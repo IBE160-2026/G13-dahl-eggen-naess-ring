@@ -1,6 +1,7 @@
 # Hjem's month summary «Hva gikk pengene til?»: T-201's line for a moped owner, who pays
 # no ticket in the month they turn 18 (rule 14, C1 in #529). The line follows the ledger, so
-# it never says the player owns a moped now (one sold after the month step). A draft.
+# it never says the player owns a moped now (one sold after the month step). Approved in the
+# text review 2026-12-14 (#567).
 id: T-980
 version: 1
 kind: money

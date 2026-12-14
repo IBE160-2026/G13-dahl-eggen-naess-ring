@@ -433,7 +433,7 @@ action_items:
       freeze (T-260-T-294, T-480-T-485, A-001-A-022, M-020-M-022, M-030-M-039, M-050-M-054,
       M-060-M-064) and mark them approved in their comments, as #442 did (P5)."
     owner: "SE"
-    status: open
+    status: done
     ref: ".docs/implementation-artifacts/epic-6-retro-2026-12-13.md"
   - id: "epic-6-retro-item-39-f2-decide-415-before-the-freeze-give-acc"
     epic: 6
@@ -567,7 +567,7 @@ action_items:
       (T-540 to T-558) and 7.7 (T-740 to T-752, E-130 to E-133), and close #435 and
       #470 (P5)."
     owner: "SE"
-    status: open
+    status: done
     ref: ".docs/implementation-artifacts/epic-7-retro-2026-12-13.md"
   - id: "epic-7-retro-item-55-j4-reword-e-132-so-it-doesn-t-assume-a-w"
     epic: 7
@@ -607,7 +607,7 @@ action_items:
       T-160-T-170 («Hvorfor?», #342), and M-170-M-173 and T-800-T-819 (the savings
       target, #472). Also settle M-007's «sparemålet», which means the life goal there."
     owner: "SE"
-    status: open
+    status: done
     ref: ".docs/implementation-artifacts/epic-9-retro-2026-12-13.md"
   - id: "epic-9-retro-item-60-i2-decide-471-build-the-result-s-line-sp"
     epic: 9

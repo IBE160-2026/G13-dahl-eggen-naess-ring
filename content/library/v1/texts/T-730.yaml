@@ -1,4 +1,5 @@
-# The crisis check's line in month 60 when the trigger was true at the end of month 59 too (FR-41). (Story 7.5.) A draft the group may polish.
+# The crisis check's line in month 60 when the trigger was true at the end of month 59 too
+# (FR-41). (Story 7.5.) Approved in the text review 2026-12-14 (#567).
 id: T-730
 version: 1
 kind: crisis

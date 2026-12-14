@@ -2211,7 +2211,7 @@ CREDIT_TEXT_KEYS: tuple[str, ...] = (
     "summary.declined",
     "summary.declined_meta",
     # The card warning (Story 7.6, FR-31): the two reasons as the heading, the line under
-    # it, the facts card's two own rows, the (i) on «det minste» and its sheet, and the
+    # it, the facts card's two own rows, the (i) on «minstebeløpet» and its sheet, and the
     # three options.
     "warning.couldnt",
     "warning.chose",

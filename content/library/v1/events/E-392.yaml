@@ -1,4 +1,5 @@
-# Fiks #488 (draft, NFR-8): the follow-up of the pair `club_trial` (after E-391,
+# Fiks #488 (approved in the text review 2026-12-14, #567): the follow-up of the pair
+# `club_trial` (after E-391,
 # `price_football_training`). Continuing starts a monthly cost, as E-203 does; two
 # options are free (FR-17), and its age runs to 19y11m, so a pushed-out follow-up is
 # never dropped for its age.

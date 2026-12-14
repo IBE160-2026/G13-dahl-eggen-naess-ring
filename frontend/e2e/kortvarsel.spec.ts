@@ -6,10 +6,10 @@
 // from February, then continues: February's bill isn't paid in full, so interest starts and
 // the card warning is February's event (whether or not a regular event would have come).
 //
-// - «Det minste» (the reason `chose`): the heading takes focus, the facts card shows every
-//   row of the view, the (i) on «det minste» opens its sheet, and «Ikke gjør noe nå» answers
+// - «Minstebeløpet» (the reason `chose`): the heading takes focus, the facts card shows every
+//   row of the view, the (i) on «minstebeløpet» opens its sheet, and «Ikke gjør noe nå» answers
 //   it, after which the hub's heading takes focus.
-// - «Det minste» again: «Betal hele regningen fremover» answers it, and the bank's payment
+// - «Minstebeløpet» again: «Betal hele regningen fremover» answers it, and the bank's payment
 //   choice is then «Hele regningen» (from the next bill).
 // - «Hele regningen» with the current account put in this year's BSU (the reason
 //   `couldnt`): the accounts pay part of the bill, the view's heading says so, and the warning
@@ -186,7 +186,7 @@ test("the card warning is February's event and «Ikke gjør noe nå» answers it
   await expectTheWarning(page, warning);
   await checkEveryWidth(page);
 
-  // The (i) on «det minste», in its own row, opens its sheet, and «Skjønner» closes it.
+  // The (i) on «minstebeløpet», in its own row, opens its sheet, and «Skjønner» closes it.
   const infoRow = warning.rows.findIndex((row) => row.info);
   expect(infoRow, "a row has the (i)").toBeGreaterThanOrEqual(0);
   const facts = page.getByLabel(warning.rows[0].label, { exact: true });

@@ -21,7 +21,7 @@ options:
     stress: -1
     social: 4
     result: Du skaffet deg et eget abonnement.
-    marker: Eget abo
+    marker: Eget abonnement
   - text: Se serien hjemme hos Ida i helgene
     stress: 0
     social: 3

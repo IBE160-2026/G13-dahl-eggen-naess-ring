@@ -841,7 +841,7 @@ describe("/penger, the BSU", () => {
 
   it("a deposit cut to the year's cap shows the engine's note and announces it", async () => {
     const user = userEvent.setup();
-    const note = `Bare 7${NBSP}500${NBSP}kr fikk plass under årets BSU-tak. 2${NBSP}500${NBSP}kr ble igjen på brukskontoen.`;
+    const note = `Årets BSU-tak er nådd. Bare 7${NBSP}500${NBSP}kr fikk plass, og 2${NBSP}500${NBSP}kr ble igjen på brukskontoen.`;
     const cut: PlayerView = {
       ...DEPOSITED_VIEW,
       bank: {

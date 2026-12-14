@@ -386,7 +386,7 @@ test("the BSU takes a deposit, cuts one to the year's cap and is withdrawn whole
   await toBsu.click();
   await field.fill("3000");
   await flytt.click();
-  const note = `Bare 1${NBSP}500${NBSP}kr fikk plass under årets BSU-tak. 1${NBSP}500${NBSP}kr ble igjen på brukskontoen.`;
+  const note = `Årets BSU-tak er nådd. Bare 1${NBSP}500${NBSP}kr fikk plass, og 1${NBSP}500${NBSP}kr ble igjen på brukskontoen.`;
   await expect(page.getByRole("paragraph").filter({ hasText: note })).toBeVisible();
   await expect(field).toHaveCount(0);
   await expect(flytt).toHaveAccessibleDescription("Årets BSU-tak er brukt opp.");

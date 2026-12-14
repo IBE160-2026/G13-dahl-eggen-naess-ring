@@ -1,9 +1,10 @@
-# Story 8.7 (draft, NFR-8): the phone savings pair's opener. Starting to save sets
+# Story 8.7 (approved in the text review 2026-12-14, #567): the phone savings pair's opener.
+# Starting to save sets
 # `saving_for_phone`, which E-243 follows up 4-8 months later. Buying a new phone clears
 # the room's phone flags, so the room shows a whole phone. Blocked while `phone_cracked` is
 # set: a cracked phone has its own follow-up (E-201), which this event would otherwise drop.
-# H3 (#529, 2026-12-14): draft `ending_text` on option 0 (a one-off cost), so the ending's
-# tip fits the amount; for the content lead.
+# H3 (#529, 2026-12-14): `ending_text` on option 0 (a one-off cost), so the ending's
+# tip fits the amount.
 id: E-242
 version: 1
 type: regular

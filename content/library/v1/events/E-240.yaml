@@ -1,7 +1,8 @@
-# Story 8.7 (draft, NFR-8): the ticket pair's opener. Paying a stranger first sets
+# Story 8.7 (approved in the text review 2026-12-14, #567): the ticket pair's opener. Paying a
+# stranger first sets
 # `paid_unknown_seller`, which E-241 follows up 2-4 months later.
-# H3 (#529, 2026-12-14): draft `ending_text` on option 0 (a one-off cost), so the ending's
-# tip fits the amount; for the content lead.
+# H3 (#529, 2026-12-14): `ending_text` on option 0 (a one-off cost), so the ending's
+# tip fits the amount.
 id: E-240
 version: 1
 type: regular

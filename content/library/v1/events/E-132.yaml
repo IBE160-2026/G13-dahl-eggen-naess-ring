@@ -1,6 +1,6 @@
 # A starter crisis event for rule 8's debt trigger (FR-32b, PRD addendum «Crisis event
-# schema»). (Story 7.7; Story 7.8 adds the payment plan's option text.) A draft the group
-# may polish. Fiks #462: the wording says «det du tjener», not «lønna», since the debt
+# schema»). (Story 7.7; Story 7.8 adds the payment plan's option text.) Approved in the text
+# review 2026-12-14 (#567). Fiks #462: the wording says «det du tjener», not «lønna», since the debt
 # trigger can fire without a job (worked example 9d). Wording approved by the content
 # lead (SE, #462, 2026-12-13).
 id: E-132
@@ -31,4 +31,4 @@ engine_options:
 endings:
   solved: Gjelden er under grensen igjen.
   ignored: Du lot gjelden være denne gangen. Den vokser med renter, og det kan komme en ny krise senere.
-  used_up: Du har brukt de tre valgene. Gjelden er fortsatt høy, men du har gjort det du kunne denne måneden.
+  used_up: Du har ikke flere valg denne måneden. Gjelden er fortsatt høy, men du har gjort det du kunne.

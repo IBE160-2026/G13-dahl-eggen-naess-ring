@@ -1,7 +1,7 @@
 # Invitation activity (FR-53, Fiks #488), a day at the amusement park. It can be placed
 # only in a month its invitation, M-290, arrived. The price is config's
 # `price_amusement_park_online`, cited there (E-281's ticket bought online).
-# A draft text the group may polish (NFR-8).
+# Approved in the text review 2026-12-14 (#567).
 id: A-030
 version: 1
 availability: invitation
@@ -13,4 +13,4 @@ card_payable: true
 stress: -2
 social: 7
 name: "Dag i fornøyelsesparken"
-description: "En dag i fornøyelsesparken med venner, med billetten kjøpt på nett."
+description: "En dag i fornøyelsesparken med venner."

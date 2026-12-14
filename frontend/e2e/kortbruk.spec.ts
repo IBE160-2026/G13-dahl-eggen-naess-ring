@@ -1,7 +1,7 @@
 // Card use (Story 7.2, FR-26, FR-45, rule 16, UX-DR24), in all three browsers against the
 // compose stack. The stack has no seeded users, so the spec plays the seed user
 // «nesten-18»'s path through the API to month 37 (January at 18 with a steady wage), as
-// `kredittkort.spec.ts` does, and takes the card with «det minste» through the API. On
+// `kredittkort.spec.ts` does, and takes the card with «minstebeløpet» through the API. On
 // /penger «Bruk kortet» is a switch that starts off; pressing it turns card use on, keeps
 // focus on it and survives a reload. After one more month the month's spending has gone on
 // the card (rule 16), so the card owes something and «Betal ekstra» is open. Checked at

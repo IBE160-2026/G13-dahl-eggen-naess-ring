@@ -1,4 +1,5 @@
-# Fiks #488 (draft, NFR-8): the follow-up of the pair `gift_pool` (after E-386,
+# Fiks #488 (approved in the text review 2026-12-14, #567): the follow-up of the pair
+# `gift_pool` (after E-386,
 # `price_gift_share`). Two of its options are free (FR-17), and its age runs to 19y11m,
 # so a pushed-out follow-up is never dropped for its age.
 id: E-387

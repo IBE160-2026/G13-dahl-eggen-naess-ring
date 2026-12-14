@@ -30,4 +30,4 @@ engine_options:
 endings:
   solved: Gjelden er under grensen igjen.
   ignored: Du venter med gjelden. Den vokser med renter, og det kan komme en ny krise senere.
-  used_up: Du har brukt de tre valgene denne måneden. Gjelden er fortsatt høy, men du har gjort det du kunne.
+  used_up: Du har ikke flere valg denne måneden. Gjelden er fortsatt høy, men du har gjort det du kunne.

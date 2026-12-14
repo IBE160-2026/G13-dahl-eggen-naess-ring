@@ -1,6 +1,6 @@
 # Surface 17: a transaction row, the transport ticket the player pays from 18 while they
-# have no moped (system cause `transport`, rule 14). (Story 3.3.) A draft the group may
-# polish.
+# have no moped (system cause `transport`, rule 14). (Story 3.3.) Approved in the text review
+# 2026-12-14 (#567).
 id: T-191
 version: 1
 kind: money

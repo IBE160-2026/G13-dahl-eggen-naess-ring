@@ -1,7 +1,8 @@
-# Story 8.7 (draft, NFR-8): clothes you don't use; selling them brings a little money in
+# Story 8.7 (approved in the text review 2026-12-14, #567): clothes you don't use; selling them
+# brings a little money in
 # (`price_used_clothes_sold`), and the two other options cost nothing.
-# H3 (#529, 2026-12-14): draft `ending_text` on option 0 (a sale), so the ending's tip
-# fits the amount; for the content lead.
+# H3 (#529, 2026-12-14): `ending_text` on option 0 (a sale), so the ending's tip
+# fits the amount.
 id: E-245
 version: 1
 type: regular

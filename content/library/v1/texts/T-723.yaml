@@ -1,4 +1,5 @@
-# The crisis check's band when a trigger is true during a cooldown; the month is the first a crisis can start (FR-32a, #123). (Story 7.5.) A draft the group may polish.
+# The crisis check's band when a trigger is true during a cooldown; the month is the first a
+# crisis can start (FR-32a, #123). (Story 7.5.) Approved in the text review 2026-12-14 (#567).
 id: T-723
 version: 1
 kind: crisis

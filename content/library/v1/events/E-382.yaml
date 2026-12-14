@@ -1,4 +1,5 @@
-# Fiks #488 (draft, NFR-8): the opener of the pair `lent_bike` (E-383 follows 2-4 months
+# Fiks #488 (approved in the text review 2026-12-14, #567): the opener of the pair `lent_bike`
+# (E-383 follows 2-4 months
 # later). Ages 15-17, and both options are free. Lending the bike sets `bike_lent`; a no
 # opens nothing.
 id: E-382

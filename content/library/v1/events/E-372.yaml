@@ -30,4 +30,4 @@ engine_options:
 endings:
   solved: Kontoen er over null igjen.
   ignored: Du venter med det. Minuset blir med til neste måned, og pengene du får inn, går først til å dekke det.
-  used_up: Du har brukt de tre valgene denne måneden. Noe mangler fortsatt, men du har gjort det du kunne.
+  used_up: Du har ikke flere valg denne måneden. Noe mangler fortsatt, men du har gjort det du kunne.

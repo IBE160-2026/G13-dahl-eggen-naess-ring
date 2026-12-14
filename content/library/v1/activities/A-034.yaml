@@ -1,6 +1,6 @@
 # Invitation activity (FR-53, Fiks #488). It can be placed only in a month its invitation,
 # M-294, arrived. Free: a gym is open on Friday evenings.
-# A draft text the group may polish (NFR-8).
+# Approved in the text review 2026-12-14 (#567).
 id: A-034
 version: 1
 availability: invitation

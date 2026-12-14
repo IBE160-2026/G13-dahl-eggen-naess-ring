@@ -604,7 +604,11 @@ describe("/hjem, the game root", () => {
       heading: "Du kunne ikke betale hele kortregningen",
       teaching: "Det som står igjen på kortet, får renter hver måned til det er betalt.",
       rows: [{ key: "interest", label: "Rente denne måneden", value: "113 kr", info: false }],
-      info: { label: "Hva er det minste?", title: "Det minste", text: "Det laveste beløpet." },
+      info: {
+        label: "Hva er minstebeløpet?",
+        title: "Minstebeløpet",
+        text: "Det laveste beløpet.",
+      },
       options: [{ option: "nothing", text: "Ikke gjør noe nå", sub: null }],
       scene_alt: "Speilet: Mak tenker seg om.",
       marker: "Mak",

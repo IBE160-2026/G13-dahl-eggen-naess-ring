@@ -1,6 +1,6 @@
 # Invitation activity (FR-53, Story 6.2), activity catalogue v1 `a-fotballkamp` (#57). It can be
 # placed only in a month its invitation, M-038, arrived. The price is config's `price_football_match`, cited there.
-# A draft text the group may polish.
+# Approved in the text review 2026-12-14 (#567).
 id: A-016
 version: 1
 availability: invitation
@@ -12,4 +12,4 @@ card_payable: true
 stress: -1
 social: 5
 name: "Fotballkamp i Eliteserien"
-description: "En kamp i Eliteserien, med ungdomsbillett."
+description: "Du ser en eliteseriekamp på stadion, med ungdomsbillett."

@@ -1,4 +1,5 @@
-# The crisis check's band when a trigger is true and the next month can be a crisis month; the month is filled in (UX-DR26). (Story 7.5.) A draft the group may polish.
+# The crisis check's band when a trigger is true and the next month can be a crisis month; the
+# month is filled in (UX-DR26). (Story 7.5.) Approved in the text review 2026-12-14 (#567).
 id: T-722
 version: 1
 kind: crisis

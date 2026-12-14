@@ -1,4 +1,6 @@
-# The crisis check's sentence for rule 8's debt trigger (net debt above 3 × the 3-month average wage, at least the floor). No amounts: the line is config. (Story 7.5.) A draft the group may polish.
+# The crisis check's sentence for rule 8's debt trigger (net debt above 3 × the 3-month average
+# wage, at least the floor). No amounts: the line is config. (Story 7.5.) Approved in the text
+# review 2026-12-14 (#567).
 id: T-727
 version: 1
 kind: crisis

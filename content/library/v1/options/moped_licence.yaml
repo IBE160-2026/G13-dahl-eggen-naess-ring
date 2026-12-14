@@ -4,9 +4,9 @@
 # with its fees) are the config's FR-18 row; `take_option` pays it from the current
 # account with savings covering the rest, never on credit. The effect stores the licence
 # in `belongings`, so `has_moped_licence` follows and marks the item held. M-080 offers
-# it. A draft the group may polish.
-# #382: the button names what is bought and opens a confirm sheet first; its text is a
-# draft the group may polish.
+# it. Approved in the text review 2026-12-14 (#567).
+# #382: the button names what is bought and opens a confirm sheet first; its text was approved in
+# the text review 2026-12-14 (#567).
 id: moped_licence
 version: 1
 rule: once

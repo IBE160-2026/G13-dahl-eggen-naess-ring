@@ -703,7 +703,7 @@ export interface components {
         };
         /**
          * CardWarningInfoView
-         * @description The (i) on «det minste» and its sheet: the button's label, the title and the text.
+         * @description The (i) on «minstebeløpet» and its sheet: the button's label, the title and the text.
          */
         CardWarningInfoView: {
             /** Label */

@@ -1,5 +1,5 @@
 // The card warning (Story 7.6, FR-31, UX-DR27): what it shows from the view's
-// `credit.card.warning`, the (i) sheet on «det minste», and what a tap sends. The send is
+// `credit.card.warning`, the (i) sheet on «minstebeløpet», and what a tap sends. The send is
 // mocked; the gate's wiring is HjemStatus's.
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -52,15 +52,15 @@ const WARNING: CardWarningPart = {
     { key: "rate", label: "Rente per år", value: `22,6${NBSP}%`, info: false },
     {
       key: "minimum",
-      label: "Betaler du bare det minste",
+      label: "Betaler du bare minstebeløpet",
       value: `12 måneder, ${kr("3 357")} i alt, ${kr("357")} i renter`,
       info: true,
     },
   ],
   info: {
-    label: "Hva er det minste?",
-    title: "Det minste",
-    text: "Det minste er det laveste banken krever at du betaler på kortet hver måned.",
+    label: "Hva er minstebeløpet?",
+    title: "Minstebeløpet",
+    text: "Minstebeløpet er det laveste banken krever at du betaler på kortet hver måned.",
   },
   options: [
     {
@@ -119,15 +119,15 @@ describe("the card warning", () => {
     expect(screen.getByTestId("timeline")).toHaveAttribute("inert");
   });
 
-  it("the (i) on «det minste» opens a sheet with the engine's text", async () => {
+  it("the (i) on «minstebeløpet» opens a sheet with the engine's text", async () => {
     const user = userEvent.setup();
     show();
-    const info = screen.getByRole("button", { name: "Hva er det minste?" });
+    const info = screen.getByRole("button", { name: "Hva er minstebeløpet?" });
     expect(info).toHaveAttribute("aria-haspopup", "dialog");
     // The (i) sits in the minimum-only row's label.
-    expect(info.closest("dt")).toHaveTextContent("Betaler du bare det minste");
+    expect(info.closest("dt")).toHaveTextContent("Betaler du bare minstebeløpet");
     await user.click(info);
-    const sheet = await screen.findByRole("dialog", { name: "Det minste" });
+    const sheet = await screen.findByRole("dialog", { name: "Minstebeløpet" });
     expect(sheet).toHaveAccessibleDescription(WARNING.info.text);
     await user.click(within(sheet).getByRole("button", { name: "Skjønner" }));
     expect(screen.queryByRole("dialog")).toBeNull();

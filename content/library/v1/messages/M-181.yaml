@@ -1,7 +1,7 @@
 # The family's car licence gift (FR-30, FR-55; Story 8.5), from Mamma: `belongings` draws
 # once, when the car licence's FR-18 row opens (month 37, at 18), whether the family gives
 # it, and sends this in that month on a gift. An offer outside the cap that needs no
-# answer: the licence is already given. A draft the group may polish.
+# answer: the licence is already given. Approved in the text review 2026-12-14 (#567).
 id: M-181
 version: 1
 kind: offer

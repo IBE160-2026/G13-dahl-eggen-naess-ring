@@ -1,7 +1,9 @@
 # Goal 1's 100 % bank message (FR-55, Story 5.2): `{amount}` is goal 1's target. Approved by the group in the Epic 5 retro (E3, #310, #359).
+# Fiks (text review 2026-12-14, #472): «sparemålet» → «målet», like M-004/M-005, since
+# «sparemålet» is the pinned savings target, not the life goal.
 id: M-007
 version: 1
 kind: info
 sender: bank
-text: "Du har nådd sparemålet ditt på {amount}. Gratulerer!"
+text: "Du har nådd målet ditt på {amount}. Gratulerer!"
 arrival: {type: goal_threshold, threshold: 100}

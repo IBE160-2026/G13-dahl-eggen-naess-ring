@@ -1,6 +1,7 @@
-# Story 8.6 (draft, NFR-8): a one-off evening's pay, no job (`pay_babysitting_evening`).
-# H3 (#529, 2026-12-14): draft `ending_text` on option 0 (one-off pay), so the ending's
-# tip fits the amount; for the content lead.
+# Story 8.6 (approved in the text review 2026-12-14, #567): a one-off evening's pay, no job
+# (`pay_babysitting_evening`).
+# H3 (#529, 2026-12-14): `ending_text` on option 0 (one-off pay), so the ending's
+# tip fits the amount.
 id: E-206
 version: 1
 type: regular

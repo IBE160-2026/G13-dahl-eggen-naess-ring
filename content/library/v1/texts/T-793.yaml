@@ -1,4 +1,5 @@
-# The crisis step: the line under the payment plan's option when what is left each month is below the instalment (FR-45). (Story 7.8.) A draft the group may polish.
+# The crisis step: the line under the payment plan's option when what is left each month is
+# below the instalment (FR-45). (Story 7.8.) Approved in the text review 2026-12-14 (#567).
 id: T-793
 version: 1
 kind: crisis
