@@ -331,6 +331,46 @@ def _shift_evening(
     )
 
 
+def _shift_lock(
+    offer: ShiftOffer,
+    state: BaseModel,
+    month: int,
+    placed: bool,
+    free: int | None,
+    config: ConfigVersion,
+    turn: str | None,
+) -> str | None:
+    """Why a one-off shift can't be placed: the turn lock, then no free evening (only when
+    `free` is given), then the monthly cap; null when it can be placed. A placed shift keeps
+    the turn lock only (its × in the plan is locked by it too)."""
+    if turn is not None or placed:
+        return turn
+    if free == 0:
+        return FULL_TEXT
+    if not fits(work_section(state), month, offer.hours, config):
+        return TOO_MANY_HOURS.format(
+            cap=monthly_cap(month, config), month=_month(month, month, config)
+        )
+    return None
+
+
+def shift_locks(
+    state: BaseModel, vctx: ViewContext, config: ConfigVersion
+) -> dict[str, str | None]:
+    """Each of this month's one-off shifts' lock in the plan, by shift id, for the job view
+    (F6, #529): the turn lock or the monthly cap, the same words as the plan's Jobb filter.
+    No free evening is left out: the plan is where the player removes an activity to make
+    room, so «Til planen» stays open then."""
+    month = section(state, GameCore).current_month
+    work = work_section(state)
+    placed = {p.shift for p in shifts_in(work, month)}
+    turn = _turn_lock(state, vctx)
+    return {
+        offer.shift: _shift_lock(offer, state, month, offer.shift in placed, None, config, turn)
+        for offer in offered_in(work, month)
+    }
+
+
 def _shift(
     offer: ShiftOffer,
     state: BaseModel,
@@ -343,14 +383,7 @@ def _shift(
 ) -> PlanShiftView:
     placed = next((p for p in shifts if p.shift == offer.shift), None)
     pay = placed.pay if placed is not None else shift_pay(offer.hours, month, config)
-    locked = turn
-    if locked is None and placed is None:
-        if free == 0:
-            locked = FULL_TEXT
-        elif not fits(work_section(state), month, offer.hours, config):
-            locked = TOO_MANY_HOURS.format(
-                cap=monthly_cap(month, config), month=_month(month, month, config)
-            )
+    locked = _shift_lock(offer, state, month, placed is not None, free, config, turn)
     return PlanShiftView(
         id=offer.shift,
         title=shift_name(library, offer.shift),

@@ -1068,15 +1068,21 @@ def build_cover_row(vctx: ViewContext) -> MonthSummaryRow | None:
 
 
 def build_bills_row(vctx: ViewContext) -> MonthSummaryRow | None:
-    """The bills line, in the month the player turns `own_bills_age` only."""
+    """The bills line, in the month the player turns `own_bills_age` only. It names the
+    ticket only when the month's ledger charged it: a moped owner pays the mobile alone
+    (`own_bills_due`). The month's ledger picks the line, not `owns_moped`, so it matches
+    what the step charged even when the moped is bought or sold after it; T-980 therefore
+    never says the player owns a moped now (C1, #529)."""
     state, library, config = vctx.state, vctx.content, vctx.config
     if state is None or library is None or config is None:
         return None
     if not first_bills_month(section(state, GameCore).current_month, config):
         return None
+    entries = section(state, LedgerSection).entries
+    ticket = any(entry.cause == TRANSPORT_CAUSE for entry in entries)
     return MonthSummaryRow(
         id=BILLS_ROW_ID,
-        title=_text(library, "summary.bills"),
+        title=_text(library, "summary.bills" if ticket else "summary.bills_moped"),
         amount=None,
         amount_text=None,
         meta=None,

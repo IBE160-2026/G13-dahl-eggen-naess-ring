@@ -172,6 +172,14 @@
   text-decoration: none;
 }
 
+/* F6: the pill locked, as LockedButton's look: muted, never see-through. */
+.toPlanLocked[aria-disabled="true"] {
+  border-color: var(--color-ink-muted);
+  background: var(--color-hairline-soft);
+  color: var(--color-ink-muted);
+  cursor: not-allowed;
+}
+
 .inPlan {
   display: inline-flex;
   flex: none;

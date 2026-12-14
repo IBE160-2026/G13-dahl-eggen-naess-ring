@@ -347,6 +347,7 @@ The review rested on three lenses (adversarial, edge-case, verification-gap). Th
 - source_spec: `.docs/implementation-artifacts/spec-3-3-pay-my-costs-and-choose-how-much-i-spend.md`
   summary: For Story 8.3: `summary.bills` (T-201) always names «mobilen og månedskortet», which is wrong for a player who owns a moped in the month they turn 18, once `owns_moped` gets a provider (no ticket is charged then).
   evidence: PR review of Story 3.3, 2026-12-10. `owns_moped` is false until 8.3, so the text is right today; 8.3 needs a moped variant or a text without the ticket.
+  resolved: 2026-12-14 by `spec-fiks-c1-regningslinje-moped.md` (C1, #529). `build_bills_row` shows T-980 (`summary.bills_moped`, mobile only) when the month's ledger holds no `system:transport` charge, and T-201 when it does; both libraries.
 
 ## Deferred from: spec-5-3-unlock-options-as-i-grow-up.md (2026-12-10)
 
