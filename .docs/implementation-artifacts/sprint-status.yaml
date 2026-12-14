@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 11-26-2026 14:41
-last_updated: 12-13-2026 19:58
+last_updated: 12-14-2026 11:09
 project: IBE160-G13
 project_key: NOKEY
 tracking_system: file-system
@@ -353,7 +353,7 @@ action_items:
     action: "E2: add a confirm sheet to the 60 000 kr purchase, and a button text
       that says what is bought (R2, #382)."
     owner: "Myggsaa"
-    status: open
+    status: done
     ref: ".docs/implementation-artifacts/epic-5-retro-2026-12-11.md"
   - id: "epic-5-retro-item-29-e3-approve-the-texts-for-the-phone-and-t"
     epic: 5
@@ -407,7 +407,7 @@ action_items:
       whose spec has followup_review_recommended: true isn't merged until the follow-up
       review has run and is linked in the PR (P1)."
     owner: "SE"
-    status: open
+    status: done
     ref: ".docs/implementation-artifacts/epic-3-retro-2026-12-13.md"
   - id: "epic-3-retro-item-36-c6-split-bankstatus-test-tsx-1986-lines"
     epic: 3
@@ -422,7 +422,7 @@ action_items:
     action: "C7: Set spec-3-1-pr-284-review-fixes.md to done, and update the status
       line in epic-3-context.md:7 (P7)."
     owner: "SE"
-    status: open
+    status: done
     ref: ".docs/implementation-artifacts/epic-3-retro-2026-12-13.md"
   - id: "epic-6-retro-item-38-f1-approve-or-rewrite-epic-6-s-draft-tex"
     epic: 6
@@ -447,7 +447,7 @@ action_items:
       one-off shifts (backend/app/seeded_runs.py), so the content check and the 10.3
       tuning (#48) see lives that use them (R1)."
     owner: "SE"
-    status: open
+    status: done
     ref: ".docs/implementation-artifacts/epic-6-retro-2026-12-13.md"
   - id: "epic-6-retro-item-41-f4-at-the-10-3-tuning-settle-the-work-fi"
     epic: 6
@@ -502,21 +502,21 @@ action_items:
       key the frontend draws (PICTURES), and decide #288 with it, before the freeze
       (R5)."
     owner: "next hardening PR"
-    status: open
+    status: done
     ref: ".docs/implementation-artifacts/epic-8-retro-2026-12-13.md"
   - id: "epic-8-retro-item-48-h5-until-the-freeze-a-content-pr-s-check"
     epic: 8
     action: "H5: Until the freeze, a content PR's checklist says content check shows
       no WARN for v1 on the gates its story names, not only no errors (R1)."
     owner: "SE"
-    status: open
+    status: done
     ref: ".docs/implementation-artifacts/epic-8-retro-2026-12-13.md"
   - id: "epic-8-retro-item-49-h6-a-fix-commit-that-lands-after-a-pr-s"
     epic: 8
     action: "H6: A fix commit that lands after a PR's last review gets a short review
       of its own diff before merge; add this to the review row next to D4 (P2)."
     owner: "SE"
-    status: open
+    status: done
     ref: ".docs/implementation-artifacts/epic-8-retro-2026-12-13.md"
   - id: "epic-8-retro-item-50-h7-after-the-playtest-split-content_mode"
     epic: 8
@@ -540,7 +540,7 @@ action_items:
       card use on) and one that takes the consumer loan, and add the loan to _takeable,
       so the content check's whole-life gates and reports cover Epic 7 (R4)."
     owner: "SE"
-    status: open
+    status: done
     ref: ".docs/implementation-artifacts/epic-7-retro-2026-12-13.md"
   - id: "epic-7-retro-item-53-j2-decide-with-the-10-3-part-2-tuning-48"
     epic: 7
@@ -566,7 +566,7 @@ action_items:
     action: "J4: Reword E-132 so it doesn't assume a wage, as E-374 was in #460 (#462,
       R5)."
     owner: "Myggsaa"
-    status: open
+    status: done
     ref: ".docs/implementation-artifacts/epic-7-retro-2026-12-13.md"
   - id: "epic-7-retro-item-56-j5-decide-whether-se-hva-et-lån-koster-s"
     epic: 7
@@ -629,5 +629,5 @@ action_items:
     action: "I5: Bring the Epic 9 documents up to date with 7.8: the 9.4 note in epics.md:2702,
       epic-9-context.md (regenerate it), and deferred-work.md:568."
     owner: "SE"
-    status: open
+    status: done
     ref: ".docs/implementation-artifacts/epic-9-retro-2026-12-13.md"
