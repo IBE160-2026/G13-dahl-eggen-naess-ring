@@ -77,3 +77,7 @@ Fresh `/code-review` (independent agent, PR #565 comment):
 
 - `cd backend && uv run pytest app/features/belongings tests/test_car.py tests/test_moped_licence.py -q`
 - `cd frontend && npx vitest run src/features/belongings "src/app/(start)/penger" && npx tsc --noEmit`
+
+## Approval
+
+- 2026-12-14: the content lead (SE) approved the texts as they stand on `main`, with «Spillet er avsluttet» from #574 (#569) in place of «Livet er ferdig» (#583).

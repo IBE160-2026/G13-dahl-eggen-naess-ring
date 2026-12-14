@@ -19,7 +19,7 @@ Cites: FR-41, SM-3, NFR-8; AD-13, AD-21; UX-DR34; Story 4.4; #378 point 2.
 
 ## Boundaries & Constraints
 
-- Texts (drafts, NFR-8, for the content lead SE), reserved on #294:
+- Texts (NFR-8, approved by the content lead SE 2026-12-14, #583), reserved on #294:
   - T-990 `loss.below_zero`: «Brukskontoen var i minus ved slutten av begge de to siste månedene.»
   - T-991 `loss.missed_minimum`: «Minstebeløpet på kortet var ikke betalt ved slutten av begge de to siste månedene.»
   - T-992 `loss.debt`: «Gjelden var over grensen for hvor mye du kan skylde ved slutten av begge de to siste månedene.»
