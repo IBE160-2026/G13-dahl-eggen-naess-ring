@@ -56,7 +56,7 @@ options:
     social: 2
     result: Du kjøpte den brukte mobilen.
     marker: Brukt mobil
-    ending_text: En pent brukt mobil gjorde samme nytten og lot resten av pengene stå.
+    ending_text: En pent brukt mobil gjorde samme nytten, og du har fortsatt resten av pengene.
   - text: Beholde den gamle og la pengene stå
     effects:
       - kind: flag_clear

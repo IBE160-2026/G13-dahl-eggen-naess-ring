@@ -5,6 +5,6 @@ id: M-031
 version: 1
 kind: invitation
 sender: emma
-text: "Bandet jeg maser om spiller på en klubb i byen. Skal vi gå?"
+text: "Bandet jeg elsker spiller på en klubb i byen. Skal vi gå?"
 activity: A-009
 arrival: {type: drawn, age: {from: 18y0m, to: 19y11m}, once: false}

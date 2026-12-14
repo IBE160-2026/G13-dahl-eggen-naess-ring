@@ -5,4 +5,4 @@ version: 1
 kind: money
 key: bsu.note
 placeholders: [accepted, left]
-text: "Bare {accepted} fikk plass under årets BSU-tak. {left} ble igjen på brukskontoen."
+text: "Årets BSU-tak er nådd. Bare {accepted} fikk plass, og {left} ble igjen på brukskontoen."

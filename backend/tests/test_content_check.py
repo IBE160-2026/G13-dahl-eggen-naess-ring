@@ -12,6 +12,7 @@ from types import MappingProxyType
 import pytest
 
 from app import cli, seeded_runs
+from app.features.credit.engine.view import warning_info
 from app.features.life.engine.gift import eligible_gift_options
 from app.shared.content.check import EffectHandlers
 from app.shared.content.check_runner import (
@@ -530,7 +531,16 @@ def test_repo_activities_are_catalogue_v1s_seven_basic_ones_in_both_libraries() 
             "A-004": ("sport", "17y11m", 40, True, -3, 2, "Svømmehallen"),
             "A-005": ("friends", "19y11m", 129, True, -1, 4, "Kafé med en venn"),
             "A-006": ("sport", "19y11m", 349, True, -4, 1, "Treningssenter, én måned"),
-            "A-007": ("sport", "19y11m", 142, True, -3, 3, "Fotballtrening i idrettslaget"),
+            # v1's name was shortened in the text review (2026-12-14); test-v1 keeps its own.
+            "A-007": (
+                "sport",
+                "19y11m",
+                142,
+                True,
+                -3,
+                3,
+                "Fotballtrening" if name == "v1" else "Fotballtrening i idrettslaget",
+            ),
         }
         basic_free = [
             id
@@ -544,6 +554,22 @@ def test_repo_activities_are_catalogue_v1s_seven_basic_ones_in_both_libraries() 
         ]
         assert library.text("recap", "fact.planned").text == "Planlagt"
     # Story 6.2: test-v1's one invitation activity, A-008, is for the e2e tests only (below).
+
+
+def test_repo_v1_has_the_text_reviews_wording() -> None:
+    """The text review (2026-12-14, spec-fiks-tekstgjennomgang): the card's (i) says
+    «minstebeløpet», the BSU cap note names the cap first, and every crisis that used its
+    three steps ends «Du har ikke flere valg denne måneden.». test-v1 keeps its wording."""
+    library = load_content(CONTENT_ROOT, EFFECTS).libraries["v1"]
+    info = warning_info(library)
+    assert (info.label, info.title) == ("Hva er minstebeløpet?", "Minstebeløpet")
+    assert library.text("money", "bsu.note").text == (
+        "Årets BSU-tak er nådd. Bare {accepted} fikk plass, og {left} ble igjen på brukskontoen."
+    )
+    used_up = {event.id: event.endings.used_up for event in library.crisis_events}
+    assert sorted(used_up) == ["E-130", "E-131", "E-132", "E-133", "E-372", "E-373", "E-374"]
+    for id, text in used_up.items():
+        assert text.startswith("Du har ikke flere valg denne måneden. "), id
 
 
 def test_test_v1s_test_only_items_need_a_flag_nothing_sets() -> None:

@@ -5,6 +5,6 @@ id: M-035
 version: 1
 kind: invitation
 sender: amir
-text: "Bowling på fredag? Vi er noen stykker som skal."
+text: "Bowling på fredag? Vi er en gjeng som skal."
 activity: A-013
 arrival: {type: drawn, age: {from: 15y0m, to: 19y11m}, once: false}

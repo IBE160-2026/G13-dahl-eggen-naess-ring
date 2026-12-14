@@ -5,4 +5,4 @@ version: 1
 kind: money
 key: sheet.bsu
 placeholders: [rate]
-text: "BSU er sparing til egen bolig og gir {rate} rente. Du kan bare ta ut alt på en gang, og da forsvinner skattefradraget."
+text: "BSU er sparing til egen bolig og gir {rate} rente. Bruker du pengene til noe annet enn bolig, må du ta ut alt, og da mister du skattefradraget."

@@ -10,5 +10,5 @@ price: price_football_training
 card_payable: true
 stress: -3
 social: 3
-name: "Fotballtrening i idrettslaget"
-description: "Trening med laget i idrettslaget, betalt som en del av årsavgiften."
+name: "Fotballtrening"
+description: "Du trener med fotballaget ditt. Treningen er betalt gjennom årsavgiften."

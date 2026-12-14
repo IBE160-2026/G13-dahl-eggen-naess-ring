@@ -30,7 +30,7 @@ options:
     stress: -1
     social: 3
     result: Du beholdt abonnementet.
-    marker: Eget abo
+    marker: Eget abonnement
   - text: Si opp abonnementet
     effects:
       - kind: flag_clear

@@ -6,7 +6,7 @@
 // counter («Valg 1 av maks 3») with its three step pills (hidden from screen readers),
 // the step's text with what is owed, what is owed as a bold figure, the triggers true now,
 // the card warning's figures when the warning is due this month (FR-31: the crisis shows
-// them first; «det minste» has the warning's (i) and sheet), and the options the engine
+// them first; «minstebeløpet» has the warning's (i) and sheet), and the options the engine
 // offers now, each with when it lands («Skjer nå», «Gjelder fra mai») and what it brings
 // now. Family's answer shows under «Spør mamma om hjelp» once asked, and is announced.
 // Every text and figure comes from the engine's `crisis.step` (AD-13). A tap sends

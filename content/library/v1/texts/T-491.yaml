@@ -3,4 +3,4 @@ id: T-491
 version: 1
 kind: credit
 key: cost.full_limit
-text: "Bruker du hele grensen og bare betaler det minste hver måned"
+text: "Bruker du hele grensen og bare betaler minstebeløpet hver måned"

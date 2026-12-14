@@ -33,4 +33,4 @@ options:
     social: -1
     result: Du betalte i stedet for å selge.
     marker: Betalt
-    ending_text: Selger du til dugnaden i stedet for å betale, beholder du dine egne penger.
+    ending_text: Er du med på dugnaden i stedet for å betale, beholder du dine egne penger.

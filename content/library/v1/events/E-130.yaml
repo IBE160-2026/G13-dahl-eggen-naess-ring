@@ -28,5 +28,5 @@ engine_options:
   ignore: Ikke gjør noe nå
 endings:
   solved: Brukskontoen er over null igjen. Godt jobbet.
-  ignored: Du lot det være denne gangen. Minuset blir med videre, og neste penger går til å dekke det.
-  used_up: Du har brukt de tre valgene. Noe mangler fortsatt, men du har gjort det du kunne denne måneden.
+  ignored: Du lot det være denne gangen. Minuset blir med videre, og pengene du får inn senere, går først til å dekke det.
+  used_up: Du har ikke flere valg denne måneden. Noe mangler fortsatt, men du har gjort det du kunne.

@@ -5,5 +5,5 @@ id: M-021
 version: 1
 kind: offer
 sender: boss
-text: "Hei {nickname}! Snart er du ferdig med skolen. Vi har en fast fulltidsjobb på lageret. Er det noe for deg?"
+text: "Hei {nickname}! Du er snart ferdig med skolen. Vi har en fast fulltidsjobb på lageret. Er det noe for deg?"
 arrival: {type: offer, option: full_time_job}

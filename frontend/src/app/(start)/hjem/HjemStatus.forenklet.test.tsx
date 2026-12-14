@@ -30,7 +30,7 @@ type CrisisStepPart = NonNullable<NonNullable<PlayerView["crisis"]>["step"]>;
 const STEP: CrisisStepPart = {
   event_id: "E-131",
   title: "Kortregningen er ikke betalt",
-  text: "Du har ikke betalt det minste på kortet.",
+  text: "Du har ikke betalt minstebeløpet på kortet.",
   step_text: "Hva vil du gjøre først?",
   step: 1,
   steps_max: 3,

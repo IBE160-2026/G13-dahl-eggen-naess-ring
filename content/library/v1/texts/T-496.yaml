@@ -3,4 +3,4 @@ id: T-496
 version: 1
 kind: credit
 key: row.minimum_cost
-text: "Betaler du bare det minste"
+text: "Betaler du bare minstebeløpet"

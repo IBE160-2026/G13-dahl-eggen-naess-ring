@@ -29,4 +29,4 @@ engine_options:
 endings:
   solved: Det er i orden igjen.
   ignored: Du lot det være denne gangen. Det som mangler, blir med videre.
-  used_up: Du har brukt de tre valgene. Noe mangler fortsatt, men du har gjort det du kunne denne måneden.
+  used_up: Du har ikke flere valg denne måneden. Noe mangler fortsatt, men du har gjort det du kunne.
