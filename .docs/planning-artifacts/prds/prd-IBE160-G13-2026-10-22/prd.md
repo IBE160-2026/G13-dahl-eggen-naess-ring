@@ -2,7 +2,7 @@
 title: LifeMode PRD
 status: final
 created: 2026-10-22
-updated: 2026-11-29
+updated: 2026-12-14
 ---
 
 # PRD: LifeMode
@@ -12,6 +12,8 @@ updated: 2026-11-29
 This PRD sets out what the first version of LifeMode (version one, also called the MVP) must do and why. The team, the downstream BMAD work (UX, architecture, epics and stories), and the examiner (sensor) all work from it. It refers to the financial rules in Rule Set v1 by number ("rule 5"). §3.1 sums up each rule in one sentence, and an FR restates one only where it needs the detail. Terms are defined in §3 Glossary. For the product, read §1, §2.3, §4, and §7. For building and testing, §5 and §6 are the reference.
 
 **Status:** final for UX and architecture as of 2026-11-13. Only some content figures stay provisional: those without a source, and tuning values. Each of them has a status, owner, and deadline in Rule Set v1's parameter table. §8 lists the open questions, and each one's **Blocks** cell says what it blocks.
+
+**No playtest (2026-12-14, #568):** the team did not have time to run the playtest before the delivery. The features that serve it (FR-50, the tester-only sign-up, the export) are built and tested, and the playtest environment (NFR-11) runs as a demo environment with no testers. The success metrics in §7.1 are therefore not measured. Each section below that depends on the playtest says what applies instead. The change proposal is `.docs/planning-artifacts/sprint-change-proposal-2026-12-14.md`.
 
 **Related documents:**
 - The product brief, `.docs/planning-artifacts/briefs/brief-Ibe160-prosjektmappe-2026-09-17/brief.md`, which this PRD builds on.
@@ -335,7 +337,7 @@ These always stay: the engine, wellbeing, the spending level, the endings, cause
 |---|---|---|
 | Extensions frozen: no new Extension work starts | about 3-4 Dec 2026 | Extension FRs not started are left out |
 | Core playable from 15 to 20 | about 7 Dec 2026, the day before the playtest | The whole Can be cut tier is dropped, with no new discussion |
-| Playtest starts (3 days) | 8 Dec 2026 | — |
+| Playtest starts (3 days) | Cancelled 2026-12-14 (#568) | No playtest before the delivery. §7.1 is not measured |
 | Delivery, earliest | about 17-19 Dec 2026 | — |
 
 The dates are set from the playtest start, because the exact delivery date isn't known yet: the checkpoints count back from it, and delivery counts forward. When it is, the team checks the dates again. On 2026-11-23 the freeze and the core checkpoint moved about a week later, because no code existed yet. The core checkpoint can't move further without moving the playtest. The cut rule is unchanged.
@@ -343,6 +345,8 @@ The dates are set from the playtest start, because the exact delivery date isn't
 **If the core still isn't playable by the playtest:** the playtest starts on 8 Dec as planned, on what is playable, and isn't postponed (#76). Metrics that need a full playthrough or an ending (SM-3, SM-5, SM-8) are reported as not measured. The other metrics are reported for the parts testers could play, and the report names the parts they couldn't.
 
 **Content freeze and tuning (#126):** the content freeze is separate from the Extensions freeze above. It is the pull request that opens the playtest and freezes the library and the figures (FR-58, architecture AD-7), and it merges by the core checkpoint. Testers never play an unfrozen library, so nothing changes under a running playthrough (NFR-4). The tuning values (OQ-8) are due 3 days before the content freeze, so the last days go to content and failing gates, not to tuning. If the library is short at the freeze, the freeze still happens: gates for the library's size and variety may report instead of fail for that version, but the playtest minimum always fails the check. That minimum is: every content item passes its schema, open options agree (FR-48), the second reference run reaches goals 1 and 2 (FR-9b), no hollow-win run reaches 50 (FR-33), at most one active month per seeded playthrough has no event (FR-46b), every offer message exists, each rule 8 trigger has a crisis event, and the basic activities exist (FR-53). The report names every gate that reported instead of failing. **Content owner:** one team member is the content lead, named in the sprint status. They own the event plan, review every content pull request, and track a target of about 25 events a week (regular and crisis together) until FR-17's minimums are met. Writing starts now against the addendum's schemas, and tuning runs on the drafts (#48).
+
+*(2026-12-14, #568)* The content freeze isn't done, because no tester plays the game. v1 stays `frozen: false`, and its size and variety gates keep warning instead of failing. The freeze checks themselves are built (Story 10.3 part 1). Tuning (OQ-8, #48) is still done if there is time before the delivery.
 
 ## 5. Features
 
@@ -1370,6 +1374,8 @@ Some events and options start a short, turn-based minigame. To take a licence, f
 
 In the playtest environment only, the game keeps a small record for each account, so the metrics in 7.1 can be measured even though FR-43 deletes earlier lives.
 
+*(2026-12-14, #568)* Built and tested (Stories 1.8, 10.1, 10.2), but never run with testers. In the demo environment the setting is on, so sign-up stays closed. Only the team's own addresses are on the tester list, and their accounts are marked as test users, so no records are kept.
+
 **Consequences (testable):**
 - **What's counted:** time to the first choice, session lengths, the days the tester played, the highest month reached in each playthrough, completed playthroughs with their ending, goal, and net savings at 20, playing again after an ending, and starting over before 20. For the month plan and the phone, the record also counts the months with at least one applied activity, the months whose applied activities differ from the month before, the time from the first change to the month plan to continuing (gaps above 10 minutes left out, as in session length; #299, 2026-12-12), and how many of the invitations received had their activity applied. No choices or other game content are kept.
 - **How time is measured:** on the server. Time to the first choice runs from creating the user to the first confirmed real choice, so the time before that isn't included. Session length adds up the time between confirmed actions in one in-game year, and a gap above 10 minutes doesn't count. The 10 minutes is a constant in the playtest code, not a setting (changed in Story 10.1: the records hook gets no settings).
@@ -1394,7 +1400,7 @@ LifeMode is a web app that runs in the browser, with nothing to install. It isn'
 
 **Browsers:** the two newest major versions of Safari (iPhone, iPad, Mac), Chrome (Android, Windows, Mac, Chromebook), Edge, and Firefox.
 
-**Verified by:** the main flow, from creating a user to the ending, is tested on Safari on an iPhone, Chrome on an Android phone, a tablet, and Chrome or Edge on a Windows laptop. The automated end-to-end run in CI also covers Chromium, WebKit and Firefox, so every supported browser engine is checked.
+**Verified by:** the main flow, from creating a user to the ending, is tested on Safari on an iPhone, Chrome on an Android phone, a tablet, and Chrome or Edge on a Windows laptop, against the demo environment (NFR-11; Story 10.4). The automated end-to-end run in CI also covers Chromium, WebKit and Firefox, so every supported browser engine is checked.
 
 ### NFR-2: Accessibility
 
@@ -1407,7 +1413,7 @@ The game meets WCAG 2.2 level AA. This includes contrast, keyboard navigation, t
 - The month plan works by tapping or selecting, and never needs dragging (WCAG 2.2, criterion 2.5.7). Each slot's state, empty or holding an activity, is available as text.
 - New messages are announced to screen readers without interrupting what the player is doing.
 
-**Verified by:** an automated accessibility check on the main screens, with no serious or critical findings, and a test by hand before each playtest, with a keyboard alone and with a screen reader on a phone.
+**Verified by:** an automated accessibility check on the main screens, with no serious or critical findings, and a test by hand before the delivery (Story 10.4), with a keyboard alone and with a screen reader on a phone.
 
 ### NFR-3: Privacy and data minimization
 
@@ -1437,6 +1443,8 @@ The email address, the password, and the nickname (FR-1) are the only things the
 
 **Playtests:** only 18-20-year-olds take part, and they see the player information before they start. While the playtest records are switched on (FR-50), only the addresses on the team's tester list can create a user. Anyone else gets a neutral refusal, which doesn't say whether the address has a user (#125). The team gives each tester a random tester code with the invitation, for the quiz, the survey, and the playtest records (FR-50). Game data and the records are exported with the code instead of the email address, and the list that links each email address to its code is stored separately from the results. That list, the records, and the playtest accounts are deleted when the analysis is done, no later than the December delivery.
 
+*(2026-12-14, #568)* No playtest was run, so no tester data was collected, and the playtest data holder, the tester list and the form answers described here were never needed. The demo environment holds only the team's own test accounts. The rules above stay as the design for a later playtest.
+
 **Who holds the playtest data (#82):** the team. One team member is the playtest data holder. They are named with an email address in the player information as the contact point, keep the email-to-code list and every export on their own machine, and delete them with the rest. The quiz, the written explanations and the survey are collected outside the game, in a form that asks only for the tester code and the answers, and the data holder keeps them on the same terms. The game itself stores none of them.
 
 **Scope of the privacy work:** LifeMode is a school project. The playtest is a user test of a course product, not research: the results are used only in the course delivery, the testers are adults who take part after reading the player information, no special categories of data are collected, the analysis sees tester codes only, and everything is deleted by the delivery. On that basis the team applies for no approval and sends no notification (for example to Sikt). The team doesn't claim a legal exemption of its own: the course lecturer confirms this before the playtest, and the team records the confirmation in the repo. If the lecturer asks for an approval, the team follows that. Who is responsible for the data, the legal basis, and what applies to players as young as 15 are settled only if the game is developed further (§4.3, #24).
@@ -1456,7 +1464,7 @@ The backend engine decides every financial result and all critical game state, a
 
 ### NFR-5: Low cost
 
-The examiner's local run costs nothing. The hosted playtest environment (NFR-11) may have a low cost while it exists, from the sprint-1 hosting spike to the end of the analysis (about two months), which the team covers. The architecture names the expected cost. Nothing keeps costing money once the analysis is done.
+The examiner's local run costs nothing. The hosted playtest environment (NFR-11) may have a low cost while it exists, which the team covers. *(2026-12-14, #568)* It runs on Railway's Free plan as a demo environment, so it costs nothing, and it is taken down by the date the group sets (Story 10.6). The architecture names the expected cost. Nothing keeps costing money once the analysis is done.
 
 ### NFR-6: Runs from the README
 
@@ -1525,7 +1533,7 @@ Player-facing text is in Norwegian, in plain language a 15-year-old understands.
 
 ### NFR-9: Automated tests
 
-The engine tests, meaning the worked examples and the functional criteria F1-F10 (§7.3), can be run by following the README, and they run in GitHub Actions on every pull request. So do the input-refusal tests (NFR-7), the content check (FR-58), and the automated accessibility check (NFR-2). The results of manual tests (NFR-1, NFR-2) and the aggregated playtest results are kept in the repo.
+The engine tests, meaning the worked examples and the functional criteria F1-F10 (§7.3), can be run by following the README, and they run in GitHub Actions on every pull request. So do the input-refusal tests (NFR-7), the content check (FR-58), and the automated accessibility check (NFR-2). The results of manual tests (NFR-1, NFR-2) are kept in the repo. No playtest was run, so there are no playtest results (§7.1, #568).
 
 ### NFR-10: Responsiveness
 
@@ -1535,7 +1543,7 @@ Every choice is a round trip to the server, so the game has to answer fast enoug
 - On a first visit, the first screen is usable within 3 seconds.
 - If the server has been asleep, the game shows a loading message within 1 second, and the first screen is usable within 10 seconds.
 
-**Verified by:** measurement on a mid-range phone on a throttled 4G connection, against the playtest environment (NFR-11).
+**Verified by:** measurement on a mid-range phone on a throttled 4G connection, against the demo environment (NFR-11; Story 10.4).
 
 These are starting values, like the targets in 7.1. When the connection is lost, FR-6 and FR-8 apply instead.
 
@@ -1550,9 +1558,13 @@ The playtests run on one hosted environment that testers open on their own phone
 - Password reset works there (FR-3, OQ-4), without email. A tester who has forgotten their password asks the team, which creates a one-time reset link with a command on the backend and sends it to the tester the same way as the invitation. The email relay is built in, but stays switched off in the playtest, so reset emails are not sent there.
 - The architecture names the provider and tier, and the limits that matter for the test: pausing or sleeping when idle, storage, number of users, and email quota.
 
+*(As run, 2026-12-14, #568)* No testers were invited. The environment runs as a demo environment so the team can show the hosted app and check the hosting assumptions (OQ-14). It runs on Railway's **Free** plan, not Hobby. The spike results in `docs/playtest/spike-results.md` record whether Free sleeps or limits the services, and any difference from the bullets above is written there as a deviation. The daily check runs while the environment exists.
+
 ## 7. Success Metrics
 
 ### 7.1 Playtest
+
+**Not measured (2026-12-14, #568).** The team did not have time to run the playtest before the delivery, so none of SM-1 to SM-12 or CM-1 to CM-5 was measured. The metrics, their definitions and the rubric stay as the plan for a later playtest. What the team has instead: the seeded reference runs and the content check, which show that the goals can be reached and that a hollow win is caught (FR-9b, FR-33, FR-58), and the lessons from building and simulation in the design-thinking write-up (#64, PR #577). These say whether the game works as designed, not whether players learn from it.
 
 Each metric has an ID (SM-N) that stories, tests, and the report can refer to, and the Validates column names the FRs and journeys it checks. Counter-metrics in 7.2 are CM-1 to CM-5.
 
@@ -1629,7 +1641,7 @@ The Blocks column names the work each question holds up. Gaps in the numbering a
 |---|---|---|---|
 | OQ-4 | How password reset email works at low cost at go-live: the relay (Resend is built in), a verified domain, and its quota. The playtest is settled by NFR-11 (team-made reset links, no email, 2026-11-13), and the examiner's local run by NFR-6 (#30) | Team, before go-live | Go-live only |
 | OQ-8 | Tuning values (list below the table) | Team, when tuning | Event balancing |
-| OQ-14 | Verify in the sprint-1 hosting spike what the architecture decided (AD-14, #68): Railway in EU West (Amsterdam) with Supabase Postgres in Frankfurt, sleeping switched off so there's no cold start (NFR-10), the 300 ms server budget between the two regions, and a cost of about USD 5-8 a month (NFR-5). The fallback is Railway Postgres, used only if Supabase pauses or fails | Backend, sprint 1 | First playtest |
+| OQ-14 | Verify in the sprint-1 hosting spike what the architecture decided (AD-14, #68): Railway in EU West (Amsterdam) with Supabase Postgres in Frankfurt, sleeping switched off so there's no cold start (NFR-10), the 300 ms server budget between the two regions, and a cost of about USD 5-8 a month (NFR-5). The fallback is Railway Postgres, used only if Supabase pauses or fails | Backend, sprint 1 | First playtest. *(2026-12-14)* No playtest. Verified on the demo environment in Story 1.9, with Railway Free instead of Hobby (NFR-11) |
 | OQ-16 | The driving game: whether a retry has a fee and how large, how many situations a route has, and how many the player must get right. Its look is UX. Moved to V2 with FR-51 (#51, 2026-11-23) | Team, UX | V2 |
 
 **OQ-8 tuning values:**
