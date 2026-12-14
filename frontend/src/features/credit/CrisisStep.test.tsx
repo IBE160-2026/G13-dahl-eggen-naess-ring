@@ -189,7 +189,11 @@ describe("the crisis step", () => {
             { key: "bill", label: "Kortregningen", value: kr("3 000"), info: false },
             { key: "minimum", label: "Betaler du bare minstebeløpet", value: "26 mnd", info: true },
           ],
-          info: { label: "Hva er minstebeløpet?", title: "Minstebeløpet", text: "Minstebeløpet er …" },
+          info: {
+            label: "Hva er minstebeløpet?",
+            title: "Minstebeløpet",
+            text: "Minstebeløpet er …",
+          },
         },
       },
     });
