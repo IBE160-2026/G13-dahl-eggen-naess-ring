@@ -697,3 +697,4 @@ The review rested on three lenses (adversarial, edge-case, verification-gap). Th
 - source_spec: `.docs/implementation-artifacts/spec-fiks-tekstgjennomgang.md`
   summary: Engine-owned lock reasons («Livet er ferdig, så du kan ikke …» in credit/engine/view.py, credit/engine/plan_view.py, work/engine/plan_view.py, phone/engine/options.py, belongings/engine/moped_view.py, money/engine/view.py, work/engine/view.py; «Dette livet er ferdig.» in shared/api/errors.py) and T-165/T-738 still say the life is over, beside the text review's «Spillet er avsluttet».
   evidence: Review 1 of the text review (2026-12-14), blind hunter; the strings are in the files named, outside the 20 commented texts. Review 2 added money/view.py, work/view.py and errors.py.
+  resolved: 2026-12-14 on `fiks/spillet-er-avsluttet-569` (#569): every lock reason says «Spillet er avsluttet, så du kan ikke …», `game_ended` says «Spillet er avsluttet.», and T-165/T-738 say «spillet».

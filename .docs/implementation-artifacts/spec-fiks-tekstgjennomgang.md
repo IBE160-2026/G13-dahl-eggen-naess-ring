@@ -102,6 +102,11 @@ context: []
 - E-326: version 2 (the price is mechanics, as in E-203/E-243), marker «Brukt dress» → «Ubrukt dress», and the NOK 600 used-dress citation is removed, since no amount rests on it now.
 - The e2e comments in `kortvarsel`, `kortbruk` and `nedbetalingsplan` and the `test_contract.py` docstring say «minstebeløpet» too; those tests play on test-v1, so no assertion changed. `penger.spec.ts`'s BSU test starts a fresh life (v1), so its T-150 assertion changed.
 - Matrix coverage: `test_content_check.py::test_repo_v1_has_the_text_reviews_wording` reads v1 (the one file AD-7 lets do so) and asserts all three rows: the (i) label and sheet title through `warning_info`, T-150's template, and that all seven crisis events' `used_up` starts «Du har ikke flere valg denne måneden.». The frontend tests cover the (i) only with mocks, and `penger.spec.ts` is e2e.
+- Follow-up decisions by the human (2026-12-14, after review 2), so the leftovers in #570 close with this PR:
+  - The engine and UI texts named in #285 and #304 (the BSU error messages, the bank's lock reasons, range hint and interest sheet lines, `Bank.tsx` and `BsuWithdrawSheet.tsx`) and #435's crisis sheet labels («Til banken», «Fortsett likevel») are approved as written.
+  - M-007 says «Du har nådd målet ditt på {amount}. Gratulerer!» (#472): «sparemålet» is the pinned savings target, and «målet ditt» matches M-004/M-005. test-v1 keeps its wording.
+  - #449's questions: the car's fuel counts like other costs, and a gifted licence stays a message (M-181) only, as built.
+  - #570's figures go to the tuning issue #48.
 - Left as written: the PRD addendum's «As built (Story 7.6, 2026-12-11)» note names «det minste» as what was built then.
 
 ## Spec Change Log
