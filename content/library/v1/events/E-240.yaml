@@ -1,5 +1,7 @@
 # Story 8.7 (draft, NFR-8): the ticket pair's opener. Paying a stranger first sets
 # `paid_unknown_seller`, which E-241 follows up 2-4 months later.
+# H3 (#529, 2026-12-14): draft `ending_text` on option 0 (a one-off cost), so the ending's
+# tip fits the amount; for the content lead.
 id: E-240
 version: 1
 type: regular
@@ -31,6 +33,7 @@ options:
     social: 3
     result: Du betalte for billetten.
     marker: Betalt
+    ending_text: Møt selgeren og betal når du får billetten, så unngår du svindel.
   - text: Be om å møtes og betale når du får billetten
     stress: 1
     social: -1

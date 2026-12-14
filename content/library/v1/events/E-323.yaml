@@ -1,5 +1,7 @@
 # Year 4 (age 18), Story 8.9: the follow-up of the pair `pay_later` (after E-322).
 # A draft the group may polish (NFR-8).
+# H3 (#529, 2026-12-14): draft `ending_text` on option 1 (a one-off cost), so the ending's
+# tip fits the amount; for the content lead.
 id: E-323
 version: 1
 type: regular
@@ -42,6 +44,7 @@ options:
     social: 0
     result: Du betalte noen dager for sent og fikk purregebyr.
     marker: Purregebyr
+    ending_text: Betaler du etter fristen, kommer det et purregebyr på toppen.
   - text: Sende klærne i retur
     effects:
       - kind: flag_clear
