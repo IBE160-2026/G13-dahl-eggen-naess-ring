@@ -110,6 +110,13 @@ def _kind_index(expense: str) -> int:
     return owner.index(expense)
 
 
+def _general_index(expense: str) -> int:
+    """The fallback draw's index of `expense` among the expenses that require no flag,
+    sorted by id (Story 3.5's re-check)."""
+    expenses = _v1().libraries["v1"].expenses.values()
+    return sorted(e.id for e in expenses if not e.requires_flags).index(expense)
+
+
 @cache
 def _bought() -> Any:
     """Month 24 on v1: the moped licence taken and a used moped bought in month 16, with
@@ -187,6 +194,7 @@ def test_a_moped_sold_before_its_expense_is_charged_the_general_one() -> None:
     price = _price("price_phone_screen")
     assert (_slot_0(state).charged, _slot_0(state).amount) == ("U-001", price)
     assert _unexpected_entries(state) == [("system:unexpected_expense", price)]
-    # The replacement is a stored draw (AD-6), so a reload charges U-001 again.
+    # The replacement is a stored draw (AD-6) holding U-001's index among the general
+    # expenses, so a reload charges U-001 again.
     stored = section(state, DrawStore).values
-    assert store_key(EXPENSE_MONTH, unexpected_general_key(0)) in stored
+    assert stored[store_key(EXPENSE_MONTH, unexpected_general_key(0))] == _general_index("U-001")

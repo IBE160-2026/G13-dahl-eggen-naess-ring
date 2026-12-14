@@ -42,6 +42,12 @@ Blind Hunter, 2026-12-14 (11 findings):
 - low, rejected: frontmatter fields. `baseline_commit` is the template's name; `followup_review_recommended` is unset, so no follow-up review is required.
 - low, patched: a Verification section is added.
 
+/code-review with fresh eyes, 2026-12-14 (reviewed 70e1fe76, which holds the Blind Hunter fixes above; 4 findings, no engine bug; the reviewer broke the engine four ways and the tests failed each time):
+- minor, patched: the reload was only asserted as a stored key. The test now asserts the stored value is U-001's index among the expenses that require no flag, so a wrong fallback draw fails.
+- minor, patched: no review of the code after the Blind Hunter fixes was recorded. This one covers 70e1fe76; the PR says so.
+- nit, rejected: `_kind_index` is a simpler copy of the engine's eligibility rule (no age, no `blocks_flags`). Any drift fails loudly at the check that slot 0 holds the intended expense.
+- nit, rejected: the test plays v1's events with the first free option, so a content edit can break it. Same as `test_upcoming.py` and the other tests on `CONTENT_ROOT`.
+
 ## Verification
 
 - `uv run pytest tests/test_moped_expenses.py` from `backend/`: 5 passed. ruff clean.
