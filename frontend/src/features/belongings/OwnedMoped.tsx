@@ -61,8 +61,9 @@ export function OwnedMopedRow({ moped, saving, offline, savingId, onSell }: Owne
       </ul>
       <div className={styles.action}>
         {moped.sell_reason ? (
-          // A gift moped in the month it was taken (Story 8.4, review of #405): «Selg» is
-          // locked with the engine's reason as its meta line (UX-DR31).
+          // The setup or a finished life (#550), or a gift moped in the month it was taken
+          // (Story 8.4, review of #405): «Selg» is locked with the engine's reason as its
+          // meta line (UX-DR11, UX-DR31).
           <LockedButton variant="secondary" reason={moped.sell_reason}>
             {moped.action_label} <span className={styles.hidden}>{moped.name}</span>
           </LockedButton>

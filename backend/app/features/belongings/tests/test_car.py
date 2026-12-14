@@ -552,7 +552,7 @@ def test_month_60_locks_the_car_with_its_reason() -> None:
     )
 
 
-CAR_ENDED = "Livet er ferdig, så du kan ikke endre om du låner bilen."
+CAR_ENDED = "Livet er ferdig, så du kan ikke låne bilen lenger."
 CAR_SETUP = "Du kan låne bilen når oppstarten er ferdig."
 
 

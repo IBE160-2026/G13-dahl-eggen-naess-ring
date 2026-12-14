@@ -2,7 +2,7 @@
 title: 'Fiks #550: locked «Selg», «Lån bilen» and «Ta imot» say why'
 type: 'bugfix'
 created: '2026-12-14'
-status: 'in-review'
+status: 'done'
 baseline_commit: '36373cdc0300d41f64aed088dcf0d6e7efa7b1ca'
 route: 'direct'
 review_loop_iteration: 0
@@ -24,7 +24,7 @@ Cites: FR-29, FR-30, NFR-8; AD-13, AD-21; UX-DR5, UX-DR11; Story 8.4, 8.5, #549.
 **Always:**
 - Texts (drafts, NFR-8, for the content lead SE), in `belongings`' own constants as `money`, `credit` and #549 do:
   - «Selg»: «Livet er ferdig, så du kan ikke selge mopeden.» / «Du kan selge mopeden når oppstarten er ferdig.»
-  - Car: «Livet er ferdig, så du kan ikke endre om du låner bilen.» / «Du kan låne bilen når oppstarten er ferdig.»
+  - Car: «Livet er ferdig, så du kan ikke låne bilen lenger.» / «Du kan låne bilen når oppstarten er ferdig.»
   - «Ta imot»: «Livet er ferdig, så du kan ikke ta imot mopeden.» / «Du kan ta imot mopeden når oppstarten er ferdig.»
 - Order: a finished life, then the setup, then the control's own reason (the gift's month «Du kan selge gavemopeden fra neste måned.», month 60 «Siste måned …»).
 - The gift's `locked_reason` is set only while its status is `available`; the other statuses keep `status_text`.
@@ -63,6 +63,15 @@ Cites: FR-29, FR-30, NFR-8; AD-13, AD-21; UX-DR5, UX-DR11; Story 8.4, 8.5, #549.
 ## Spec Change Log
 
 ## Review Triage Log
+
+Fresh `/code-review` (independent agent, PR #565 comment):
+
+| # | Finding | Verdict | Route | Evidence |
+|---|---|---|---|---|
+| 1 | The setup lines never show in a real game (the setup is month 1; a moped is owned from 16, the gift comes in month 17, the car from month 37) | low | patch | True: they are guards that keep `can_act`'s two parts each with a reason, as `money` and `credit` do. Said in the PR; no code change. |
+| 2 | The car's finished-life line «… endre om du låner bilen» is heavy | low | patch | Changed to «Livet er ferdig, så du kan ikke låne bilen lenger.», which also fits «Slutt å låne». |
+| 3 | The PR misses the template's «Review» line | low | patch | Added. |
+| 4 | Stale comments (`OwnedMoped.tsx` sell branch, a 109-column line in `GiftMopedOffer.tsx`) and a test with `locked` but no `locked_reason`, a state the engine no longer sends for an available card | low | patch | Fixed; the stale test removed (the new reason tests cover the lock). |
 
 ## Verification
 

@@ -76,7 +76,7 @@ SELL_LOCKED_ENDED = "Livet er ferdig, så du kan ikke selge mopeden."
 SELL_LOCKED_SETUP = "Du kan selge mopeden når oppstarten er ferdig."
 GIFT_LOCKED_ENDED = "Livet er ferdig, så du kan ikke ta imot mopeden."
 GIFT_LOCKED_SETUP = "Du kan ta imot mopeden når oppstarten er ferdig."
-CAR_LOCKED_ENDED = "Livet er ferdig, så du kan ikke endre om du låner bilen."
+CAR_LOCKED_ENDED = "Livet er ferdig, så du kan ikke låne bilen lenger."
 CAR_LOCKED_SETUP = "Du kan låne bilen når oppstarten er ferdig."
 
 
