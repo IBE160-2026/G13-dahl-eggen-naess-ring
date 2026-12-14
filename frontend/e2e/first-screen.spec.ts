@@ -57,10 +57,12 @@ for (const width of WIDTHS) {
       await expect(page).toHaveTitle("Velkommen · LifeMode");
       await expect(page.locator("html")).toHaveAttribute("lang", "nb");
       await expect(page.getByText("LifeMode", { exact: true })).toBeVisible();
-      await expect(page.getByRole("heading", { level: 1 })).toHaveText("Gjør de dyre feilene her.");
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+        "Gjør de kostbare feilene her.",
+      );
       await expect(
         page.getByText(
-          "Lev fra 15 til 20, én måned om gangen. Alt koster tid eller penger, og du ser alltid hvorfor.",
+          "Lev livet fra du er 15 år til du fyller 20 år, én måned om gangen. Alt koster tid eller penger, og du ser alltid hvorfor.",
         ),
       ).toBeVisible();
       await expect(page.getByRole("link", { name: "Lag bruker" })).toHaveAttribute(
