@@ -235,6 +235,37 @@ def test_a_trigger_new_at_60_is_no_loss_and_the_note_names_it() -> None:
     assert shown is not None and shown.note == "Minus ved 20."
 
 
+@pytest.mark.parametrize(
+    ("both", "note"),
+    [
+        (("below_zero",), "Tap: minus."),
+        (("missed_minimum",), "Tap: minstebeløp."),
+        (("debt",), "Tap: gjeld."),
+        # Several, in rule 8's order.
+        (("below_zero", "debt"), "Tap: minus. Tap: gjeld."),
+    ],
+)
+def test_a_loss_names_the_triggers_behind_it(both: tuple[Trigger, ...], note: str) -> None:
+    """#378 point 2 (FR-41): the note says which rule 8 trigger held at both month ends."""
+    state = _state(current=-1, savings=150_000, wellbeing=70, triggers=((59, both), (60, both)))
+    assert _ending(state).kind == "loss"
+    shown = _view(state)
+    assert shown is not None and (shown.kind, shown.note) == ("loss", note)
+
+
+def test_a_loss_names_its_triggers_before_a_trigger_new_at_60() -> None:
+    """A trigger new at 60 beside a loss isn't a cause of it: the loss's come first, then
+    the month-60 note as on any ending."""
+    state = _state(
+        current=-1,
+        savings=150_000,
+        wellbeing=70,
+        triggers=((59, ("debt",)), (60, ("below_zero", "debt"))),
+    )
+    shown = _view(state)
+    assert shown is not None and (shown.kind, shown.note) == ("loss", "Tap: gjeld. Minus ved 20.")
+
+
 def test_example_11_a_minimum_missed_at_58_and_59_and_paid_at_60_is_no_loss() -> None:
     state = _state(savings=100_000, wellbeing=70, triggers=((59, ("missed_minimum",)), (60, ())))
     record = _ending(state)
