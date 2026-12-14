@@ -95,7 +95,7 @@ The second column is the round 3 mockup's anchor, for finding a surface in `mock
 | 28 | Offline | `#offline` (state) | Any | Readable, options locked (FR-8) | yes |
 | 29 | New password | — (`/nytt-passord`) | The reset link, by email or from the team | Set a new password from a one-time link; used, expired, replaced and incomplete links (FR-3, #125) | no |
 
-→ Composition reference: `mockups/index.html` (open `#hjem`, `#plan`, `#aar`, `#penger`, `#jobb`). `mockups/oversikt.html` shows every surface and its states on one page. The spine wins on conflict.
+→ Composition reference: `mockups/index.html` (open `#hjem`, `#plan`, `#aar`, `#penger`, `#jobb`). `mockups/oversikt.html` shows every surface and its states on one page. The spine wins on conflict. (2026-12-14, text review) The mockups predate the switch to «minstebeløpet» and still say «det minste»; the vocabulary table above wins.
 
 **Room.** The PRD's room (FR-34) is the mirror scene. There is no separate room screen.
 
