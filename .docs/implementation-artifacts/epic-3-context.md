@@ -4,16 +4,16 @@
 
 ## Goal
 
-Make everyday money real. The player gets a bank (`/penger`, surface 17) with a current account, savings and a BSU. They move money between the accounts, earn interest, pay fixed and everyday costs, pick a spending level, meet one unexpected expense a year, and see how close they are to their life goal. The epic owns the `money` slice and adds two shared kernel parts: the FR-45 payment order with savings cover in `ledger.pay()` (3.4) and `goals.py` for rule 13 (3.6). A life must be playable with no job (worked example 15). Wages and tax arrive in Epic 6, so until then spending and the BSU deduction stay at 0 kr. Stories 3.1-3.6 are built, and the epic is done (retro 2026-12-13).
+Make everyday money real. The player gets a bank (`/penger`, surface 17) with a current account, savings and a BSU. They move money between the accounts, earn interest, pay fixed and everyday costs, pick a spending level, meet one unexpected expense a year, and see how close they are to their life goal. The epic owns the `money` slice and adds two shared kernel parts: the FR-45 payment order with savings cover in `ledger.pay()` (3.4) and `goals.py` for rule 13 (3.6). A life must be playable with no job (worked example 15). Until wages and tax came with Epic 6, spending and the BSU deduction stayed at 0 kr. Stories 3.1-3.6 are built, and the epic is done (retro 2026-12-13).
 
 ## Stories
 
-- Story 3.1: Move money to savings and earn interest
-- Story 3.2: Save in a BSU
-- Story 3.3: Pay my costs and choose how much I spend
-- Story 3.4: Let savings cover what the current account can't
-- Story 3.5: Meet unexpected expenses
-- Story 3.6: See how close I am to my life goal
+- Story 3.1: Move money to savings and earn interest (done)
+- Story 3.2: Save in a BSU (done)
+- Story 3.3: Pay my costs and choose how much I spend (done)
+- Story 3.4: Let savings cover what the current account can't (done)
+- Story 3.5: Meet unexpected expenses (done)
+- Story 3.6: See how close I am to my life goal (done)
 
 ## Requirements & Constraints
 

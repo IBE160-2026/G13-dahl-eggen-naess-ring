@@ -1,10 +1,10 @@
 # Epic 9 Context: Forstå tallene
 
-<!-- Compiled from planning artifacts. Edit freely. Regenerate with compile-epic-context if planning docs change. -->
+<!-- Compiled from planning artifacts, then updated by hand 2026-12-14 (Epic 9 retro I5). Edit freely. Regenerate with compile-epic-context (the step in bmad-build and bmad-build-auto) if planning docs change. -->
 
 ## Goal
 
-The player can find out why a number changed and what is coming next. «Hvorfor?» explains a result or a money change from its stored cause links. «Tidligere valg» marks effects that come from earlier choices. «Forenklet» notes and the «Om tallene» page say where the game simplifies real life. The bank shows next month's known costs, a pinned savings target and this year's activity spend. The epic turns the ledger's cause data into explanations the player can see, and the understanding metrics rest on them. Stories 9.1-9.5 are done, and the epic is done (retro 2026-12-13). The savings target and the activity spend (9.5) are on the cut list.
+The player can find out why a number changed and what is coming next. «Hvorfor?» explains a result or a money change from its stored cause links. «Tidligere valg» marks effects that come from earlier choices. «Forenklet» notes and the «Om tallene» page say where the game simplifies real life. The bank shows next month's known costs, a pinned savings target and this year's activity spend. The epic turns the ledger's cause data into explanations the player can see, and the understanding metrics rest on them. Stories 9.1-9.5 are done, and so is the epic (retro 2026-12-13). The savings target and the activity spend (9.5) are built and stay on the PRD's cut list (§4.4).
 
 ## Stories
 
@@ -58,13 +58,13 @@ The player can find out why a number changed and what is coming next. «Hvorfor?
 
 ## Cross-Story Dependencies
 
-- **Done and usable:** Epics 2-8 (all of it). These cover:
+- **Done and usable:** Epics 2-8, all stories. These cover:
   - open options and unlock months, from Epic 5
   - goal 1's bank messages, from Epic 5
   - life-goal clamping, from Epic 3
   - activities, from Epic 6
   - the moped, its gift, and the car licence with its gift draw, from Epic 8
   - the after-action hooks, from 7.7
-  - the payment plan, its upcoming instalment and D20's trigger, from 7.8
+  - the payment plan and its upcoming instalment, from 7.8 (D20's trigger came with #426)
 - **Disclosure triggers:** all 26 disclosures have a row in `TRIGGERS` in `features/explain/engine/disclosures.py`. D4, D5, D20 and D21 came with #426, and D7 with #419.
 - **9.5 and Epic 5:** 9.5 adds the savings target's thresholds to Epic 5's bank messages, next to goal 1's.

@@ -1,4 +1,5 @@
-# Team overrides for bmad-build-auto (same rules as bmad-build.toml). Committed: applies to everyone in the group.
+# Team overrides for bmad-build-auto (same rules as bmad-build.toml, plus C5: only bmad-build-auto sets
+# `followup_review_recommended`). Committed: applies to everyone in the group.
 # Keeps the trace from plan to code visible (epics.md, "Rules for every story").
 
 [workflow]
@@ -11,5 +12,6 @@ persistent_facts = [
   "When a review finds that a spec's frozen block (`<frozen-after-approval>`) disagrees with the code, stop the iteration: this loop runs unattended and can't ask the human. Record the disagreement in the spec's Review Triage Log as blocked on a human decision, and change neither the frozen block nor the code for it (Epic 1 retro A2, #242).",
   "Give every review layer the story's earlier Review Triage Logs (the spec's own, and earlier review logs for the story in `.logs/`), so findings already rejected aren't raised again unless something new changes them (Epic 1 retro A4, #242).",
   "When the work is an epic story that adds texts to `content/library/`, reserve its range of text IDs (T numbers) before building. The comments on issue #294 are the register, also after it is closed: take the next free range there, check that no file in `content/library/*/texts/` on `main` or an open branch uses it, and write the range into the spec. If the range isn't on #294 yet, say in the spec that a human must post it there (Epic 2 retro B2).",
-  "When the spec ends with `followup_review_recommended: true`, the PR isn't merged until the follow-up review has run and is linked in the PR body. Don't merge it in this loop: say in the PR and in the iteration's summary that the follow-up review is still needed (Epic 3 retro C5).",
+  "When the review step sets `followup_review_recommended: true` in the spec's frontmatter, say in the iteration's summary, and in the PR body when a PR is offered, that the PR waits for a follow-up review: a fresh-context `/code-review`, or a `bmad-build-auto` follow-up pass on the same spec, aimed at the risk named under `## Auto Run Result`. The PR is merged once that review is linked in the PR body and leaves no high finding open, or a human accepts the named risk in the PR. Whoever merges follows the same rule in the PR template and the spine's Review row (Epic 3 retro C5).",
+  "When a commit lands on a PR's branch after the PR's last review (a fix from that review, or a merge of `main` that resolved conflicts), review that commit's diff on its own before the PR is merged, and write the findings in the PR. This applies to PRs with only documents too (Epic 8 retro H6; spine, Review).",
 ]
