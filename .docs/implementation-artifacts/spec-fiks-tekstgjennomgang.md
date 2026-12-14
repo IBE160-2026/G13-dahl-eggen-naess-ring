@@ -132,11 +132,11 @@ Review 2 (2026-12-14, PR #571): adversarial, edge-case hunter, verification gap.
 
 | # | Finding | Verdict | Route | Evidence |
 |---|---|---|---|---|
-| 1 | The PR closes the approval issues, but the reviewed v1 files still say «A draft the group may polish» | medium | decision | 377 v1 files carry the draft comment, 115 the «Approved by the group» note; how to record the approval is the group's call. |
+| 1 | The PR closes the approval issues, but the reviewed v1 files still say «A draft the group may polish» | medium | patch | Human's decision (#572): every v1 file whose leading comment called it a draft (504, the review page's set) now says «Approved in the text review 2026-12-14 (#567).»; `lists.yaml`'s group names weren't on the page and keep their note. |
 | 2 | #472's «sparemålet» question (approved M-007, not on the review page) isn't carried over | medium | patch | Added to #570. |
 | 3 | #435's crisis confirm sheet labels (`ContinueSheet.tsx`) aren't on the review page or in #570 | medium | patch | Added to #570. |
 | 4 | #569 and deferred-work miss «Livet er ferdig» in money/engine/view.py, work/engine/view.py and errors.py | medium | patch | grep confirms the three strings; added to deferred-work.md and #569. |
-| 5 | E-326 option 1 (unworn, «samme nytten») keeps stress 0 / social 4 against option 0's -1 / 5 | low | decision | Content call for the human. |
+| 5 | E-326 option 1 (unworn, «samme nytten») keeps stress 0 / social 4 against option 0's -1 / 5 | low | patch | Human's decision (#573): keep 0 / 4 and give the reason in the file (someone else's order, so the new dress stays the more social choice). |
 | 6 | `penger.spec.ts`'s T-150 assertion hasn't been run | low | defer | Needs the compose stack; CI's e2e job covers it on the PR. |
 | 7 | `BankStatus.test.tsx:844` mock keeps the old T-150 sentence (two lenses) | low | patch | Mock updated to v1's T-150, like CardWarning/CrisisStep. |
 | 8 | A-007's v1 name departs from the catalogue with no note | low | patch | Dated Fiks comment added. |

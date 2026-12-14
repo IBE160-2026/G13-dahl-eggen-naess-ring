@@ -1,6 +1,6 @@
 # «Hvorfor?» (surface 14, Story 9.1, keys from Story 3.2): the rule behind December's BSU
-# deduction (system cause `bsu_deduction`, rule 9); `rate` is config's deduction rate. A
-# draft the group may polish.
+# deduction (system cause `bsu_deduction`, rule 9); `rate` is config's deduction rate. Approved
+# in the text review 2026-12-14 (#567).
 id: T-174
 version: 1
 kind: explain

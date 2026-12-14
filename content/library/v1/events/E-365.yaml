@@ -1,7 +1,8 @@
 # Year 5 (age 19), Story 8.10: the cheapest ready-built gaming desktop, as the config
 # figure. Approved by the content lead (SE, #249, 2026-12-11).
-# H3 (#529, 2026-12-14): draft `ending_text` on option 0 (a one-off cost), so the ending's
-# tip fits the amount; for the content lead. The approval above doesn't cover it.
+# H3 (#529, 2026-12-14): `ending_text` on option 0 (a one-off cost), so the ending's
+# tip fits the amount; the approval above didn't cover it, the text
+# review 2026-12-14 (#567) did.
 id: E-365
 version: 1
 type: regular

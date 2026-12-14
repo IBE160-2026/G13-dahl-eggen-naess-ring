@@ -1,7 +1,8 @@
-# Story 8.6 (draft, NFR-8): the class trip's dugnad, or paying instead
+# Story 8.6 (approved in the text review 2026-12-14, #567): the class trip's dugnad, or paying
+# instead
 # (`price_dugnad_buyout`).
-# H3 (#529, 2026-12-14): draft `ending_text` on option 2 (a one-off cost), so the ending's
-# tip fits the amount; for the content lead.
+# H3 (#529, 2026-12-14): `ending_text` on option 2 (a one-off cost), so the ending's
+# tip fits the amount.
 id: E-207
 version: 1
 type: regular

@@ -1,6 +1,6 @@
 # Year 3 (age 17), Story 8.8: volunteering for free tickets (`price_cinema`). Moved from a
 # festival to the culture house after /code-review on PR #456, so it doesn't read as E-005
-# «Festival med Emma». A draft the group may polish (NFR-8). Fiks #488: the opener of the
+# «Festival med Emma». Approved in the text review 2026-12-14 (#567). Fiks #488: the opener of the
 # pair `volunteer_shift` (E-394 follows 3-5 months later): volunteering sets
 # `culture_house_volunteer`. Version 2: the pair and the flag are mechanics.
 id: E-286

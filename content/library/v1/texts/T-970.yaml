@@ -1,6 +1,6 @@
 # A paid purchase's confirm sheet (#382, EXPERIENCE «Open options»): its heading. The
 # sheet opens from every row in «Kan kjøpes eller selges» that costs money, and from the
-# same option's card in its offer's thread. A draft the group may polish.
+# same option's card in its offer's thread. Approved in the text review 2026-12-14 (#567).
 id: T-970
 version: 1
 kind: money

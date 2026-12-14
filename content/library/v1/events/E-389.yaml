@@ -1,4 +1,5 @@
-# Fiks #457 (draft, NFR-8): the follow-up of the pair `lift_promised` (after E-388). It
+# Fiks #457 (approved in the text review 2026-12-14, #567): the follow-up of the pair
+# `lift_promised` (after E-388). It
 # needs only the promise, not the car: the car may be back with the parents by then, which
 # is what the event is about. Its age runs to 19y11m, so a pushed-out follow-up is never
 # dropped for its age.

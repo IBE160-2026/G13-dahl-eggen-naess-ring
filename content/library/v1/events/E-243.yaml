@@ -1,9 +1,10 @@
-# Story 8.7 (draft, NFR-8): the phone savings pair's follow-up. Every option clears
+# Story 8.7 (approved in the text review 2026-12-14, #567): the phone savings pair's follow-up.
+# Every option clears
 # `saving_for_phone`. E-242 can make it due in months 17-32. Fiks #502: its age ran to
 # 17y11m (month 36), so a run whose crises pushed it past month 36 would drop it (`no_fit`);
 # it now runs to 19y11m, as #488 did for E-201. Version 2: the age range is mechanics.
-# H3 (#529, 2026-12-14): draft `ending_text` on option 0 (a one-off cost), option 1 (a
-# one-off cost), so the ending's tip fits the amount; for the content lead.
+# H3 (#529, 2026-12-14): `ending_text` on option 0 (a one-off cost), option 1 (a
+# one-off cost), so the ending's tip fits the amount.
 id: E-243
 version: 2
 type: regular

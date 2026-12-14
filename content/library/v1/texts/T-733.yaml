@@ -1,4 +1,5 @@
-# The confirm sheet's title (continue_warning `trigger`) when continuing would start a crisis month; the month is filled in (FR-49). (Story 7.5.) A draft the group may polish.
+# The confirm sheet's title (continue_warning `trigger`) when continuing would start a crisis
+# month; the month is filled in (FR-49). (Story 7.5.) Approved in the text review 2026-12-14 (#567).
 id: T-733
 version: 1
 kind: crisis

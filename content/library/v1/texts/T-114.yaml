@@ -1,5 +1,6 @@
 # Surface 17: the open BSU's sub line. The engine writes the yearly rate from config
-# («5,61 %»), worded like the savings sub line. (Story 3.2.) A draft the group may polish.
+# («5,61 %»), worded like the savings sub line. (Story 3.2.) Approved in the text review
+# 2026-12-14 (#567).
 id: T-114
 version: 1
 kind: money

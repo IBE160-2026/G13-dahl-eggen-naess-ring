@@ -1,4 +1,5 @@
-# Fiks #457 (draft, NFR-8): a car event, only while the player borrows the parents' car
+# Fiks #457 (approved in the text review 2026-12-14, #567): a car event, only while the player
+# borrows the parents' car
 # (`borrows_car`, Story 8.5). No money: the car's fuel is already charged each borrowed
 # month (rule 14, `cost_car_fuel`).
 id: E-390

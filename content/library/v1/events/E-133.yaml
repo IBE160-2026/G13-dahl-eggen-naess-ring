@@ -1,6 +1,6 @@
 # A starter crisis event for rule 8's general trigger (FR-32b, PRD addendum «Crisis event
-# schema»). (Story 7.7; Story 7.8 adds the payment plan's option text.) A draft the group
-# may polish.
+# schema»). (Story 7.7; Story 7.8 adds the payment plan's option text.) Approved in the text
+# review 2026-12-14 (#567).
 id: E-133
 version: 1
 type: crisis

@@ -1,8 +1,8 @@
 # The employer's yes to a request for more hours (FR-47, FR-55; Story 6.6): the hours it
 # adds, the weekly hours it gives and the month it starts.
 # Triggered by the `work` slice, outside the message cap and never carried. The figures are
-# the engine's (AD-13); the answer and the preview are the offer card under it. A draft the
-# group may polish.
+# the engine's (AD-13); the answer and the preview are the offer card under it. Approved in the
+# text review 2026-12-14 (#567).
 id: M-060
 version: 1
 kind: offer

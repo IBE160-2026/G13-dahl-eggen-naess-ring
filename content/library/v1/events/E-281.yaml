@@ -1,9 +1,9 @@
 # Year 3 (age 17), Story 8.8: the follow-up of the pair `amusement_park` (after E-280).
 # E-280 makes it taken in months 31 or 34 (July or October); its age ends at 17y11m, so a
-# push-out into January drops it, which is fine: nothing else reads the flag. A draft the
-# group may polish (NFR-8).
-# H3 (#529, 2026-12-14): draft `ending_text` on option 0 (a one-off cost), option 1 (a
-# one-off cost), so the ending's tip fits the amount; for the content lead.
+# push-out into January drops it, which is fine: nothing else reads the flag. Approved in the
+# text review 2026-12-14 (#567).
+# H3 (#529, 2026-12-14): `ending_text` on option 0 (a one-off cost), option 1 (a
+# one-off cost), so the ending's tip fits the amount.
 id: E-281
 version: 1
 type: regular

@@ -2,7 +2,8 @@
 # month 49; FR-19, FR-25, FR-55; #431). From the bank; blocked while a consumer loan runs.
 # A plain offer message: the library has no option item for the loan, so the thread shows
 # the bubble only. The loan offer in Penger shows the cost in kroner, the tip and the
-# teaching point, and why it can't be taken (FR-48, FR-55). A draft the group may polish.
+# teaching point, and why it can't be taken (FR-48, FR-55). Approved in the text review
+# 2026-12-14 (#567).
 id: M-130
 version: 1
 kind: offer

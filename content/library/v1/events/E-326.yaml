@@ -1,11 +1,14 @@
 # Year 4 (age 18), Story 8.9: the russedress, ordered in Vg3 before russetiden in the
 # spring of year 5 (Rule Set worked example 7: Vg3 is months 44-54), so 18y8m-19y3m; it
-# doesn't cover a whole year. A draft the group may polish (NFR-8).
-# H3 (#529, 2026-12-14): draft `ending_text` on option 0 (a one-off cost), option 1 (a
-# one-off cost), so the ending's tip fits the amount; for the content lead.
+# doesn't cover a whole year. Approved in the text review 2026-12-14 (#567).
+# H3 (#529, 2026-12-14): `ending_text` on option 0 (a one-off cost), option 1 (a
+# one-off cost), so the ending's tip fits the amount.
 # Fiks (text review 2026-12-14): option 1 is an unworn dress bought from someone who ordered
 # the wrong one, NOK 1,200 (the first citation: unworn ones listed at NOK 1,000-2,000), since
 # a used russedress is unusual. Version 2: the price is mechanics.
+# Option 1 keeps stress 0 and social 4 against option 0's -1 and 5 (#573): it is someone else's
+# order, not a dress picked with the class, so the new one stays the more social choice and
+# option 1 doesn't become the obvious answer.
 id: E-326
 version: 2
 type: regular

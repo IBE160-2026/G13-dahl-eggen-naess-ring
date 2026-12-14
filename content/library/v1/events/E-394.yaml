@@ -1,9 +1,10 @@
-# Fiks #488 (draft, NFR-8): the follow-up of the pair `volunteer_shift` (after E-286,
+# Fiks #488 (approved in the text review 2026-12-14, #567): the follow-up of the pair
+# `volunteer_shift` (after E-286,
 # `pay_extra_help_day`): the volunteering comes back as a paid day's work. Two options are
 # free (FR-17), and its age runs to 19y11m, so a pushed-out follow-up is never dropped
 # for its age. A day's pay, no job, so not a wage the tax or the job view reads (as E-247).
-# H3 (#529, 2026-12-14): draft `ending_text` on option 0 (one-off pay), so the ending's
-# tip fits the amount; for the content lead.
+# H3 (#529, 2026-12-14): `ending_text` on option 0 (one-off pay), so the ending's
+# tip fits the amount.
 id: E-394
 version: 1
 type: regular

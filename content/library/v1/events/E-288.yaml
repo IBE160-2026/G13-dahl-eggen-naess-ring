@@ -2,9 +2,9 @@
 # `pay_chores_deal`). E-287 can make it due in months 29-39, taken in months 31, 34, 37
 # or 40 (18y3m). Fiks #502: its age ran to 18y11m (month 48), so a run whose crises pushed
 # it past month 48 would drop it (`no_fit`); it now runs to 19y11m, as #488 did for E-201.
-# Version 2: the age range is mechanics. A draft the group may polish (NFR-8).
-# H3 (#529, 2026-12-14): draft `ending_text` on option 0 (one-off pay), so the ending's
-# tip fits the amount; for the content lead.
+# Version 2: the age range is mechanics. Approved in the text review 2026-12-14 (#567).
+# H3 (#529, 2026-12-14): `ending_text` on option 0 (one-off pay), so the ending's
+# tip fits the amount.
 id: E-288
 version: 2
 type: regular

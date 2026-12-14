@@ -1,5 +1,6 @@
 # Basic activity (FR-53, Story 6.1), activity catalogue v1 `a-treningssenter` (#57).
-# The price is config's `price_gym_month`, cited there. A draft text the group may polish.
+# The price is config's `price_gym_month`, cited there. Approved in the text review 2026-12-14
+# (#567).
 id: A-006
 version: 1
 availability: basic

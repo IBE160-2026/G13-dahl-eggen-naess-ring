@@ -1,4 +1,5 @@
-# Story 8.7 (draft, NFR-8): a discount code that runs out tonight (commercial pressure,
+# Story 8.7 (approved in the text review 2026-12-14, #567): a discount code that runs out
+# tonight (commercial pressure,
 # SAK01-01); waiting and scrolling on cost nothing. Fiks #488: the opener of the pair
 # `skin_care_wait` (E-393 follows 2-3 months later): waiting sets `waiting_to_buy`, so the
 # choice to wait comes back. Version 2: the pair and the flag are mechanics.

@@ -1,5 +1,5 @@
 # A paid purchase's confirm sheet (#382): the current account is empty, so savings pay
-# all of it (FR-45). A draft the group may polish.
+# all of it (FR-45). Approved in the text review 2026-12-14 (#567).
 id: T-974
 version: 1
 kind: money
