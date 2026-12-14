@@ -314,6 +314,8 @@ What the sketches should answer. The questions mirror the PRD's playtest targets
 
 **Decision (2026-11-12):** the concept 2 sketches are not tested with users. Users meet the design in the PRD's playtest, which tests the playable game rather than paper screens. Until then, this step records the plan and what the design review found.
 
+**Update (2026-12-14, #568, #64):** there is no playtest before the delivery: the group decided there is no time for it (#568). So no user has tested this session's ideas, on paper or in the game. The testing plan below is kept as the plan for a later cycle. *User Feedback* says what was not collected, and *Key Learnings* adds what building the game and playing whole lives in simulation showed. Neither replaces a user test.
+
 ### Testing Plan
 
 Testing follows the playtest in PRD §7.1. The PRD is the basis, so this plan adds no requirements; it shows which of the PRD's measures answer this session's questions.
@@ -338,6 +340,8 @@ The prototype questions under *Key Features to Test* can also serve as observati
 
 Not collected yet. The sketches have not been shown to users (decision above). This section is filled in after the playtest, from the records and the playtest survey.
 
+**Update (2026-12-14):** none was collected. The playtest was dropped before the delivery (#568), so there are no playtest records, money quiz or survey answers, and none of the questions in the table above has an answer from users.
+
 ### Key Learnings
 
 So far from the design review of the concept 2 sketches against the PRD (2026-11-11), not from users:
@@ -348,13 +352,24 @@ So far from the design review of the concept 2 sketches against the PRD (2026-11
 4. **Stating the lesson feels like school.** «Tid er like begrenset som penger» is the point of UJ-6, but the PRD has the player learn from consequences, so the figures should carry it.
 5. **A price alone isn't enough.** An activity card needs its effect on stress and social life too, or the player can't weigh time against money.
 
+From building the game and playing whole lives in simulation (2026-12-14). These are the team's and the review agents' findings, not users':
+
+6. **The ending has to name the biggest cause, not only the worst choice.** In 13 of 13 simulated hollow wins, and in one life played in the browser, the ending named a choice that cost 1–2 wellbeing points, while the real causes (spending, −15.8 to −31.2, and low social life, −9.6 to −19.5) were never named (Epic 4 retrospective, R1). That works against the question «why did my ending come out like this?» (SM-3). Changed: the ending now explains a hollow win (decision D1, #442).
+7. **Explanations pile up when systems open together.** In month 37 the bank showed four «Forenklet» notes in a row, in 108 of 108 simulated lives, because the card's and the loan's rows open in the same month (Epic 9 retrospective, R3, #497). A player meets them one after the other, which matters for «the money parts were easy to follow».
+8. **A month plan needs something to plan every month.** Simulated lives showed months with no event (months 34–58, Epic 5 retrospective, R1). After the content stories, every month has an event or an invitation, with 3–4 events and 11–13 invitations per in-game year (Epic 6 and 8 retrospectives). Concept 2 only works when the content fills the months.
+9. **Phone width and accessibility were checked by tools, not by people.** axe found no serious violations, and there is no sideways scroll at 320 px (Epic 4 retrospective). A check by hand found a focus ring in the wrong place at 320 px and 200 % zoom (#324). A real phone and a screen reader were not used in any retrospective; that is Story 10.4's manual check (#484).
+
 **Assumptions still open** (from the Define step): that understanding in the game carries over to real choices, that results from 18–20-year-olds say something about 15–17-year-olds, and that wellbeing makes sense without making the game complicated. The playtest tests the first and the third; the second needs a later test with younger players.
+
+**Update (2026-12-14):** all three are still open. Without the playtest none of them was tested (#568).
 
 ---
 
 ## 🚀 Next Steps
 
 > **Provisional.** This plan builds on the design review of the sketches against the PRD, not on user tests. It is revised after the playtest (PRD §7.1).
+>
+> **Update (2026-12-14):** action items 1–3 are done: the sketches were merged, the UX step wrote DESIGN.md and EXPERIENCE.md, and concept 1's «Hvorfor?» was built in Story 9.1. Item 4 can't be done, since there was no playtest (#568). The next cycle starts with that playtest.
 
 ### Refinements Needed
 
@@ -375,7 +390,7 @@ In order:
 1. **Commit and merge this session's work.** This document and the concept 2 sketches, from the branch `ux/sara-design-thinking` to `main`, through a pull request. Then close issue #49. *Sara.*
 2. **Run the UX step (`bmad-ux`), including the digital round.** Import the concept 2 sketches, and make wireframes and key-screen mock-ups with the refinements above. Write DESIGN.md and EXPERIENCE.md from the PRD, building on this document's insights, ideas 1–28, the concept 2 notes, and the playtest notes on a less childish style than Koll på cashen. Design tools come in here, not before. *Team.*
 3. **Concept 1, if there is time.** Sketch K1-03 (the echo badge) and K1-04 ("Hvorfor?"), or design them directly in the UX step. *Team.*
-4. **After the playtest:** fill in *User Feedback* and *Key Learnings* from the playtest results, and note what changes. *Team.*
+4. **After the playtest:** fill in *User Feedback* and *Key Learnings* from the playtest results, and note what changes. *Team.* *(2026-12-14: not possible before the delivery, #568. Key Learnings 6–9 were added from building and simulation instead.)*
 
 ### Success Metrics
 
@@ -394,7 +409,7 @@ The counter-metrics in PRD §7.2 apply as well, especially planning being ignore
 
 **For this design work:**
 - The UX documents build on this session, and the digital prototype includes the round 1 refinements.
-- *User Feedback* and *Key Learnings* are filled in from the playtest before the delivery.
+- *User Feedback* and *Key Learnings* are filled in from the playtest before the delivery. *(2026-12-14: not met. There was no playtest (#568), so the game's metrics above were not measured either.)*
 
 ---
 
