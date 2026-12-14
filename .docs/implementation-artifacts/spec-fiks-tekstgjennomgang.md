@@ -107,6 +107,8 @@ context: []
   - M-007 says «Du har nådd målet ditt på {amount}. Gratulerer!» (#472): «sparemålet» is the pinned savings target, and «målet ditt» matches M-004/M-005. test-v1 keeps its wording.
   - #449's questions: the car's fuel counts like other costs, and a gifted licence stays a message (M-181) only, as built.
   - #570's figures go to the tuning issue #48.
+  - T-792 in v1 says «… etter kostnadene og avdragene.» (#494), since the amount also takes off the loans' next repayment (#468). test-v1 keeps its wording.
+  - The retro items F1, I1 and J3 (approve Epic 6, 9 and 7's drafts) are set done in `sprint-status.yaml`. C3 and H2 stay open: C3 also names U-001-U-005, which had no draft note and weren't on the review page, and H2's assumed prices are in #48.
 - Left as written: the PRD addendum's «As built (Story 7.6, 2026-12-11)» note names «det minste» as what was built then.
 
 ## Spec Change Log

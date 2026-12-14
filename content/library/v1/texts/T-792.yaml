@@ -1,9 +1,11 @@
 # The crisis step: what the player has left each month after the month's costs, under the
 # payment plan's option; the engine fills the amount (FR-32b). (Story 7.8.) Approved in the
 # text review 2026-12-14 (#567).
+# Fiks (#494, 2026-12-14): «og avdragene», since `left_each_month` also takes off the next
+# repayment on the consumer loan and the family loan (#468).
 id: T-792
 version: 1
 kind: crisis
 key: plan.left
 placeholders: [amount]
-text: "Du har {amount} igjen av lønna hver måned etter kostnadene."
+text: "Du har {amount} igjen av lønna hver måned etter kostnadene og avdragene."
