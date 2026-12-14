@@ -539,7 +539,7 @@ def test_the_cost_list_is_locked_on_a_finished_life() -> None:
     core = section(state, GameCore)
     state = with_section(state, core.model_copy(update={"status": "completed"}))
     (cost,) = _bank(state).everyday_costs
-    assert cost.stop_locked_reason == "Livet er ferdig, så du kan ikke flytte penger."
+    assert cost.stop_locked_reason == "Spillet er avsluttet, så du kan ikke flytte penger."
 
 
 def test_a_cost_picked_this_month_is_not_listed_until_it_is_charged() -> None:
@@ -571,7 +571,7 @@ def test_a_finished_life_wins_over_the_last_month_lock() -> None:
     core = section(state, GameCore)
     state = with_section(state, core.model_copy(update={"status": "completed"}))
     bank = _bank(state)
-    assert bank.spending.locked_reason == "Livet er ferdig, så du kan ikke flytte penger."
+    assert bank.spending.locked_reason == "Spillet er avsluttet, så du kan ikke flytte penger."
     assert [c.stop_locked_reason for c in bank.everyday_costs] == [bank.spending.locked_reason]
 
 

@@ -97,7 +97,7 @@ describe("GiftMopedOffer (Story 8.4)", () => {
 
   it.each([
     ["the setup", "Du kan ta imot mopeden når oppstarten er ferdig."],
-    ["a finished life", "Livet er ferdig, så du kan ikke ta imot mopeden."],
+    ["a finished life", "Spillet er avsluttet, så du kan ikke ta imot mopeden."],
   ])(
     "%s: «Ta imot» is locked with the engine's reason, read with it (issue 550)",
     async (_, reason) => {

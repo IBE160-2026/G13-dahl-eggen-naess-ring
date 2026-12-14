@@ -1210,7 +1210,7 @@ describe("/penger, the BSU", () => {
   });
 
   it("a finished life locks «Ta ut hele BSU-en» with the engine's reason", async () => {
-    const reason = "Livet er ferdig, så du kan ikke flytte penger.";
+    const reason = "Spillet er avsluttet, så du kan ikke flytte penger.";
     const ended: PlayerView = {
       ...OPEN_VIEW,
       bank: {

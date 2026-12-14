@@ -532,7 +532,7 @@ def test_during_the_setup_or_after_the_life_the_rows_are_locked() -> None:
         assert all(o.locked and o.confirm is None for o in part.moped_offers)
 
 
-ENDED = "Livet er ferdig, så du kan ikke kjøpe noe."
+ENDED = "Spillet er avsluttet, så du kan ikke kjøpe noe."
 SETUP = "Du kan kjøpe når oppstarten er ferdig."
 
 
@@ -603,9 +603,9 @@ def test_an_owned_moped_has_no_rows_and_shows_its_value_and_sell() -> None:
     ("gift_done", "status", "reason"),
     [
         (False, "active", "Du kan selge mopeden når oppstarten er ferdig."),
-        (True, "completed", "Livet er ferdig, så du kan ikke selge mopeden."),
+        (True, "completed", "Spillet er avsluttet, så du kan ikke selge mopeden."),
         # A finished life wins over the setup.
-        (False, "completed", "Livet er ferdig, så du kan ikke selge mopeden."),
+        (False, "completed", "Spillet er avsluttet, så du kan ikke selge mopeden."),
         (True, "active", None),
     ],
 )

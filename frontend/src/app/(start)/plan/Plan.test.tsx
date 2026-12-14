@@ -508,7 +508,7 @@ describe("/plan (surface 15)", () => {
   });
 
   it("a finished life locks every control with the engine's reason", async () => {
-    const reason = "Livet er ferdig, så du kan ikke planlegge kveldene.";
+    const reason = "Spillet er avsluttet, så du kan ikke planlegge kveldene.";
     const view = withCafe(1, {
       locked_reason: reason,
       repeat_text: "Samme kvelder som i mars",

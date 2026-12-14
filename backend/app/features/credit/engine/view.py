@@ -170,9 +170,9 @@ LOAN_HINT = "Fra {min} til {max}, i steg på {step}"
 LOAN_ERROR = "Velg et beløp fra {min} til {max}, i steg på {step}."
 FIXED_ERROR = "Velg et beløp fra {min} til {max}, i hele hundrelapper."
 PAYOFF_TEXT = "{months}, {total} i alt, {interest} i renter"
-LOCKED_ENDED = "Livet er ferdig, så du kan ikke gjøre endringer på kortet."
+LOCKED_ENDED = "Spillet er avsluttet, så du kan ikke gjøre endringer på kortet."
 LOCKED_SETUP = "Du kan få kredittkort når oppstarten er ferdig."
-LOAN_LOCKED_ENDED = "Livet er ferdig, så du kan ikke låne eller betale ned lånet."
+LOAN_LOCKED_ENDED = "Spillet er avsluttet, så du kan ikke låne eller betale ned lånet."
 LOAN_LOCKED_SETUP = "Du kan låne når oppstarten er ferdig."
 # Why no loan can be taken, by `loan_cap`'s refusal (Story 7.3): a `credit` text, or the
 # setup's engine line. `loan_held` never shows: the running loan replaces the offer.

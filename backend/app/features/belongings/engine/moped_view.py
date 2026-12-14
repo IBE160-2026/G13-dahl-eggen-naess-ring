@@ -68,15 +68,15 @@ BELONGINGS_TEXTS = "belongings"
 LISTED: frozenset[OfferStatus] = frozenset({"locked", "available", "missing_money", "blocked"})
 # Why an available row's button is locked (#549, UX-DR11): a finished life, or the start's
 # setup. The same lines as `phone`'s options, kept here since no slice imports another.
-LOCKED_ENDED = "Livet er ferdig, så du kan ikke kjøpe noe."
+LOCKED_ENDED = "Spillet er avsluttet, så du kan ikke kjøpe noe."
 LOCKED_SETUP = "Du kan kjøpe når oppstarten er ferdig."
 # The same for the moped owned's «Selg», the gift's «Ta imot» and the car's pill (#550,
 # UX-DR11), before each control's own reason (the gift's month, month 60).
-SELL_LOCKED_ENDED = "Livet er ferdig, så du kan ikke selge mopeden."
+SELL_LOCKED_ENDED = "Spillet er avsluttet, så du kan ikke selge mopeden."
 SELL_LOCKED_SETUP = "Du kan selge mopeden når oppstarten er ferdig."
-GIFT_LOCKED_ENDED = "Livet er ferdig, så du kan ikke ta imot mopeden."
+GIFT_LOCKED_ENDED = "Spillet er avsluttet, så du kan ikke ta imot mopeden."
 GIFT_LOCKED_SETUP = "Du kan ta imot mopeden når oppstarten er ferdig."
-CAR_LOCKED_ENDED = "Livet er ferdig, så du kan ikke låne bilen lenger."
+CAR_LOCKED_ENDED = "Spillet er avsluttet, så du kan ikke låne bilen lenger."
 CAR_LOCKED_SETUP = "Du kan låne bilen når oppstarten er ferdig."
 
 

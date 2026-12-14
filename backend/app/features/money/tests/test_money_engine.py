@@ -516,7 +516,7 @@ def test_a_finished_life_locks_both_directions() -> None:
     core = section(state, GameCore)
     state = with_section(state, core.model_copy(update={"status": "completed"}))
     reasons = {d.locked_reason for d in _view(state).bank.directions}
-    assert reasons == {"Livet er ferdig, så du kan ikke flytte penger."}
+    assert reasons == {"Spillet er avsluttet, så du kan ikke flytte penger."}
 
 
 def test_there_is_no_bank_with_no_playthrough() -> None:

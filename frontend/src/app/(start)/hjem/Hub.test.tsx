@@ -422,7 +422,7 @@ describe("Hub, the crisis check (Story 7.5)", () => {
       tone: "bad",
       heading: "Ingen krise, men dette gjelder nå",
       sentence:
-        "Brukskontoen er i minus. Det gir ikke tap, men det står i oppsummeringen når livet er slutt.",
+        "Brukskontoen er i minus. Det gir ikke tap, men det står i oppsummeringen når spillet er slutt.",
       month: null,
       triggers: ["below_zero"],
     };

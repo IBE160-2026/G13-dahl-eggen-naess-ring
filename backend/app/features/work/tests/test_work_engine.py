@@ -536,7 +536,7 @@ def test_locked_reasons_follow_the_bank() -> None:
     core = section(ended, GameCore)
     ended = with_section(ended, core.model_copy(update={"status": "completed"}))
     assert _view(ended).job.current.quit_locked_reason == (
-        "Livet er ferdig, så du kan ikke ta eller si opp en jobb."
+        "Spillet er avsluttet, så du kan ikke ta eller si opp en jobb."
     )
 
 

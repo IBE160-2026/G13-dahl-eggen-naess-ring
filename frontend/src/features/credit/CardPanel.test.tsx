@@ -368,7 +368,7 @@ describe("«Bruk kortet»", () => {
 
   it("is locked with the engine's reason and sends nothing", async () => {
     const user = userEvent.setup();
-    const reason = "Livet er ferdig, så du kan ikke gjøre endringer på kortet.";
+    const reason = "Spillet er avsluttet, så du kan ikke gjøre endringer på kortet.";
     showCard({ use: { ...CARD.use, locked_reason: reason } });
     const toggle = screen.getByRole("switch", { name: /Bruk kortet/ });
     expect(toggle).toHaveAttribute("aria-disabled", "true");

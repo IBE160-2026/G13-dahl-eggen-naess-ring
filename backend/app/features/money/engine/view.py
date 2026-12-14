@@ -166,7 +166,7 @@ RANGE_HINT = "Fra {min} til {max}"
 RANGE_ERROR = "Velg et beløp fra {min} til {max}."
 # Why a direction is locked (EXPERIENCE «No amount possible»).
 LOCKED_EMPTY = "Du har ingen penger å flytte herfra."
-LOCKED_ENDED = "Livet er ferdig, så du kan ikke flytte penger."
+LOCKED_ENDED = "Spillet er avsluttet, så du kan ikke flytte penger."
 LOCKED_SETUP = "Du kan flytte penger når oppstarten er ferdig."
 # The interest sheet's calculation, after the balance line (UX-DR16).
 SHEET_RATE_LINE = "× {rate}"
