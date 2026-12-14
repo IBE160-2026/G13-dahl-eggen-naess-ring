@@ -523,7 +523,7 @@ def test_the_job_views_shift_rows_carry_the_plans_lock() -> None:
     assert (
         list(job.values())
         == list(plan.values())
-        == ["Livet er ferdig, så du kan ikke planlegge kveldene."] * 2
+        == ["Spillet er avsluttet, så du kan ikke planlegge kveldene."] * 2
     )
 
 

@@ -8,7 +8,7 @@
 // in italics, then «Ta imot» as the primary button, locked offline (described by the offline
 // bar), while an action saves, and when the view says `locked`. In the setup or on a
 // finished life the view's `locked_reason` («Du kan ta imot mopeden når oppstarten er
-// ferdig.», «Livet er ferdig, så du kan ikke ta imot mopeden.») is read with the locked
+// ferdig.», «Spillet er avsluttet, så du kan ikke ta imot mopeden.») is read with the locked
 // button (#550, UX-DR11). Taken, after its month or with a moped owned, the button gives
 // way to the engine's line («Du tok imot mopeden.», «Tilbudet varte ut mai.», «Du har
 // allerede en moped.»).

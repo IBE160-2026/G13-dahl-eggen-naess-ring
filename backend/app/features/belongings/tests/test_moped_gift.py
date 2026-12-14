@@ -446,7 +446,7 @@ def test_with_a_moped_owned_the_card_is_blocked() -> None:
     )
 
 
-GIFT_ENDED = "Livet er ferdig, så du kan ikke ta imot mopeden."
+GIFT_ENDED = "Spillet er avsluttet, så du kan ikke ta imot mopeden."
 GIFT_SETUP = "Du kan ta imot mopeden når oppstarten er ferdig."
 
 
@@ -494,7 +494,7 @@ def test_a_finished_life_wins_over_the_gifts_sell_reason() -> None:
     assert moped is not None
     assert (moped.locked, moped.sell_reason) == (
         True,
-        "Livet er ferdig, så du kan ikke selge mopeden.",
+        "Spillet er avsluttet, så du kan ikke selge mopeden.",
     )
 
 

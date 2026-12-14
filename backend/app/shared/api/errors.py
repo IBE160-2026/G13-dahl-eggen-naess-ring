@@ -116,7 +116,7 @@ MESSAGES: dict[ErrorCode, str] = {
     ErrorCode.invalid_option: "Det valget finnes ikke her. Velg et av alternativene du ser.",
     ErrorCode.cannot_continue: "Gjør ferdig valget ditt før du fortsetter.",
     ErrorCode.plan_changed: "Planen for måneden er endret siden du så den. Se over og prøv igjen.",
-    ErrorCode.game_ended: "Dette livet er ferdig.",
+    ErrorCode.game_ended: "Spillet er avsluttet.",
     # Story 3.1 (EXPERIENCE «Amount refused»): the field shows these; out of range shows the
     # refused view's own range («Velg et beløp fra 1 kr til 300 kr.»).
     ErrorCode.amount_not_whole: "Skriv beløpet i hele kroner, uten øre.",

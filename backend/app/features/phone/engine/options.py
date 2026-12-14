@@ -117,7 +117,7 @@ OptionStatus = Literal["locked", "available", "missing_money", "blocked", "taken
 
 # Why an available option's button is locked (#549, UX-DR11; EXPERIENCE «Open options»):
 # a finished life, or the start's setup. `belongings` has its own copy (AD-21).
-LOCKED_ENDED = "Livet er ferdig, så du kan ikke kjøpe noe."
+LOCKED_ENDED = "Spillet er avsluttet, så du kan ikke kjøpe noe."
 LOCKED_SETUP = "Du kan kjøpe når oppstarten er ferdig."
 
 

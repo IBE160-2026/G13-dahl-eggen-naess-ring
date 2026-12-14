@@ -9,7 +9,7 @@
 // By status: `available` has the engine's button («Kjøp»), locked like the bank's other
 // controls (offline, while an action saves, described by the offline bar or `savingId`);
 // in the setup or on a finished life the view's `locked_reason` («Du kan kjøpe når
-// oppstarten er ferdig.», «Livet er ferdig, så du kan ikke kjøpe noe.») is read with the
+// oppstarten er ferdig.», «Spillet er avsluttet, så du kan ikke kjøpe noe.») is read with the
 // locked button (#549, UX-DR11), and it opens no sheet. `locked` (before its month, «fra 18
 // år»), `missing_money` («Mangler 12 000 kr») and `blocked` (the condition's line) have the
 // button locked with the status as its reason, so it can't be tapped (UX-DR31); `taken` and

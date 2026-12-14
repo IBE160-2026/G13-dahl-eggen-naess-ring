@@ -185,7 +185,7 @@ def test_a_stale_ended_or_repeated_transfer(
     )
     ended = client.get("/api/game").json()["state"]
     locked = {d["locked_reason"] for d in ended["bank"]["directions"]}
-    assert locked == {"Livet er ferdig, så du kan ikke flytte penger."}
+    assert locked == {"Spillet er avsluttet, så du kan ikke flytte penger."}
     refused = client.post(ACTIONS, json=transfer_body(state["playthrough_id"], "savings", 10))
     assert_game_refusal(refused, 409, ErrorCode.game_ended, ended)
 

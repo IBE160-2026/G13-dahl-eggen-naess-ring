@@ -313,7 +313,7 @@ def test_a_deposit_on_a_finished_life_is_game_ended_and_locked() -> None:
     core = section(state, GameCore)
     state = with_section(state, core.model_copy(update={"status": "completed"}))
     assert _refused(lambda: _deposit(state, 10)) == "game_ended"
-    assert _to_bsu(state).locked_reason == "Livet er ferdig, så du kan ikke flytte penger."
+    assert _to_bsu(state).locked_reason == "Spillet er avsluttet, så du kan ikke flytte penger."
 
 
 # --- the withdrawal ---------------------------------------------------------------------------
@@ -683,7 +683,7 @@ def test_a_finished_life_locks_the_withdrawal() -> None:
     state = with_section(state, core.model_copy(update={"status": "completed"}))
     withdraw = _bank(state).bsu_withdraw
     assert withdraw is not None
-    assert withdraw.locked_reason == "Livet er ferdig, så du kan ikke flytte penger."
+    assert withdraw.locked_reason == "Spillet er avsluttet, så du kan ikke flytte penger."
 
 
 def test_a_deposit_leaves_savings_alone_and_moves_only_the_amount_from_current() -> None:

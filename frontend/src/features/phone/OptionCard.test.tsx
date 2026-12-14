@@ -144,7 +144,7 @@ describe("OptionCard (Story 5.4)", () => {
 
   it.each([
     ["the setup", "Du kan kjøpe når oppstarten er ferdig."],
-    ["a finished life", "Livet er ferdig, så du kan ikke kjøpe noe."],
+    ["a finished life", "Spillet er avsluttet, så du kan ikke kjøpe noe."],
   ])(
     "%s: «Kjøp» is locked with the engine's reason, read with it, and opens no sheet (issue 549)",
     async (_, reason) => {

@@ -173,7 +173,7 @@ LOW_FREE_TIME = (
 )
 # Why an action can't be sent now (the bank's turn lock, EXPERIENCE «No amount possible»;
 # FR-49 in month 60).
-LOCKED_ENDED = "Livet er ferdig, så du kan ikke ta eller si opp en jobb."
+LOCKED_ENDED = "Spillet er avsluttet, så du kan ikke ta eller si opp en jobb."
 LOCKED_SETUP = "Du kan ta en jobb når oppstarten er ferdig."
 LOCKED_LAST_MONTH = "Siste måned. Endringer her gjelder fra neste måned, så de får ingen virkning."
 LOCKED_QUIT = "Du har allerede sagt opp."

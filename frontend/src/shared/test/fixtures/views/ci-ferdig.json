@@ -24,7 +24,7 @@
         "cap_left": null,
         "id": "to_savings",
         "kind": "transfer",
-        "locked_reason": "Livet er ferdig, så du kan ikke flytte penger.",
+        "locked_reason": "Spillet er avsluttet, så du kan ikke flytte penger.",
         "max": 0,
         "max_text": "0 kr",
         "min": 1,
@@ -40,7 +40,7 @@
         "cap_left": null,
         "id": "to_current",
         "kind": "transfer",
-        "locked_reason": "Livet er ferdig, så du kan ikke flytte penger.",
+        "locked_reason": "Spillet er avsluttet, så du kan ikke flytte penger.",
         "max": 0,
         "max_text": "0 kr",
         "min": 1,
@@ -56,7 +56,7 @@
         "cap_left": 27500,
         "id": "to_bsu",
         "kind": "bsu_deposit",
-        "locked_reason": "Livet er ferdig, så du kan ikke flytte penger.",
+        "locked_reason": "Spillet er avsluttet, så du kan ikke flytte penger.",
         "max": 0,
         "max_text": "0 kr",
         "min": 1,
@@ -125,28 +125,28 @@
         "amount": 637,
         "amount_text": "637 kr",
         "id": "choice:5",
-        "stop_locked_reason": "Livet er ferdig, så du kan ikke flytte penger.",
+        "stop_locked_reason": "Spillet er avsluttet, så du kan ikke flytte penger.",
         "title": "Kantina eller matpakke"
       },
       {
         "amount": 139,
         "amount_text": "139 kr",
         "id": "choice:7",
-        "stop_locked_reason": "Livet er ferdig, så du kan ikke flytte penger.",
+        "stop_locked_reason": "Spillet er avsluttet, så du kan ikke flytte penger.",
         "title": "Musikk uten reklame"
       },
       {
         "amount": 349,
         "amount_text": "349 kr",
         "id": "choice:8",
-        "stop_locked_reason": "Livet er ferdig, så du kan ikke flytte penger.",
+        "stop_locked_reason": "Spillet er avsluttet, så du kan ikke flytte penger.",
         "title": "Treningssenter med binding"
       },
       {
         "amount": 119,
         "amount_text": "119 kr",
         "id": "choice:10",
-        "stop_locked_reason": "Livet er ferdig, så du kan ikke flytte penger.",
+        "stop_locked_reason": "Spillet er avsluttet, så du kan ikke flytte penger.",
         "title": "Seriekveld"
       }
     ],
@@ -202,7 +202,7 @@
           "name": "Mye"
         }
       ],
-      "locked_reason": "Livet er ferdig, så du kan ikke flytte penger.",
+      "locked_reason": "Spillet er avsluttet, så du kan ikke flytte penger.",
       "note": "Du har ingen lønn ennå, så du bruker ingenting."
     }
   },
@@ -245,7 +245,7 @@
       "current": null,
       "name": "Forbrukslån",
       "offer": {
-        "locked_reason": "Livet er ferdig, så du kan ikke låne eller betale ned lånet.",
+        "locked_reason": "Spillet er avsluttet, så du kan ikke låne eller betale ned lånet.",
         "max": null,
         "max_label": "Du kan låne opptil",
         "max_text": null,
@@ -310,7 +310,7 @@
       "limit": 10000,
       "limit_label": "Grense",
       "limit_text": "10 000 kr",
-      "locked_reason": "Livet er ferdig, så du kan ikke gjøre endringer på kortet.",
+      "locked_reason": "Spillet er avsluttet, så du kan ikke gjøre endringer på kortet.",
       "name": "Kredittkort",
       "rate_label": "Rente per år",
       "rate_text": "22,6 %",
@@ -569,7 +569,7 @@
     "offers": [
       {
         "cut_text": null,
-        "locked_reason": "Livet er ferdig, så du kan ikke ta eller si opp en jobb.",
+        "locked_reason": "Spillet er avsluttet, så du kan ikke ta eller si opp en jobb.",
         "option": "part_time_job",
         "preview": {
           "evenings": 4,
@@ -587,7 +587,7 @@
       },
       {
         "cut_text": null,
-        "locked_reason": "Livet er ferdig, så du kan ikke ta eller si opp en jobb.",
+        "locked_reason": "Spillet er avsluttet, så du kan ikke ta eller si opp en jobb.",
         "option": "part_time_job_after_school",
         "preview": {
           "evenings": 4,
@@ -605,7 +605,7 @@
       },
       {
         "cut_text": null,
-        "locked_reason": "Livet er ferdig, så du kan ikke ta eller si opp en jobb.",
+        "locked_reason": "Spillet er avsluttet, så du kan ikke ta eller si opp en jobb.",
         "option": "full_time_job",
         "preview": {
           "evenings": 4,
@@ -857,7 +857,7 @@
         "id": "A-001",
         "invitation": null,
         "kind": "friends",
-        "locked_reason": "Livet er ferdig, så du kan ikke planlegge kveldene.",
+        "locked_reason": "Spillet er avsluttet, så du kan ikke planlegge kveldene.",
         "meta": "Gratis · Sosialt +4",
         "placed": false,
         "title": "Kveld med venner hjemme"
@@ -868,7 +868,7 @@
         "id": "A-002",
         "invitation": null,
         "kind": "sport",
-        "locked_reason": "Livet er ferdig, så du kan ikke planlegge kveldene.",
+        "locked_reason": "Spillet er avsluttet, så du kan ikke planlegge kveldene.",
         "meta": "Gratis · Sosialt +1 · Stress −3",
         "placed": false,
         "title": "Tur eller trening ute"
@@ -879,7 +879,7 @@
         "id": "A-003",
         "invitation": null,
         "kind": "rest",
-        "locked_reason": "Livet er ferdig, så du kan ikke planlegge kveldene.",
+        "locked_reason": "Spillet er avsluttet, så du kan ikke planlegge kveldene.",
         "meta": "Gratis · Stress −5",
         "placed": false,
         "title": "Slappe av hjemme"
@@ -890,7 +890,7 @@
         "id": "A-005",
         "invitation": null,
         "kind": "friends",
-        "locked_reason": "Livet er ferdig, så du kan ikke planlegge kveldene.",
+        "locked_reason": "Spillet er avsluttet, så du kan ikke planlegge kveldene.",
         "meta": "−129 kr · Sosialt +4 · Stress −1",
         "placed": false,
         "title": "Kafé med en venn"
@@ -901,7 +901,7 @@
         "id": "A-006",
         "invitation": null,
         "kind": "sport",
-        "locked_reason": "Livet er ferdig, så du kan ikke planlegge kveldene.",
+        "locked_reason": "Spillet er avsluttet, så du kan ikke planlegge kveldene.",
         "meta": "−349 kr · Sosialt +1 · Stress −4",
         "placed": false,
         "title": "Treningssenter, én måned"
@@ -912,7 +912,7 @@
         "id": "A-007",
         "invitation": null,
         "kind": "sport",
-        "locked_reason": "Livet er ferdig, så du kan ikke planlegge kveldene.",
+        "locked_reason": "Spillet er avsluttet, så du kan ikke planlegge kveldene.",
         "meta": "−142 kr · Sosialt +3 · Stress −3",
         "placed": false,
         "title": "Fotballtrening i idrettslaget"
@@ -959,7 +959,7 @@
     ],
     "free": 4,
     "locked_line": null,
-    "locked_reason": "Livet er ferdig, så du kan ikke planlegge kveldene.",
+    "locked_reason": "Spillet er avsluttet, så du kan ikke planlegge kveldene.",
     "not_placed": [],
     "repeat_text": null,
     "shifts": [],

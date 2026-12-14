@@ -506,7 +506,7 @@ def test_a_life_that_is_over_is_game_ended_before_the_plan_version() -> None:
     assert _refused(lambda: _place(ended, REST, version=0)) == "game_ended"
     assert _refused(lambda: _remove(ended, 1)) == "game_ended"
     assert _refused(lambda: _repeat(ended)) == "game_ended"
-    assert _plan(ended).locked_reason == "Livet er ferdig, så du kan ikke planlegge kveldene."
+    assert _plan(ended).locked_reason == "Spillet er avsluttet, så du kan ikke planlegge kveldene."
 
 
 # --- the recap ----------------------------------------------------------------------

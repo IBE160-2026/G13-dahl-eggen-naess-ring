@@ -49,7 +49,7 @@ from app.shared.engine.view import MonthSummaryRow
 
 # The month summary's payment-plan row (Story 7.8).
 PLAN_INSTALMENT_ROW_ID = "credit.plan_instalment"
-PLAN_LOCKED_ENDED = "Livet er ferdig, så du kan ikke betale ned planen."
+PLAN_LOCKED_ENDED = "Spillet er avsluttet, så du kan ikke betale ned planen."
 PLAN_LOCKED_SETUP = "Du kan betale ned planen når oppstarten er ferdig."
 
 

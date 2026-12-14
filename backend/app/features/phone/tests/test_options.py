@@ -280,7 +280,7 @@ def test_a_finished_life_shows_the_option_locked() -> None:
     # #382: a locked row opens no confirm sheet.
     assert listed.confirm is None
     # #549: the button says why.
-    assert listed.locked_reason == "Livet er ferdig, så du kan ikke kjøpe noe."
+    assert listed.locked_reason == "Spillet er avsluttet, så du kan ikke kjøpe noe."
 
 
 def test_the_setup_open_shows_the_option_locked_with_why() -> None:
@@ -296,7 +296,7 @@ def test_the_setup_open_shows_the_option_locked_with_why() -> None:
 def test_a_finished_life_wins_over_the_setup() -> None:
     listed = _listed(_phone(_state(50, gift_done=False, status="completed")))
     assert listed is not None
-    assert listed.locked_reason == "Livet er ferdig, så du kan ikke kjøpe noe."
+    assert listed.locked_reason == "Spillet er avsluttet, så du kan ikke kjøpe noe."
 
 
 @pytest.mark.parametrize("gift_done", [True, False])

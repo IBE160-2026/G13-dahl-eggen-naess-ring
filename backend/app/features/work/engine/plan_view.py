@@ -108,7 +108,7 @@ NOT_PLACED_TEXTS = {
 MISSING_NOTE = "Mangler {amount}."
 RECAP_VALUE = "{placed} av {evenings}"
 # Why the plan can't be changed now (the turn lock).
-LOCKED_ENDED = "Livet er ferdig, så du kan ikke planlegge kveldene."
+LOCKED_ENDED = "Spillet er avsluttet, så du kan ikke planlegge kveldene."
 LOCKED_SETUP = "Du kan planlegge kveldene når oppstarten er ferdig."
 PLAN_ROW_ID = "work.plan"
 # Story 6.2: what continue will do and did with the plan.
