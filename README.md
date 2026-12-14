@@ -17,11 +17,25 @@ Nora Ring var med i starten, men gikk ut av gruppa underveis, og har derfor inge
 
 LifeMode er et spill om liv og penger for 15–20-åringer i Norge. Spilleren lever fem år av et liv, noen minutter om gangen, og hvert valg får følger senere. Spillet bruker norske regler og tall for 2026, som BSU, frikort, kreditt først fra 18 og mopedlappen fra 16. Trivselen teller også, så å bli rik for enhver pris gir en hul seier. Første versjon har ingen KI. En motor regner ut alle tallene, og hendelsene er skrevet på forhånd.
 
-![Hjemskjermen i LifeMode på mobil, midt i et liv](docs/skjermbilder/hjem-mobil.png)
+Skjermbildene er tatt av testspillerne (se [Testspillere](#testspillere)). På mobil, fra venstre: hjemskjermen i juni som 17-åring, en hendelse med to valg, banken, månedsplanen med kveldene og jobben.
 
-Den samme skjermen på desktop: [hjem-desktop.png](docs/skjermbilder/hjem-desktop.png).
+<p>
+  <img src="docs/skjermbilder/hjem-mobil.png" alt="Hjemskjermen på mobil: Ola i speilet i juni som 17-åring, med knappen «Fortsett til juli»" width="19%">
+  <img src="docs/skjermbilder/hendelse-mobil.png" alt="En hendelse på mobil: reklamen i musikkappen, med valgene «Ta Premium» og «Beholde gratisversjonen»" width="19%">
+  <img src="docs/skjermbilder/penger-mobil.png" alt="Banken på mobil: brukskontoen, sparekontoen med rente og hva som kommer neste måned" width="19%">
+  <img src="docs/skjermbilder/plan-mobil.png" alt="Månedsplanen på mobil: fire ledige kvelder i juni" width="19%">
+  <img src="docs/skjermbilder/jobb-mobil.png" alt="Jobben på mobil: butikkmedarbeider med faste timer og lønn for juni" width="19%">
+</p>
 
-**Status (14.12.2026):** Epic 2–9 er ferdige, så hele livet fra 15 til 20 år kan spilles lokalt, med årsslutt og fire mulige slutter. I Epic 1 venter bare Story 1.9 (det hostede miljøet), og i Epic 10 (playtesten) gjenstår Story 10.3, 10.4 og 10.6. V2, med KI som spillmester (Epic 11), bygges på integrasjonsgrenen `v2/ai-spillmester` ([draft-PR #594](https://github.com/IBE160-2026/G13-dahl-eggen-naess-ring/pull/594)) og kommer bare inn i `main` hvis den blir ferdig før innleveringen.
+På desktop: hjemskjermen med meldingene, året med pengene inn og ut per måned, og en av de fire sluttene.
+
+<p>
+  <img src="docs/skjermbilder/hjem-desktop.png" alt="Hjemskjermen på desktop: sidemenyen, månedens tall og meldingene på mobilen til høyre" width="32%">
+  <img src="docs/skjermbilder/aaret-desktop.png" alt="Året på desktop: stolpediagram over pengene inn og ut for hver måned" width="32%">
+  <img src="docs/skjermbilder/slutt-desktop.png" alt="Sluttskjermen på desktop: «Økonomien holdt ikke» som 20-åring" width="32%">
+</p>
+
+**Status (14.12.2026):** Epic 2–9 er ferdige, så hele livet fra 15 til 20 år kan spilles lokalt, med årsslutt og fire mulige slutter. I Epic 1 gjenstår bare Story 1.9, demomiljøet, som er til review. Playtesten blir ikke kjørt (se under), og i Epic 10 gjenstår Story 10.4 og 10.6. V2, med KI som spillmester (Epic 11), bygges på integrasjonsgrenen `v2/ai-spillmester` ([draft-PR #594](https://github.com/IBE160-2026/G13-dahl-eggen-naess-ring/pull/594)) og kommer bare inn i `main` hvis den blir ferdig før innleveringen.
 
 ## Endret fra proposal
 
