@@ -25,6 +25,9 @@
 # Fiks #462 changed E-132's text and teaching point as in library v1 on 2026-12-13, so
 # the crisis reads the same in both; no fixture or test carries the wording (an exception
 # to the rule above, recorded after review).
+# Fiks C1 (#529) added the bills line for a moped owner (T-980, `summary.bills_moped`),
+# a key the engine now requires, as in library v1, on 2026-12-14. No CI seed user owns a
+# moped in month 37, so the seed and the view fixtures are unchanged.
 # Unfrozen until the engine's text kinds settle; the size gates warn meanwhile.
 config: test-v1
 frozen: false

@@ -623,6 +623,25 @@ def test_month_37_shows_the_fixed_costs_and_the_bills_line() -> None:
     ]
 
 
+def test_a_moped_owner_gets_the_bills_line_without_the_ticket() -> None:
+    """C1 (#529): month 37 charges a moped owner the mobile only, so the line names the
+    mobile only (`summary.bills_moped`)."""
+    state = _continue(_stub(_at(_started(current=10_000), 36), owns_moped=True))
+    assert _summary(state) == [
+        ("money.costs", "Post out_costs", -299, f"{MINUS}299{NBSP}kr", "Post cost_mobile"),
+        ("money.bills", "Nå betaler du mobilen selv.", None, None, None),
+    ]
+
+
+def test_the_bills_line_follows_the_ledger_not_the_fact() -> None:
+    """The line names what the month step charged: a moped sold after the step still
+    leaves the mobile-only line, and one bought after it leaves the ticket's line."""
+    owner = _continue(_stub(_at(_started(current=10_000), 36), owns_moped=True))
+    assert _summary(_stub(owner, owns_moped=False))[-1][1] == "Nå betaler du mobilen selv."
+    rider = _continue(_at(_started(current=10_000), 36))
+    assert _summary(_stub(rider, owns_moped=True))[-1][1] == "Nå betaler du regningene selv."
+
+
 def test_the_bills_line_shows_in_month_37_only() -> None:
     state = _continue(_continue(_at(_started(current=10_000), 36)))
     assert [row[0] for row in _summary(state)] == ["money.costs"]

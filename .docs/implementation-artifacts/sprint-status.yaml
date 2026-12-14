@@ -375,7 +375,7 @@ action_items:
       without the ticket, chosen in build_bills_row by owns_moped, with a test, and
       add a resolved line to deferred-work.md:344-346 (R1)."
     owner: "SE"
-    status: open
+    status: done
     ref: ".docs/implementation-artifacts/epic-3-retro-2026-12-13.md"
   - id: "epic-3-retro-item-32-c2-decide-how-the-life-goal-card-shows-a"
     epic: 3
