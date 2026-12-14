@@ -115,6 +115,7 @@ def _state(
     gift: bool | None = None,
     car: CarBorrowing | None = None,
     gift_done: bool = True,
+    status: str = "active",
     card: int = 0,
     current: int = 5_000,
     savings: int = 0,
@@ -125,7 +126,7 @@ def _state(
         KERNEL, playthrough_id=uuid.uuid4(), config_version="v1", library_version="v1"
     )
     core = section(state, GameCore)
-    state = with_section(state, core.model_copy(update={"current_month": month}))
+    state = with_section(state, core.model_copy(update={"current_month": month, "status": status}))
     state = with_section(
         state,
         LedgerSection(
@@ -551,10 +552,28 @@ def test_month_60_locks_the_car_with_its_reason() -> None:
     )
 
 
-def test_the_setup_open_locks_the_car_without_a_reason() -> None:
-    car = _part(_licensed(40, gift_done=False)).car
+CAR_ENDED = "Livet er ferdig, så du kan ikke endre om du låner bilen."
+CAR_SETUP = "Du kan låne bilen når oppstarten er ferdig."
+
+
+@pytest.mark.parametrize(
+    ("month", "gift_done", "status", "reason"),
+    [
+        (40, False, "active", CAR_SETUP),
+        (40, True, "completed", CAR_ENDED),
+        # A finished life wins over the setup and over month 60's line.
+        (40, False, "completed", CAR_ENDED),
+        (60, True, "completed", CAR_ENDED),
+        (60, False, "active", CAR_SETUP),
+    ],
+)
+def test_the_setup_or_a_finished_life_locks_the_car_with_why(
+    month: int, gift_done: bool, status: str, reason: str
+) -> None:
+    """#550 (UX-DR11): the car's pill says why it is locked."""
+    car = _part(_licensed(month, gift_done=gift_done, status=status)).car
     assert car is not None
-    assert (car.locked, car.locked_reason) == (True, None)
+    assert (car.locked, car.locked_reason) == (True, reason)
 
 
 def test_borrow_car_starts_next_month() -> None:

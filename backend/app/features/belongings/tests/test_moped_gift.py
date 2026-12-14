@@ -383,6 +383,7 @@ def test_an_available_gift_shows_its_card() -> None:
         "status_text": None,
         "action_label": "Ta imot",
         "locked": False,
+        "locked_reason": None,
     }
 
 
@@ -445,10 +446,56 @@ def test_with_a_moped_owned_the_card_is_blocked() -> None:
     )
 
 
-def test_during_the_setup_or_after_the_life_the_card_is_locked() -> None:
-    for state in (_state(gift_done=False), _state(status="completed")):
-        gift = _part(state).gift
-        assert gift is not None and gift.status == "available" and gift.locked
+GIFT_ENDED = "Livet er ferdig, så du kan ikke ta imot mopeden."
+GIFT_SETUP = "Du kan ta imot mopeden når oppstarten er ferdig."
+
+
+@pytest.mark.parametrize(
+    ("gift_done", "status", "reason"),
+    [
+        (False, "active", GIFT_SETUP),
+        (True, "completed", GIFT_ENDED),
+        # A finished life wins over the setup.
+        (False, "completed", GIFT_ENDED),
+    ],
+)
+def test_during_the_setup_or_after_the_life_the_card_is_locked_with_why(
+    gift_done: bool, status: str, reason: str
+) -> None:
+    """#550 (UX-DR11): «Ta imot» says why it is locked."""
+    gift = _part(_state(gift_done=gift_done, status=status)).gift
+    assert gift is not None and gift.status == "available" and gift.locked
+    assert gift.locked_reason == reason
+
+
+def test_a_gift_not_available_has_no_locked_reason() -> None:
+    """#550: a taken, blocked or expired card keeps `status_text` as its reason."""
+    for state in (
+        _take(_state()),
+        _buy(_state(current=20_000)),
+        _moved(_state(), GIFT_MONTH + 1),
+    ):
+        for life in (
+            state,
+            with_section(
+                state, section(state, GameCore).model_copy(update={"status": "completed"})
+            ),
+        ):
+            gift = _part(life).gift
+            assert gift is not None and gift.status != "available"
+            assert gift.locked_reason is None
+
+
+def test_a_finished_life_wins_over_the_gifts_sell_reason() -> None:
+    """#550: in the gift's month on a finished life, «Selg» says the life is over."""
+    taken = _take(_state())
+    ended = with_section(taken, section(taken, GameCore).model_copy(update={"status": "completed"}))
+    moped = _part(ended).moped
+    assert moped is not None
+    assert (moped.locked, moped.sell_reason) == (
+        True,
+        "Livet er ferdig, så du kan ikke selge mopeden.",
+    )
 
 
 def test_the_slice_registers_take_gift_moped_now() -> None:

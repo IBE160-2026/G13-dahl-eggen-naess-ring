@@ -11,7 +11,8 @@
 //   changes next month the month it applies from («Du låner bilen fra mai.»);
 // - one pill, «Lån bilen» or «Slutt å låne», which sends `borrow_car` with the view's
 //   `action_borrow` (a second press undoes a pick). In month 60 it is locked with the
-//   engine's reason as its meta line (UX-DR31), since a pick has no month left.
+//   engine's reason as its meta line (UX-DR31), since a pick has no month left; in the
+//   setup or on a finished life the reason says that instead (#550, UX-DR11).
 //
 // The send has the Saving state («Lagrer …», «Prøver fortsatt …» while it is still trying,
 // with «Prøv igjen» on a chrome line under the pill, as the moped's sale sheet) and is

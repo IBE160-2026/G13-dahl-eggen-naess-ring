@@ -4545,6 +4545,17 @@
           "locked": {
             "type": "boolean",
             "title": "Locked"
+          },
+          "locked_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Locked Reason"
           }
         },
         "type": "object",

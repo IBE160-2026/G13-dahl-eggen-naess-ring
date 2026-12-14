@@ -7,7 +7,8 @@
 // bank's other controls: offline, while an action saves, and when the view says `locked`
 // (a finished life or the setup). Story 8.4: a gift moped in the month it was taken has
 // «Selg» locked with the engine's reason (`sell_reason`), since it can be sold from the next
-// month.
+// month. #550: in the setup or on a finished life `sell_reason` says that instead
+// («Livet er ferdig, så du kan ikke selge mopeden.»), so the lock is never silent.
 //
 // The sheet shows what the player gets now, what changes (insurance and fuel stop from next
 // month, the bus comes back, the moped leaves the room), then «Avbryt» first and «Selg

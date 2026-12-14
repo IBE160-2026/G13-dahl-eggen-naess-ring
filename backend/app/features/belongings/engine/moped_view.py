@@ -70,6 +70,14 @@ LISTED: frozenset[OfferStatus] = frozenset({"locked", "available", "missing_mone
 # setup. The same lines as `phone`'s options, kept here since no slice imports another.
 LOCKED_ENDED = "Livet er ferdig, så du kan ikke kjøpe noe."
 LOCKED_SETUP = "Du kan kjøpe når oppstarten er ferdig."
+# The same for the moped owned's «Selg», the gift's «Ta imot» and the car's pill (#550,
+# UX-DR11), before each control's own reason (the gift's month, month 60).
+SELL_LOCKED_ENDED = "Livet er ferdig, så du kan ikke selge mopeden."
+SELL_LOCKED_SETUP = "Du kan selge mopeden når oppstarten er ferdig."
+GIFT_LOCKED_ENDED = "Livet er ferdig, så du kan ikke ta imot mopeden."
+GIFT_LOCKED_SETUP = "Du kan ta imot mopeden når oppstarten er ferdig."
+CAR_LOCKED_ENDED = "Livet er ferdig, så du kan ikke endre om du låner bilen."
+CAR_LOCKED_SETUP = "Du kan låne bilen når oppstarten er ferdig."
 
 
 class MopedOfferView(BaseModel):
@@ -121,8 +129,9 @@ class OwnedMopedView(BaseModel):
     # «Selg» can't send now: the setup is open, the life isn't active, or it is a gift moped
     # in the month it was taken.
     locked: bool
-    # Why «Selg» is locked for the moped itself: «Du kan selge gavemopeden fra neste måned.»
-    # for a gift moped in the month it was taken (review of #405); None otherwise.
+    # Why «Selg» is locked: a finished life or the setup (#550), else «Du kan selge
+    # gavemopeden fra neste måned.» for a gift moped in the month it was taken (review of
+    # #405); None otherwise.
     sell_reason: str | None = None
     # The sell sheet: its heading, the value the player gets, what changes, and the button.
     sheet_heading: str
@@ -153,6 +162,10 @@ class GiftMopedView(BaseModel):
     # The button can't send now: the status isn't `available`, the setup is open, or the
     # life isn't active.
     locked: bool
+    # Why an available card's button is locked (#550): `GIFT_LOCKED_ENDED` on a finished
+    # life, else `GIFT_LOCKED_SETUP` while the setup is open; None otherwise (the other
+    # statuses have `status_text`).
+    locked_reason: str | None = None
 
 
 class CarView(BaseModel):
@@ -179,7 +192,8 @@ class CarView(BaseModel):
     action_borrow: bool
     # The button can't send now: the setup is open, the life isn't active, or it is month 60.
     locked: bool
-    # Why, in month 60: «Siste måned. Endringer her gjelder fra neste måned, …»; else None.
+    # Why: a finished life or the setup (#550), else in month 60 «Siste måned. Endringer
+    # her gjelder fra neste måned, …»; None otherwise.
     locked_reason: str | None
 
 
@@ -212,14 +226,19 @@ def _status_text(library: LibraryVersion, shown: OfferState) -> str | None:
             return None
 
 
-def _locked_reason(state: BaseModel, facts: Mapping[str, object]) -> str | None:
-    """Why an available row can't be bought now (`can_act`'s two parts, #549): a finished
-    life before the setup; None when the player can act."""
+def _locked_reason(
+    state: BaseModel,
+    facts: Mapping[str, object],
+    ended: str = LOCKED_ENDED,
+    setup: str = LOCKED_SETUP,
+) -> str | None:
+    """Why a control can't send now (`can_act`'s two parts, #549 and #550): `ended` on a
+    finished life before `setup`; None when the player can act."""
     if can_act(state, facts):
         return None
     if section(state, GameCore).status != "active":
-        return LOCKED_ENDED
-    return LOCKED_SETUP
+        return ended
+    return setup
 
 
 def _offers(vctx: ViewContext, state: BaseModel, library: LibraryVersion) -> list[MopedOfferView]:
@@ -286,7 +305,10 @@ def _owned(vctx: ViewContext, state: BaseModel, library: LibraryVersion) -> Owne
         ],
         action_label=_text(library, "moped.sell"),
         locked=not can_act(state, vctx.facts) or not sellable,
-        sell_reason=None if sellable else _text(library, "moped.sell_later"),
+        sell_reason=(
+            _locked_reason(state, vctx.facts, SELL_LOCKED_ENDED, SELL_LOCKED_SETUP)
+            or (None if sellable else _text(library, "moped.sell_later"))
+        ),
         sheet_heading=_text(library, "sheet.heading"),
         sheet_value=_text(library, "sheet.value", {"amount": value_text}),
         sheet_changes=_text(library, "sheet.changes"),
@@ -335,6 +357,11 @@ def _gift(vctx: ViewContext, state: BaseModel, library: LibraryVersion) -> GiftM
         ),
         action_label=_text(library, "gift.take"),
         locked=shown.status != "available" or not can_act(state, vctx.facts),
+        locked_reason=(
+            _locked_reason(state, vctx.facts, GIFT_LOCKED_ENDED, GIFT_LOCKED_SETUP)
+            if shown.status == "available"
+            else None
+        ),
     )
 
 
@@ -366,7 +393,10 @@ def _car(vctx: ViewContext, state: BaseModel, library: LibraryVersion) -> CarVie
         action_label=_text(library, "car.stop" if shown.next else "car.start"),
         action_borrow=not shown.next,
         locked=not can_act(state, vctx.facts) or last,
-        locked_reason=_text(library, "car.last_month") if last else None,
+        locked_reason=(
+            _locked_reason(state, vctx.facts, CAR_LOCKED_ENDED, CAR_LOCKED_SETUP)
+            or (_text(library, "car.last_month") if last else None)
+        ),
     )
 
 

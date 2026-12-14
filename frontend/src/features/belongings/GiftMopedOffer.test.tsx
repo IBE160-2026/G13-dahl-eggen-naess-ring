@@ -103,6 +103,22 @@ describe("GiftMopedOffer (Story 8.4)", () => {
     expect(postAction).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ["the setup", "Du kan ta imot mopeden når oppstarten er ferdig."],
+    ["a finished life", "Livet er ferdig, så du kan ikke ta imot mopeden."],
+  ])(
+    "%s: «Ta imot» is locked with the engine's reason, read with it (issue 550)",
+    async (_, reason) => {
+      const user = userEvent.setup();
+      show({ ...GIFT_MOPED.available, locked: true, locked_reason: reason });
+      expect(take()).toHaveAttribute("aria-disabled", "true");
+      expect(take()).toHaveAccessibleDescription(reason);
+      expect(screen.getByText(reason)).toBeVisible();
+      await user.click(take());
+      expect(postAction).not.toHaveBeenCalled();
+    },
+  );
+
   it("offline: «Ta imot» is locked, described by the offline bar, and sends nothing", async () => {
     const user = userEvent.setup();
     show(GIFT_MOPED.available, true);
