@@ -679,3 +679,9 @@ The review rested on three lenses (adversarial, edge-case, verification-gap). Th
 - source_spec: `.docs/implementation-artifacts/spec-gh-418-393-familiepenger-og-om-tallene.md`
   summary: After the playtest, let «Hvorfor?» and «Tidligere valg» read what was booked when the previous month ended (planned activities, and everything else the month step books), which never shows today because `continue` books it and `ledger.open_month` empties the entries in the same action (#393, option (b)); then remove the month-end note «Når en ny måned starter» from «Om tallene» (`frontend/src/features/explain/AboutNumbers.tsx`).
   evidence: The group decided on 2026-12-13 to accept the limit for the playtest and document it on «Om tallene» (#393, option (a)). Keeping the previous month's entries touches the ledger section's shape (a state-schema step), `explain` and the bank's rows, which is too large before the content freeze. Spec 9.2 deferred the same limit (its `deferred` frontmatter, `ledger.py` `open_month`).
+- source_spec: `.docs/implementation-artifacts/spec-gh-549-kjop-laast-grunn.md`
+  summary: The owned moped's «Selg», the car's «Lån bilen» and the gift moped's «Ta imot» are locked in the setup and on a finished life with no reason (UX-DR11), as open options' «Kjøp» was before #549.
+  evidence: `OwnedMopedView.sell_reason` covers only the gift's first month, `CarView.locked_reason` only month 60, and `GiftMopedOffer.tsx` describes its button only offline.
+- source_spec: `.docs/implementation-artifacts/spec-gh-549-kjop-laast-grunn.md`
+  summary: In the thread, an answer still trying («Prøver fortsatt …») has no «Prøv igjen» on screen (`JobOffer`, `GiftMopedOffer`, and `OptionCard`'s no-sheet take).
+  evidence: `PhoneStatus.tsx` renders no `ChromeLine` with `retryNow`, and the offline bar hides its retry while an action is pending.

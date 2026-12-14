@@ -142,6 +142,46 @@ describe("OptionCard (Story 5.4)", () => {
     expect(postAction).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ["the setup", "Du kan kjøpe når oppstarten er ferdig."],
+    ["a finished life", "Livet er ferdig, så du kan ikke kjøpe noe."],
+  ])(
+    "%s: «Kjøp» is locked with the engine's reason, read with it, and opens no sheet (issue 549)",
+    async (_, reason) => {
+      const user = userEvent.setup();
+      show({ ...EXPERIENCE.available, locked: true, confirm: null, locked_reason: reason });
+      const button = buy();
+      expect(button).toHaveAttribute("aria-disabled", "true");
+      expect(button).toHaveAccessibleDescription(reason);
+      expect(screen.getByText(reason)).toBeVisible();
+      await user.click(button);
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(postAction).not.toHaveBeenCalled();
+    },
+  );
+
+  it("while another action saves, «Kjøp» is locked and described by what says so", async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <p id="saving-line">Lagrer …</p>
+        <OptionCard
+          view={VIEW}
+          option={EXPERIENCE.available}
+          variant="row"
+          saving
+          offline={false}
+          savingId="saving-line"
+        />
+      </>,
+    );
+    expect(buy()).toHaveAttribute("aria-disabled", "true");
+    expect(buy()).toHaveAccessibleDescription("Lagrer …");
+    await user.click(buy());
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(postAction).not.toHaveBeenCalled();
+  });
+
   it("offline: «Kjøp» is locked and sends nothing", async () => {
     const user = userEvent.setup();
     show(EXPERIENCE.available, "card", true);
@@ -341,6 +381,46 @@ describe("OptionCard (Story 5.4)", () => {
     await user.click(buy());
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(postAction).toHaveBeenCalledTimes(1);
+  });
+
+  it("a tap with no sheet says it saves on its own button until the answer (issue 549)", async () => {
+    const user = userEvent.setup();
+    let answer: (result: GameApiResult) => void = () => {};
+    postAction.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    const option = { ...EXPERIENCE.available, confirm: null };
+    const card = (stillTrying: boolean, saving: boolean) => (
+      <OptionCard
+        view={VIEW}
+        option={option}
+        variant="card"
+        saving={saving}
+        offline={false}
+        stillTrying={stillTrying}
+      />
+    );
+    const { rerender } = render(card(false, false));
+    await user.click(buy());
+    // The caller's `saving` follows the pending action; the card's own button says so.
+    rerender(card(false, true));
+    const saving = screen.getByRole("button", { name: "Lagrer …" });
+    expect(saving).toHaveAttribute("aria-disabled", "true");
+    expect(saving).not.toHaveAttribute("aria-describedby");
+    await user.click(saving);
+    expect(postAction).toHaveBeenCalledTimes(1);
+    rerender(card(true, true));
+    expect(screen.getByRole("button", { name: "Prøver fortsatt …" })).toBeInTheDocument();
+    await act(async () =>
+      answer({
+        kind: "ok",
+        data: envelope(
+          { ...withOption(HUB_VIEW, EXPERIENCE.taken, []), state_version: VIEW.state_version + 1 },
+          { result: { result_id: null, replayed: false } },
+        ),
+        seq: 0,
+      } as GameApiResult),
+    );
+    rerender(card(false, false));
+    await waitFor(() => expect(buy()).not.toHaveAttribute("aria-disabled"));
   });
 
   it("a label that names what is bought isn't followed by the name again", () => {
