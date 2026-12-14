@@ -468,6 +468,9 @@ ENDING_TEXTS: list[tuple[str, str, str]] = [
     ("ending", "status.warn", "Ok"),
     ("ending", "status.bad", "Tungt"),
     ("ending", "note.below_zero", "Minus ved 20."),
+    ("ending", "loss.below_zero", "Tap: minus."),
+    ("ending", "loss.missed_minimum", "Tap: minstebeløp."),
+    ("ending", "loss.debt", "Tap: gjeld."),
     # The three choices that mattered most (Story 4.5).
     ("ending", "choices.heading", "Valgene"),
     ("ending", "line.more", "Med «{option}»: {amount} mer."),

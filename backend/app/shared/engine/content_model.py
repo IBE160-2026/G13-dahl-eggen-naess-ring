@@ -2039,6 +2039,10 @@ ENDING_TEXT_KEYS: tuple[str, ...] = (
     "status.warn",
     "status.bad",
     "note.below_zero",
+    # On a loss, one note per rule 8 trigger behind it (FR-41, #378 point 2).
+    "loss.below_zero",
+    "loss.missed_minimum",
+    "loss.debt",
 )
 # The three choices that mattered most (Story 4.5, FR-42, FR-39): the section's heading;
 # the «if you had chosen differently» lines (money kept, more or less; an open option not

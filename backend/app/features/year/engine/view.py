@@ -49,7 +49,8 @@ The ending (surface 25, Story 4.4): `ending` is non-null exactly when the life i
 Story 4.4 the same function on read. It carries the heading and lead of its kind (a loss's
 lead by whether ending wellbeing reached the trivselsmål), the mirror (glad for a real win
 and a goal not reached, the selfie for a hollow win and a loss) with «20 år» as marker, the
-facts card and the note naming a trigger first true at the end of month 60. The facts are
+facts card and the note naming the triggers behind a loss (#378 point 2) and a trigger first
+true at the end of month 60. The facts are
 the goal's measure against its target (goal 1 «Spart», goal 2 «Lavest fra januar <year>»,
 goal 3 «Tilgjengelig» with whether the experience was bought; the labels are `money`'s
 life-goal texts), ending wellbeing against the trivselsmål with a past-tense status by the
@@ -285,7 +286,8 @@ class EndingView(BaseModel):
     # The goal's measure (with a goal), ending wellbeing (once a month from 19 is stored)
     # and the debt, in that order.
     facts: list[EndingFact]
-    # Names a trigger first true at the end of month 60; else null.
+    # On a loss, names the rule 8 triggers behind it (#378 point 2); then names a trigger
+    # first true at the end of month 60; else null.
     note: str | None
     # «Valgene som betydde mest», the heading over `choices` (Story 4.5).
     choices_heading: str
@@ -666,6 +668,15 @@ def _ending(
         if fact is not None
     ]
     noted = next((t for t in record.new_at_60 if t in NOTED_TRIGGERS), None)
+    # A loss names the triggers behind it first, in rule 8's order (FR-41, #378 point 2);
+    # a trigger first true at the end of month 60 follows, as on any other ending.
+    lines = [
+        _ending_text(library, f"loss.{t}")
+        for t in (record.loss_triggers if record.kind == "loss" else ())
+    ]
+    if noted is not None:
+        lines.append(_ending_text(library, f"note.{noted}"))
+    note = " ".join(lines) or None
     return EndingView(
         kind=record.kind,
         heading=_ending_text(library, f"heading.{record.kind}"),
@@ -673,7 +684,7 @@ def _ending(
         scene=SceneView(alt=_ending_text(library, SCENE_ALTS[art]), marker=format_age(ENDING_AGE)),
         scene_art=art,
         facts=facts,
-        note=_ending_text(library, f"note.{noted}") if noted is not None else None,
+        note=note,
         choices_heading=_ending_text(library, "choices.heading"),
         choices=ending_choices(
             state,

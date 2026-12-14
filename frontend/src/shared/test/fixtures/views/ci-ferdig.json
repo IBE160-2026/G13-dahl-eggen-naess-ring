@@ -1121,7 +1121,7 @@
       "heading": "Økonomien holdt ikke",
       "kind": "loss",
       "lead": "Du hadde det bra, men pengene gikk ikke opp de siste månedene.",
-      "note": null,
+      "note": "Brukskontoen var i minus de to siste månedene.",
       "scene": {
         "alt": "Speilbildet ser alvorlig ut.",
         "marker": "20 år"
