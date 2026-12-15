@@ -64,7 +64,14 @@ Første gang tar det noen minutter å bygge. Når loggen viser `Application star
 - API-dokumentasjon: <http://localhost:8080/docs> (bare lokalt).
 - Stopp: `Ctrl+C`, eller `docker compose down` hvis du startet med `docker compose up -d`.
 - Nullstill databasen: `docker compose down -v` sletter alle data. Neste `docker compose up` starter tomt.
-- Opptatt port: `PORT=9090 docker compose up` gir appen på <http://localhost:9090>. Er port 5432 opptatt av en annen Postgres, setter du `DB_PORT=5433`.
+- Opptatt port: stopper oppstarten med `ports are not available` eller `port is already allocated`, bruker et annet program porten. På Windows kan det også stå `access a socket in a way forbidden by its access permissions`. Se hvilken port feilmeldingen nevner, og velg en annen:
+
+  | Porten som er opptatt | Mac, Linux og Git Bash | PowerShell |
+  |---|---|---|
+  | 5432 (ofte en annen Postgres) | `DB_PORT=5433 docker compose up` | `$env:DB_PORT=5433; docker compose up` |
+  | 8080 | `PORT=9090 docker compose up`, og åpne <http://localhost:9090> | `$env:PORT=9090; docker compose up`, og åpne <http://localhost:9090> |
+
+  I PowerShell gjelder verdien til du lukker vinduet.
 - Glemt passord: lokalt sendes ingen e-post. E-posten med lenken havner i backend-loggen som en linje merket `[email:mock]`. Lenkene i loggen, den nyeste sist, får du med `docker compose logs backend | grep -o 'http[^"\\]*nytt-passord#token=[A-Za-z0-9_-]*'`. Åpne den nyeste i nettleseren. Lenken virker én gang, i 60 minutter. Du kan også lage en lenke direkte med `docker compose exec backend python -m app.cli reset-link <e-post>`, slik teamet gjør i testperioden.
 
 Slik er appen satt sammen: Caddy tar imot alt på port 8080 og sender `/api/*` til backenden (FastAPI) og resten til frontenden (Next.js). Backenden bruker Postgres 17 og kjører databasemigreringene selv før den starter. Alle innstillingene står i [`.env.example`](.env.example).
@@ -75,6 +82,8 @@ Det samme oppsettet kjører som et demomiljø på Vercel, Railway og Supabase. P
 
 Når `docker compose up` starter, lager backenden testspillerne som mangler, så du kan se spillet midt i et liv uten å spille fra januar. Alle har passordet **`testspiller`**. De lages ved å spille livet fra måned 1 gjennom den vanlige spillmotoren, aldri ved å skrive tilstand rett i databasen (Story 2.9). Det skjer bare lokalt og i CI, aldri i playtesten. Testspillerne lages i bakgrunnen mens appen allerede svarer, så de første minuttene etter oppstart kan noen av dem mangle ennå. Når `docker compose logs backend` viser `seed: finished in … s`, finnes alle. En testspiller kan logges inn på først når livet dens er spilt ferdig. Stoppes stacken før det, spilles livet på nytt fra måned 1 ved neste oppstart. Oppstarten rører aldri en testspiller som er ferdig, så et liv du har spilt videre på, beholdes. En database som ble seedet før denne rettelsen (12. desember 2026), kan likevel ha en testspiller som står fast i en tidlig måned: den gamle seeden ga passordet før livet var spilt, så den regnes som ferdig. Det retter du med `docker compose exec backend sh -c "python -m app.cli clear-game-data && python -m app.cli seed"` (sletter ALLE liv) eller `docker compose down -v`.
 
+Når du logger inn som en testspiller, kommer du først til «Hei igjen». Trykk «Fortsett i …» for å komme til måneden.
+
 For sensor og testing i nettleseren (spiller det nyeste innholdsbiblioteket, så tallene kan endre seg når innholdet endres). De spiller som en forsiktig spiller: de tar deltidsjobben og velger det første de har råd til på brukskontoen, ellers det første som er gratis, så pengene ikke går tomme (D5 i retrospektiven for Epic 4, #368):
 
 | E-post | Tilstand |
@@ -82,7 +91,8 @@ For sensor og testing i nettleseren (spiller det nyeste innholdsbiblioteket, så
 | `midt-i-livet@lifemode.test` | Måned 30 (juni, 17 år), på hjemskjermen |
 | `hendelse-venter@lifemode.test` | April det første året, en hendelse venter på et valg |
 | `siste-maned@lifemode.test` | Måned 60 (desember, 19 år), siste måned |
-| `nesten-18@lifemode.test` | Måned 36 (desember, 17 år), deltidsjobb og fast lønn, uten kredittkort. Trykk «Fortsett til januar» og åpne Penger for å ta kortet (Story 7.1) |
+| `nesten-18@lifemode.test` | Måned 36 (desember, 17 år), deltidsjobb og fast lønn, uten kredittkort. Gå videre forbi årsslutten, trykk «Fortsett til januar», svar på hendelsen som kommer, og åpne Penger for å ta kortet (Story 7.1) |
+| `i-gjeld@lifemode.test` | Mai som 16-åring (måned 17), uten jobb og med brukskontoen i minus. Trykk «Fortsett til juni» og så «Fortsett likevel», så kommer krisemåneden (Story 7.7) |
 
 For CI og Vitest (spiller faste valg på testinnholdet `config/test-v1` og `library/test-v1`, så tilstanden er nøyaktig den samme hver gang; kallenavn `Mak`):
 
@@ -105,7 +115,7 @@ For CI og Vitest (spiller faste valg på testinnholdet `config/test-v1` og `libr
 
 #### Ved hver slutt
 
-Åtte testspillere står i måned 59 (november, 19 år) uten noe som venter, én for hver av de fire sluttene i hvert sett (Story 10.5). Trykk «Fortsett til desember». Kommer det en krise, velger du å ignorere den; kommer det en hendelse, velger du det første valget du kan ta. Fortsett så, og du ser slutten uten å spille et helt liv. Det er slik testene spiller de siste månedene. Velger du noe annet i desember, kan slutten bli en annen (for eksempel kan hjelp fra familien redde «Tap»). Sensor-spillerne spiller det nyeste innholdet, så kronebeløpene kan endre seg, men testene sjekker at slutten er den samme. CI-spillerne spiller faste valg på testinnholdet (kallenavn `Mak`), og Playwright sjekker de fire sluttskjermene med dem.
+Åtte testspillere står i måned 59 (november, 19 år) uten noe som venter, én for hver av de fire sluttene i hvert sett (Story 10.5). Trykk «Fortsett til desember». Kommer det en krise, velger du «Ikke gjør noe nå»; kommer det en hendelse, velger du det første valget du kan ta. Advarer spillet om minus, trykker du «Fortsett likevel». Fortsett så til «Se hvordan det gikk», og du ser slutten uten å spille et helt liv. Det er slik testene spiller de siste månedene. Velger du noe annet i desember, kan slutten bli en annen (for eksempel kan hjelp fra familien redde «Tap»). Sensor-spillerne spiller det nyeste innholdet, så kronebeløpene kan endre seg, men testene sjekker at slutten er den samme. CI-spillerne spiller faste valg på testinnholdet (kallenavn `Mak`), og Playwright sjekker de fire sluttskjermene med dem.
 
 | Slutt | Sensor | CI | Slik er livet spilt |
 |---|---|---|---|
@@ -131,6 +141,8 @@ Vitest-fixturene i `frontend/src/shared/test/fixtures/views/` er dumpet fra CI-s
 ### Tester og sjekker (for utviklere)
 
 **Ikke testet for hånd:** Planen var å gå gjennom hovedflyten for hånd på iPhone, Android, nettbrett og laptop, med bare tastatur og med skjermleser, og å måle farten på en telefon (Story 10.4). Det rakk vi ikke, og gruppa droppet det 15.12.2026 ([#484](https://github.com/IBE160-2026/G13-dahl-eggen-naess-ring/issues/484)). Playwright kjører i stedet hovedflytene i Chromium, WebKit og Firefox på fire skjermbredder, med axe for tilgjengelighet. Det erstatter ikke ekte telefoner eller en skjermleser. Skjemaet med det som ikke er sjekket, er [`manual-checks.md`](frontend/e2e/manual-checks.md).
+
+Kommandoene i denne delen er skrevet for Mac, Linux og Git Bash. På Windows kjører du dem i Git Bash, som følger med [Git for Windows](https://gitforwindows.org/), ikke i PowerShell. Byttet du databaseport over, skriver du `export DB_PORT=5433` først.
 
 Backend-sjekkene trenger Python 3.12 (se `backend/pyproject.toml` og `backend/.python-version`, og uv henter den selv hvis den mangler), [uv](https://docs.astral.sh/uv/) og Postgres fra compose (`docker compose up -d db`). Databaseadressen er `127.0.0.1` og ikke `localhost`: compose åpner databaseporten bare på IPv4, og på Windows prøver `localhost` IPv6 først, så helsesjekken i testene kan bruke opp tidsgrensen sin:
 
