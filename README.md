@@ -52,6 +52,8 @@ Den godkjente proposalen er [product briefen slik faglæreren leste den 06.10.20
 
 Du trenger bare [Docker](https://docs.docker.com/get-docker/) med Compose v2, altså kommandoen `docker compose` (ikke den gamle `docker-compose`). Helsesjekkene i [`compose.yaml`](compose.yaml) bruker `start_interval`, som krever Docker Engine 25 eller nyere ([Dockerfile-referansen](https://docs.docker.com/reference/dockerfile/#healthcheck)) og Compose 2.24.0 eller nyere ([v2.24.0](https://github.com/docker/compose/releases/tag/v2.24.0)). Docker Desktop 4.27.0 eller nyere har begge ([release notes](https://docs.docker.com/desktop/release-notes/#4270)). Ingen `.env`, nøkler eller passord.
 
+På Windows: noen filer under `.docs/` har lange stier, så `git clone` stopper med `Filename too long` hvis mappa du kloner inn i, har en lang sti (over rundt 60 tegn, for eksempel under OneDrive). Kjør `git config --global core.longpaths true` først, eller klon til en kort sti som `C:\IBE160`.
+
 ```sh
 git clone https://github.com/IBE160-2026/G13-dahl-eggen-naess-ring.git
 cd G13-dahl-eggen-naess-ring
