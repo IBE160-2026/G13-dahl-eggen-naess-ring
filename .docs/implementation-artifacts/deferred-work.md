@@ -704,3 +704,17 @@ The review rested on three lenses (adversarial, edge-case, verification-gap). Th
 - source_spec: `.docs/implementation-artifacts/spec-10-3-del-1-frys-sjekker.md`
   summary: Count a crisis month's event in the seeded runs (`seeded_runs._record_month` reads only `selection.event`), so the non-waivable `months_without_event` gate stops counting crisis months as months without an event (14 on v1).
   evidence: Needed only to make the v1 freeze go green (Story 10.3 part 2). The freeze is cut because no playtest is run before the delivery (#568), so the gate keeps warning on the unfrozen v1.
+
+## Deferred from: the issue clean-up before the delivery (2026-12-15)
+
+Moved here from GitHub issues that are closed because V1 doesn't include them.
+
+- source_spec: `.docs/implementation-artifacts/spec-4-6-start-a-new-life.md`
+  summary: The life-goal screen after «Spill på nytt» has no way back to the ending, except reloading the page (#383 point 1).
+  evidence: `playAgain` in `frontend/src/shared/api/store.ts` is only set, and a new `playthrough_id` clears it. The finished life isn't replaced until the new one starts, so nothing is lost. Points 2 to 4 are done (`ending.spec.ts`, `StatusPill`, `test_disclosures.py`).
+- source_spec: `.docs/implementation-artifacts/spec-7-4-ask-my-family-for-help.md`
+  summary: Messages can't ask family for help, the family option doesn't say how much is asked for or over how many months, and «Hun har allerede lånt deg …» isn't built (#419 points 1 to 3).
+  evidence: The content check refuses `family_help` outside a regular event's options, and open options refuse it too, so the first point is a missing feature and not a crash. The other two need a text ID and a UX choice. Point 4 (D7) is done in #522.
+- source_spec: `.docs/implementation-artifacts/spec-7-6-get-a-card-warning.md`
+  summary: The card warning isn't an event in the library (the addendum's schema, content check, LK20 code), has no result screen after the answer, no line under «Ikke gjør noe nå» and no alt text of its own (#413).
+  evidence: Spec 7.6's `deferred` list and triage rows 8, 15 and 18. The warning works with `credit` texts and view fields. When the result screen is built, `card_warning` needs a label in `explain/engine/view.py` (`option_name`), or «Hvorfor?» shows an id that isn't in the library. The browser tests (#531) and the minimum amount's label (#571) are done.
