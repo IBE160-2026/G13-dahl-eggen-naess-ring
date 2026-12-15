@@ -35,7 +35,7 @@ På desktop: hjemskjermen med meldingene, året med pengene inn og ut per måned
   <img src="docs/skjermbilder/slutt-desktop.png" alt="Sluttskjermen på desktop: «Økonomien holdt ikke» som 20-åring" width="32%">
 </p>
 
-**Status (15.12.2026):** Epic 2–9 er ferdige, så hele livet fra 15 til 20 år kan spilles lokalt, med årsslutt og fire mulige slutter. Det som leveres, er første versjon (V1), uten KI i spillet. I Epic 1 gjenstår bare Story 1.9: demomiljøet kjører, men ikke alt i sjekklisten er målt. Playtesten og de manuelle testene på telefon og med skjermleser er ikke kjørt (se [Tester og sjekker](#tester-og-sjekker-for-utviklere)). Story 10.6 gjenstår, fordi den tar ned demomiljøet etterpå. KI som spillmester hører til V2 og er ikke med i leveringen.
+**Status (15.12.2026):** Epic 2–9 er ferdige, så hele livet fra 15 til 20 år kan spilles lokalt, med årsslutt og fire mulige slutter. Det som leveres, er første versjon (V1), uten KI i spillet. Epic 1 er også ferdig, men med et avvik: demomiljøet (Story 1.9) kjører, og gruppa valgte 15.12.2026 å ikke måle resten av sjekklisten for det, fordi playtesten er avlyst ([#92](https://github.com/IBE160-2026/G13-dahl-eggen-naess-ring/issues/92), se [`spike-results.md`](docs/playtest/spike-results.md)). Playtesten og de manuelle testene på telefon og med skjermleser er ikke kjørt (se [Tester og sjekker](#tester-og-sjekker-for-utviklere)). Story 10.6 gjenstår, fordi den tar ned demomiljøet etterpå. KI som spillmester hører til V2 og er ikke med i leveringen.
 
 ## Endret fra proposal
 
