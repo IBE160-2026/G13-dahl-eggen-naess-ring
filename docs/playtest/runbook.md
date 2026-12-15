@@ -114,7 +114,7 @@ Den daglige sjekken kjører hver dag kl. 06:15 UTC. Den logger inn og ut med tes
 
 Gå gjennom sjekklisten i [`spike-results.md`](spike-results.md) og skriv resultatene der, i PR-en `Story 1.9: spike-resultater`, som lukker #92.
 
-*(15.12.2026)* Spiken er lukket med avvik: bare deler av sjekklisten er målt, fordi playtesten er avlyst (#568). Skal noen utenfor teamet bruke miljøet, må punktene som er nevnt øverst i `spike-results.md`, gjøres først.
+*(15.12.2026)* Spiken er lukket med avvik: bare deler av sjekklisten er målt, fordi playtesten er avlyst (#568). Skal noen utenfor teamet bruke miljøet, må punktene som er nevnt øverst i `spike-results.md`, gjøres først. Ett unntak er gjort, for én person, og det står samme sted.
 
 Besøkendes adresse: send en forespørsel gjennom Vercel med forfalskede `X-Forwarded-For`, `X-Real-IP` og `x-vercel-forwarded-for`, og se hvilken nettverksnøkkel forsøket får i `auth_attempts`. Sett `CLIENT_IP_HEADERS` til `x-vercel-forwarded-for` hvis den kommer fram til Caddy, ellers `X-Forwarded-For` hvis Railways edge beholder Vercels verdi lengst til venstre, og skriv verdien som en literal i `railway.ts`. Bærer ingen av dem adressen, gjelder reserveløsningen i AD-10 (en route handler i Next.js som setter `x-client-origin-ip`).
 
