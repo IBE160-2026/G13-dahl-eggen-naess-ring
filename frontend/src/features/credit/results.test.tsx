@@ -50,8 +50,8 @@ describe("the card's result lines", () => {
   });
 });
 
-// Story 7.4: family's line for a choice that took family's money comes after the card's,
-// and family's answers for the open event are by option.
+// Story 7.4: family's line for a choice that took family's money comes before the card's
+// (#541: the card's line can be «Resten ble betalt med kortet.»), and family's answers for the open event are by option.
 describe("family's lines", () => {
   const LENT = "Mamma lånte deg 2 500 kr.";
   const view = {
@@ -69,8 +69,8 @@ describe("family's lines", () => {
     },
   } as unknown as PlayerView;
 
-  it("end the result's lines after the card's", () => {
-    expect(cardOutcomesFor(view, "20-1").map((o) => o.text)).toEqual(["Kort", LENT]);
+  it("come before the card's in the result's lines", () => {
+    expect(cardOutcomesFor(view, "20-1").map((o) => o.text)).toEqual([LENT, "Kort"]);
   });
 
   it("are the open event's answers by option", () => {

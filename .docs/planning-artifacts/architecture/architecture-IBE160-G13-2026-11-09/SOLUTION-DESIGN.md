@@ -273,7 +273,7 @@ The team's reference setup (`architecture/technology.md`) is adapted, not copied
 
 **Left to go-live:** email relay and domain, the full privacy review, backups, and deploys with no downtime.
 
-**The sprint-1 hosting spike checks** what was decided from documentation and not yet measured (AD-14). *(2026-12-14, #568: no playtest, so the spike runs against the demo environment on Railway Free; see AD-14.)* The checklist to tick off is in #92:
+**The sprint-1 hosting spike checks** what was decided from documentation and not yet measured (AD-14). *(2026-12-14, #568: no playtest, so the spike runs against the demo environment on Railway Free; see AD-14.)* *(2026-12-15: closed with only part of the list measured, #92. What was and wasn't measured is in `docs/playtest/spike-results.md`.)* The checklist is in #92:
 
 1. Server time for one month, between Amsterdam and Frankfurt, is within 300 ms for 9 of 10 requests.
 2. Sleeping is off, and there's no cold start after 15 idle minutes.

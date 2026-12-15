@@ -823,6 +823,8 @@ So that the playtest stays within the 18-20-year-olds the privacy assessment cov
 
 **Tier:** Core
 
+**Changed 2026-12-15 (#92):** the story is closed with a deviation. The environment is deployed and answers, but the group chose not to measure the rest of the spike checklist, because it was written for the playtest that was cancelled. **Met, checked from outside or read in the dashboards:** `/api` goes through Vercel and Caddy to the backend, Caddy answers `403 origin_refused` without the secret, Serverless is off, no clear cold start after 20 idle minutes (one measurement), and the Data API is off. **Not met:** the daily check is built but not switched on (`PLAYTEST_URL` isn't set); server time, pooler clients, the client-address header, cookies through the proxy and Supabase counting the check as activity aren't measured; deleting a user through the proxy isn't checked (#197, still open); a refused sign-up, a preview deployment and the deploy hook aren't tried; and the usage alert and limit don't apply on Free. Before anyone outside the team uses the environment, the client-address header, forged headers and cookies must be checked and the daily check switched on. Details: `docs/playtest/spike-results.md`.
+
 **Slice:** `— (infra)`
 
 As the team,

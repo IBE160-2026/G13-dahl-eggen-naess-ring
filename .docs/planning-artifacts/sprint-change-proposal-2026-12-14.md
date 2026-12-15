@@ -233,6 +233,7 @@ NEW: "Railway Hobby in EU West (Amsterdam), Serverless (sleeping) off for every 
 |---|---|---|
 | 1 | Developer (Claude) on branch `correct-course/ingen-playtest-568` | One PR with every edit in §4.1-4.4, `sprint-status.yaml` for 10.3, and `deferred-work.md`. Closes #568 |
 | 2 | The team member running the deploy (Railway, Vercel, Supabase) | The PR `Story 1.9: spike-resultater` against the demo environment. Sets 1.9 to `done`, closes #92 and #197 |
+| 2b | *Changed 2026-12-15 (#92)* | Step 2 is closed with a deviation: only part of the checklist is measured. 1.9 is `done` and #92 is closed, but #197 isn't checked and stays open |
 | 3 | The group | The 10.4 hand checks (#484) against the demo environment. The PR `Story 10.4: resultatene fra de manuelle sjekkene` |
 | 3b | *Changed 2026-12-15 (#484)* | Step 3 is dropped for lack of time. 10.4 is done with part 1, and the checks are recorded as not run |
 | 4 | Optional, if there is time | Tuning (#48) |

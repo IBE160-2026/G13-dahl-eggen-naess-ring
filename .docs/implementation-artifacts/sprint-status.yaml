@@ -29,13 +29,13 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 11-26-2026 14:41
-last_updated: 12-15-2026 08:45
+last_updated: 12-15-2026 09:30
 project: IBE160-G13
 project_key: NOKEY
 tracking_system: file-system
 story_location: .docs/implementation-artifacts
 development_status:
-  epic-1: in-progress
+  epic-1: done
   1-1-run-the-app-from-the-readme-with-one-command: done
   1-2-open-the-first-screen-on-any-device: done
   1-3-create-a-user: done
@@ -44,7 +44,8 @@ development_status:
   1-6-change-my-nickname: done
   1-7-delete-my-user: done
   1-8-let-only-invited-testers-sign-up-in-the-playtest: done
-  1-9-reach-the-app-in-the-playtest-environment: review
+  # 1-9: closed with a deviation 2026-12-15, the hosting spike is only partly measured (#92)
+  1-9-reach-the-app-in-the-playtest-environment: done
   1-10-change-my-password: done
   epic-1-retrospective: done
 
@@ -200,8 +201,9 @@ action_items:
     action: "A8: In Story 1.9 spike-resultater: daily check asserts an unlisted sign-up
       gets 403 sign_up_closed (R2); spike tests a forged X-Forwarded-For chain (R8)"
     owner: "owner of the 1.9 follow-up"
-    # 2026-12-13, fiks/issue-pakke-a (#92 part 1): the daily check asserts R2. R8 waits for the spike.
-    status: in-progress
+    # 2026-12-13, fiks/issue-pakke-a (#92 part 1): the daily check asserts R2.
+    # 2026-12-15: closed with #92. R8 was NOT tested; it must be before anyone outside the team uses the environment.
+    status: done
     ref: ".docs/implementation-artifacts/epic-1-retro-2026-12-06.md"
   - id: "epic-1-retro-item-9-a9-fix-the-changepassword-docstring-in-f"
     epic: 1

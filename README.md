@@ -35,14 +35,14 @@ På desktop: hjemskjermen med meldingene, året med pengene inn og ut per måned
   <img src="docs/skjermbilder/slutt-desktop.png" alt="Sluttskjermen på desktop: «Økonomien holdt ikke» som 20-åring" width="32%">
 </p>
 
-**Status (15.12.2026):** Epic 2–9 er ferdige, så hele livet fra 15 til 20 år kan spilles lokalt, med årsslutt og fire mulige slutter. Det som leveres, er første versjon (V1), uten KI i spillet. I Epic 1 gjenstår bare Story 1.9: demomiljøet kjører, men ikke alt i sjekklisten er målt. Playtesten og de manuelle testene på telefon og med skjermleser er ikke kjørt (se [Tester og sjekker](#tester-og-sjekker-for-utviklere)). Story 10.6 gjenstår, fordi den tar ned demomiljøet etterpå. KI som spillmester hører til V2 og er ikke med i leveringen.
+**Status (15.12.2026):** Epic 2–9 er ferdige, så hele livet fra 15 til 20 år kan spilles lokalt, med årsslutt og fire mulige slutter. Det som leveres, er første versjon (V1), uten KI i spillet. Epic 1 er også ferdig, men med et avvik: demomiljøet (Story 1.9) kjører, og gruppa valgte 15.12.2026 å ikke måle resten av sjekklisten for det, fordi playtesten er avlyst ([#92](https://github.com/IBE160-2026/G13-dahl-eggen-naess-ring/issues/92), se [`spike-results.md`](docs/playtest/spike-results.md)). Playtesten og de manuelle testene på telefon og med skjermleser er ikke kjørt (se [Tester og sjekker](#tester-og-sjekker-for-utviklere)). Story 10.6 gjenstår, fordi den tar ned demomiljøet etterpå. KI som spillmester hører til V2 og er ikke med i leveringen.
 
 ## Endret fra proposal
 
 Den godkjente proposalen er [product briefen slik faglæreren leste den 06.10.2026](.docs/planning-artifacts/briefs/brief-Ibe160-prosjektmappe-2026-09-17/proposal-approved-2026-10-06.md). Under står de største forskjellene mellom den og appen som leveres. Hele lista, med begrunnelsen for hver endring, står i PRD-addendumet under [Changes from the proposal](.docs/planning-artifacts/prds/prd-IBE160-G13-2026-10-22/addendum.md#changes-from-the-proposal).
 
 - **KI-genererte hendelser er flyttet til V2.** Proposalen hadde hendelser og dilemmaer laget av KI, og en sjekk av KI-svarene før spilleren ser dem (punkt 3 og 4 under «In»). Faglæreren rådet gruppa til å bygge motoren og et bibliotek med forhåndsskrevne hendelser først, så spillet virker uten KI. Gruppa avgjorde 22.11.2026 at KI kommer i en senere versjon ([#39](https://github.com/IBE160-2026/G13-dahl-eggen-naess-ring/issues/39), A-26 i [PRD-en](.docs/planning-artifacts/prds/prd-IBE160-G13-2026-10-22/prd.md#9-assumptions)). Første versjon bruker derfor forhåndsskrevne hendelser og en deterministisk motor, og et helt liv kan spilles uten ett eneste KI-kall (F6 i [PRD §7.3](.docs/planning-artifacts/prds/prd-IBE160-G13-2026-10-22/prd.md#73-functional-criteria)). V2 er påbegynt på en egen gren, [`v2/ai-spillmester`](https://github.com/IBE160-2026/G13-dahl-eggen-naess-ring/tree/v2/ai-spillmester), men ikke fullført: grenen har designnotatet og planen (Epic 11), og ingen kode. Den er ikke en del av V1 og er ikke merget til `main` ([#594](https://github.com/IBE160-2026/G13-dahl-eggen-naess-ring/pull/594)).
-- **Playtesten blir ikke kjørt før innleveringen.** Proposalen skulle måle suksesskriteriene i en playtest med 10–20 testere før leveringen i desember. Vi rakk ikke playtesten i tide, og valgte derfor å bruke tiden på å gjøre ferdig resten av appen: epicene, testene og kvalitetssikringen. Suksesskriteriene fra proposalen er derfor ikke målt. Beslutningen ble tatt ved correct course 14.12.2026 ([#568](https://github.com/IBE160-2026/G13-dahl-eggen-naess-ring/issues/568), [PR #578](https://github.com/IBE160-2026/G13-dahl-eggen-naess-ring/pull/578)).
+- **Playtesten blir ikke kjørt før innleveringen.** Proposalen skulle måle suksesskriteriene i en playtest med 10–20 testere før leveringen i desember. Vi rakk den ikke. Vi brukte mye tid på research og PRD-en, og trodde at selve byggingen skulle gå fortere enn den gjorde. Vi undervurderte både hvor lang tid det ville ta å bygge løsningen, og hvor mye arbeid vi selv måtte gjøre underveis (human in the loop). Da tiden ble knapp, valgte vi å gjøre ferdig resten av appen: epicene, testene og kvalitetssikringen. Suksesskriteriene fra proposalen er derfor ikke målt. Dette ble en viktig lærdom for oss, og vi skriver mer om den i refleksjonsrapporten. Beslutningen ble tatt ved correct course 14.12.2026 ([#568](https://github.com/IBE160-2026/G13-dahl-eggen-naess-ring/issues/568), [PR #578](https://github.com/IBE160-2026/G13-dahl-eggen-naess-ring/pull/578)).
 - **Sluttspillet er med.** Proposalen holdt vinnerbetingelsen, trivselsmåleren og sluttene utenfor første versjon («Out» og «Next»). Appen har tre livsmål, trivsel og fire slutter (FR-9, FR-33, FR-41). Gruppa avgjorde det 03.11.2026 ([#19](https://github.com/IBE160-2026/G13-dahl-eggen-naess-ring/issues/19)), fordi god pengestyring ikke bare handler om å tjene mest mulig.
 - **Innlogging er med.** Proposalen hadde ingen innlogging. Et liv fra 15 til 20 tar mer enn én økt, så spilleren må kunne komme tilbake, også på en annen enhet. Derfor har appen innlogging med e-post, passord og kallenavn.
 - **Færre livsområder.** Etter råd fra faglæreren har første versjon fem pengemekanismer: lønn, sparing, faste kostnader, kreditt fra 18 og uventede utgifter. Utdanning, studielån, flytting og husleie er flyttet til senere ([PRD §4.3](.docs/planning-artifacts/prds/prd-IBE160-G13-2026-10-22/prd.md#43-later-or-left-out)). Spilleren eier ingen bil: den billige bilen som blir dyr å reparere, er byttet ut med mopeden, og med lappen kan spilleren låne foreldrenes bil (FR-29, FR-30).
@@ -64,7 +64,14 @@ Første gang tar det noen minutter å bygge. Når loggen viser `Application star
 - API-dokumentasjon: <http://localhost:8080/docs> (bare lokalt).
 - Stopp: `Ctrl+C`, eller `docker compose down` hvis du startet med `docker compose up -d`.
 - Nullstill databasen: `docker compose down -v` sletter alle data. Neste `docker compose up` starter tomt.
-- Opptatt port: `PORT=9090 docker compose up` gir appen på <http://localhost:9090>. Er port 5432 opptatt av en annen Postgres, setter du `DB_PORT=5433`.
+- Opptatt port: stopper oppstarten med `ports are not available` eller `port is already allocated`, bruker et annet program porten. På Windows kan det også stå `access a socket in a way forbidden by its access permissions`. Se hvilken port feilmeldingen nevner, og velg en annen:
+
+  | Porten som er opptatt | Mac, Linux og Git Bash | PowerShell |
+  |---|---|---|
+  | 5432 (ofte en annen Postgres) | `DB_PORT=5433 docker compose up` | `$env:DB_PORT=5433; docker compose up` |
+  | 8080 | `PORT=9090 docker compose up`, og åpne <http://localhost:9090> | `$env:PORT=9090; docker compose up`, og åpne <http://localhost:9090> |
+
+  I PowerShell gjelder verdien til du lukker vinduet.
 - Glemt passord: lokalt sendes ingen e-post. E-posten med lenken havner i backend-loggen som en linje merket `[email:mock]`. Lenkene i loggen, den nyeste sist, får du med `docker compose logs backend | grep -o 'http[^"\\]*nytt-passord#token=[A-Za-z0-9_-]*'`. Åpne den nyeste i nettleseren. Lenken virker én gang, i 60 minutter. Du kan også lage en lenke direkte med `docker compose exec backend python -m app.cli reset-link <e-post>`, slik teamet gjør i testperioden.
 
 Slik er appen satt sammen: Caddy tar imot alt på port 8080 og sender `/api/*` til backenden (FastAPI) og resten til frontenden (Next.js). Backenden bruker Postgres 17 og kjører databasemigreringene selv før den starter. Alle innstillingene står i [`.env.example`](.env.example).
@@ -75,6 +82,8 @@ Det samme oppsettet kjører som et demomiljø på Vercel, Railway og Supabase. P
 
 Når `docker compose up` starter, lager backenden testspillerne som mangler, så du kan se spillet midt i et liv uten å spille fra januar. Alle har passordet **`testspiller`**. De lages ved å spille livet fra måned 1 gjennom den vanlige spillmotoren, aldri ved å skrive tilstand rett i databasen (Story 2.9). Det skjer bare lokalt og i CI, aldri i playtesten. Testspillerne lages i bakgrunnen mens appen allerede svarer, så de første minuttene etter oppstart kan noen av dem mangle ennå. Når `docker compose logs backend` viser `seed: finished in … s`, finnes alle. En testspiller kan logges inn på først når livet dens er spilt ferdig. Stoppes stacken før det, spilles livet på nytt fra måned 1 ved neste oppstart. Oppstarten rører aldri en testspiller som er ferdig, så et liv du har spilt videre på, beholdes. En database som ble seedet før denne rettelsen (12. desember 2026), kan likevel ha en testspiller som står fast i en tidlig måned: den gamle seeden ga passordet før livet var spilt, så den regnes som ferdig. Det retter du med `docker compose exec backend sh -c "python -m app.cli clear-game-data && python -m app.cli seed"` (sletter ALLE liv) eller `docker compose down -v`.
 
+Når du logger inn som en testspiller, kommer du først til «Hei igjen». Trykk «Fortsett i …» for å komme til måneden.
+
 For sensor og testing i nettleseren (spiller det nyeste innholdsbiblioteket, så tallene kan endre seg når innholdet endres). De spiller som en forsiktig spiller: de tar deltidsjobben og velger det første de har råd til på brukskontoen, ellers det første som er gratis, så pengene ikke går tomme (D5 i retrospektiven for Epic 4, #368):
 
 | E-post | Tilstand |
@@ -82,7 +91,8 @@ For sensor og testing i nettleseren (spiller det nyeste innholdsbiblioteket, så
 | `midt-i-livet@lifemode.test` | Måned 30 (juni, 17 år), på hjemskjermen |
 | `hendelse-venter@lifemode.test` | April det første året, en hendelse venter på et valg |
 | `siste-maned@lifemode.test` | Måned 60 (desember, 19 år), siste måned |
-| `nesten-18@lifemode.test` | Måned 36 (desember, 17 år), deltidsjobb og fast lønn, uten kredittkort. Trykk «Fortsett til januar» og åpne Penger for å ta kortet (Story 7.1) |
+| `nesten-18@lifemode.test` | Måned 36 (desember, 17 år), deltidsjobb og fast lønn, uten kredittkort. Gå videre forbi årsslutten, trykk «Fortsett til januar», svar på hendelsen som kommer, og åpne Penger for å ta kortet (Story 7.1) |
+| `i-gjeld@lifemode.test` | Mai som 16-åring (måned 17), uten jobb og med brukskontoen i minus. Trykk «Fortsett til juni» og så «Fortsett likevel», så kommer krisemåneden (Story 7.7) |
 
 For CI og Vitest (spiller faste valg på testinnholdet `config/test-v1` og `library/test-v1`, så tilstanden er nøyaktig den samme hver gang; kallenavn `Mak`):
 
@@ -105,7 +115,7 @@ For CI og Vitest (spiller faste valg på testinnholdet `config/test-v1` og `libr
 
 #### Ved hver slutt
 
-Åtte testspillere står i måned 59 (november, 19 år) uten noe som venter, én for hver av de fire sluttene i hvert sett (Story 10.5). Trykk «Fortsett til desember». Kommer det en krise, velger du å ignorere den; kommer det en hendelse, velger du det første valget du kan ta. Fortsett så, og du ser slutten uten å spille et helt liv. Det er slik testene spiller de siste månedene. Velger du noe annet i desember, kan slutten bli en annen (for eksempel kan hjelp fra familien redde «Tap»). Sensor-spillerne spiller det nyeste innholdet, så kronebeløpene kan endre seg, men testene sjekker at slutten er den samme. CI-spillerne spiller faste valg på testinnholdet (kallenavn `Mak`), og Playwright sjekker de fire sluttskjermene med dem.
+Åtte testspillere står i måned 59 (november, 19 år) uten noe som venter, én for hver av de fire sluttene i hvert sett (Story 10.5). Trykk «Fortsett til desember». Kommer det en krise, velger du «Ikke gjør noe nå»; kommer det en hendelse, velger du det første valget du kan ta. Advarer spillet om minus, trykker du «Fortsett likevel». Fortsett så til «Se hvordan det gikk», og du ser slutten uten å spille et helt liv. Det er slik testene spiller de siste månedene. Velger du noe annet i desember, kan slutten bli en annen (for eksempel kan hjelp fra familien redde «Tap»). Sensor-spillerne spiller det nyeste innholdet, så kronebeløpene kan endre seg, men testene sjekker at slutten er den samme. CI-spillerne spiller faste valg på testinnholdet (kallenavn `Mak`), og Playwright sjekker de fire sluttskjermene med dem.
 
 | Slutt | Sensor | CI | Slik er livet spilt |
 |---|---|---|---|
@@ -131,6 +141,8 @@ Vitest-fixturene i `frontend/src/shared/test/fixtures/views/` er dumpet fra CI-s
 ### Tester og sjekker (for utviklere)
 
 **Ikke testet for hånd:** Planen var å gå gjennom hovedflyten for hånd på iPhone, Android, nettbrett og laptop, med bare tastatur og med skjermleser, og å måle farten på en telefon (Story 10.4). Det rakk vi ikke, og gruppa droppet det 15.12.2026 ([#484](https://github.com/IBE160-2026/G13-dahl-eggen-naess-ring/issues/484)). Playwright kjører i stedet hovedflytene i Chromium, WebKit og Firefox på fire skjermbredder, med axe for tilgjengelighet. Det erstatter ikke ekte telefoner eller en skjermleser. Skjemaet med det som ikke er sjekket, er [`manual-checks.md`](frontend/e2e/manual-checks.md).
+
+Kommandoene i denne delen er skrevet for Mac, Linux og Git Bash. På Windows kjører du dem i Git Bash, som følger med [Git for Windows](https://gitforwindows.org/), ikke i PowerShell. Byttet du databaseport over, skriver du `export DB_PORT=5433` først.
 
 Backend-sjekkene trenger Python 3.12 (se `backend/pyproject.toml` og `backend/.python-version`, og uv henter den selv hvis den mangler), [uv](https://docs.astral.sh/uv/) og Postgres fra compose (`docker compose up -d db`). Databaseadressen er `127.0.0.1` og ikke `localhost`: compose åpner databaseporten bare på IPv4, og på Windows prøver `localhost` IPv6 først, så helsesjekken i testene kan bruke opp tidsgrensen sin:
 

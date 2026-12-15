@@ -2,7 +2,7 @@
 title: 'Story 1.9: Reach the app in the playtest environment'
 type: 'feature'
 created: '2026-12-04'
-status: 'in-review'
+status: 'done'
 route: 'dispatch'
 baseline_commit: '29db3ed7d55c26f92ef049d22613f063918308c8'
 review_loop_iteration: 0
