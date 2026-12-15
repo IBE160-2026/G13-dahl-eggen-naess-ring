@@ -1533,7 +1533,7 @@ Player-facing text is in Norwegian, in plain language a 15-year-old understands.
 
 ### NFR-9: Automated tests
 
-The engine tests, meaning the worked examples and the functional criteria F1-F10 (§7.3), can be run by following the README, and they run in GitHub Actions on every pull request. So do the input-refusal tests (NFR-7), the content check (FR-58), and the automated accessibility check (NFR-2). The results of manual tests (NFR-1, NFR-2) are kept in the repo. No playtest was run, so there are no playtest results (§7.1). *(2026-12-14, #568: «the aggregated playtest results» dropped)*
+The engine tests, meaning the worked examples and the functional criteria F1-F10 (§7.3), can be run by following the README, and they run in GitHub Actions on every pull request. So do the input-refusal tests (NFR-7), the content check (FR-58), and the automated accessibility check (NFR-2). The results of manual tests (NFR-1, NFR-2) are kept in the repo. *(2026-12-15, #484)* Only the BSU part's check by hand was run (`frontend/e2e/manual-checks.md`); the rest wasn't run before the delivery. No playtest was run, so there are no playtest results (§7.1). *(2026-12-14, #568: «the aggregated playtest results» dropped)*
 
 ### NFR-10: Responsiveness
 
