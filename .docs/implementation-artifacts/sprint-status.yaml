@@ -216,7 +216,7 @@ action_items:
     epic: 1
     action: "A10: Close #181, #197 and #218 before or in the 1.9 follow-up, and run
       a hardening PR before each epic retro. (2026-12-14, #568: #181 and #218 closed as
-      not planned; #197 stays open after 1.9 was closed (#92).)"
+      not planned; #197 checked by hand in the demo environment and closed 2026-12-15.)"
     owner: "the group"
     status: in-progress
     ref: ".docs/implementation-artifacts/epic-1-retro-2026-12-06.md"
