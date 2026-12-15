@@ -2,7 +2,7 @@
 
 Slik settes playtesten opp, driftes og tas ned (Story 1.9, AD-10, AD-12, AD-14, AD-15). Resultatene fra hosting-spiken (#92) skrives i [`spike-results.md`](spike-results.md).
 
-*(2026-12-14, #568)* Ingen playtest. Miljøet kjører som demomiljø på Railway Free, uten testere. Stegene for Hobby-planen, bruksgrensene og reserveløsningen for databasen oppdateres når resten av spiken er kjørt (#92). Det som er målt til nå, står i `spike-results.md`.
+*(2026-12-14, #568)* Ingen playtest. Miljøet kjører som demomiljø på Railway Free, uten testere. Spiken er lukket med avvik (#92). Hva som er målt og ikke målt, står i `spike-results.md`.
 
 Ingen hemmeligheter, ekte testeradresser eller prosjekt-ID-er skal inn i repoet, i en PR eller i en logg. Hemmelighetene ligger i Railway, Vercel og GitHub, og i passordhvelvet til teamet.
 

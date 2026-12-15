@@ -277,4 +277,4 @@ NEW: "Railway Hobby in EU West (Amsterdam), Serverless (sleeping) off for every 
 
 **Moved onto `main` after #578 was merged (2026-12-15).** The review's changes went into a PR of their own (`fiks/review-578-correct-course`). Story 10.4's hand checks were dropped meanwhile (#484, Story 10.4's note), so the review's changes to Story 10.4 and `frontend/e2e/manual-checks.md` were left out. The tuning wasn't done (decided 2026-12-15, #48), and retro item B4 was decided (#336); both are recorded in #599, so the review's rule for a tuning PR and its note on B4 were left out. #538 was closed as not planned (2026-12-15, 07:32 UTC), and #48 as completed by #599 (07:50 UTC). The spike results are in `docs/playtest/spike-results.md` (Story 1.9, #92).
 
-**Left for Story 1.9 (#92, still in review):** the frozen block of Story 1.9's spec and its criteria on Free (sleeping off, USD 6/10), and the runbook's steps for the Hobby plan, the usage limits and the database fallback.
+**Story 1.9** was closed with a deviation in #604 (#92); see its note in `epics.md`.

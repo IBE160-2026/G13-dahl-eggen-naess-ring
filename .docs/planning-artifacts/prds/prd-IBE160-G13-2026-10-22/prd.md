@@ -1464,7 +1464,7 @@ The backend engine decides every financial result and all critical game state, a
 
 ### NFR-5: Low cost
 
-The examiner's local run costs nothing. The team covers any low cost the hosted playtest environment (NFR-11) has while it exists. The architecture names the expected cost. Nothing keeps costing money once the analysis is done. *(2026-12-14, #568)* It runs on Railway's Free plan as a demo environment, which is assumed to cost nothing (not recorded yet: `docs/playtest/spike-results.md`, row 3, and #92; architecture AD-14). There is no analysis: it is taken down by the date the group sets (Story 10.6, #580), and nothing costs money after that.
+The examiner's local run costs nothing. The team covers any low cost the hosted playtest environment (NFR-11) has while it exists. The architecture names the expected cost. Nothing keeps costing money once the analysis is done. *(2026-12-14, #568)* It runs on Railway's Free plan as a demo environment, which is assumed to cost nothing (the spike was closed without measuring the monthly cost, #92; architecture AD-14). There is no analysis: it is taken down by the date the group sets (Story 10.6, #580), and nothing costs money after that.
 
 ### NFR-6: Runs from the README
 

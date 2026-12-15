@@ -160,7 +160,7 @@ Login is built in the backend, as the team's reference setup prescribes. Supabas
 | | Choice | Why |
 | --- | --- | --- |
 | Frontend | Vercel Hobby, functions in Frankfurt, `/api` passed on to Caddy | Chosen 2026-11-22; free, and the browser still sees one address |
-| Backend and Caddy | Railway Hobby, EU West (Amsterdam), sleeping off | No cold start, so the 10-second rule in NFR-10 is met. *(2026-12-14, #568: the demo environment runs on Railway Free; one measurement found no cold start, and the rest stays open in #92 (`docs/playtest/spike-results.md`, row 2), AD-14.)* |
+| Backend and Caddy | Railway Hobby, EU West (Amsterdam), sleeping off | No cold start, so the 10-second rule in NFR-10 is met. *(2026-12-14, #568: the demo environment runs on Railway Free; the spike was closed partly run (#92, `docs/playtest/spike-results.md`), AD-14.)* |
 | Database | Supabase Free Postgres, Frankfurt | The course requires Supabase; it has no Amsterdam region |
 | Email | Resend (an email service), built in but switched off | The playtest needs no email; go-live needs a verified domain (OQ-4) |
 | Daily check | A scheduled GitHub Actions job logs in with a test account | Required by NFR-11; it also keeps the free database from pausing |
