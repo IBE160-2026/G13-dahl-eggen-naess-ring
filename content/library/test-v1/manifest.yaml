@@ -28,6 +28,9 @@
 # Fiks C1 (#529) added the bills line for a moped owner (T-980, `summary.bills_moped`),
 # a key the engine now requires, as in library v1, on 2026-12-14. No CI seed user owns a
 # moped in month 37, so the seed and the view fixtures are unchanged.
+# Fiks #541 added the result line for the part family didn't pay (T-995,
+# `result.on_card_rest`), a key the engine now requires, as in library v1, on 2026-12-15.
+# No CI seed user's view shows it, so the seed and the view fixtures are unchanged.
 # Unfrozen until the engine's text kinds settle; the size gates warn meanwhile.
 config: test-v1
 frozen: false

@@ -560,8 +560,10 @@ def _use(state: BaseModel, library: LibraryVersion, card: Card, turn: str | None
     )
 
 
-def _results(state: BaseModel, library: LibraryVersion) -> list[CardResultView]:
-    """Each open-month result whose choice paid on the card or was declined by it."""
+def _results(state: BaseModel, library: LibraryVersion, month: int) -> list[CardResultView]:
+    """Each open-month result whose choice paid on the card or was declined by it. When
+    family's money for the event paid the first part from the current account, the line says
+    that the rest went on the card (#541)."""
     entries = section(state, LedgerSection).entries
     views: list[CardResultView] = []
     for result in section(state, ResultsSection).entries:
@@ -569,7 +571,11 @@ def _results(state: BaseModel, library: LibraryVersion) -> list[CardResultView]:
         mine = [entry for entry in entries if entry.cause == cause]
         outcomes: list[OutcomeView] = []
         if any(entry.source == "card" for entry in mine):
-            outcomes.append(OutcomeView(direction="same", text=_text(library, "result.on_card")))
+            from_account = any(entry.source == "current" for entry in mine)
+            answer = stored_answer(state, month, result.event_id)
+            helped = answer is not None and answer.kind in MONEY_ANSWERS and answer.taken
+            key = "result.on_card_rest" if from_account and helped else "result.on_card"
+            outcomes.append(OutcomeView(direction="same", text=_text(library, key)))
         if any(entry.card_declined for entry in mine):
             outcomes.append(OutcomeView(direction="same", text=_text(library, "result.declined")))
         if outcomes:
@@ -879,7 +885,7 @@ def _card(
             locked_reason=extra_locked,
         ),
         use=_use(state, library, card, turn),
-        results=_results(state, library),
+        results=_results(state, library, month),
         warning=_open_warning(state, vctx, library, config, month),
     )
 

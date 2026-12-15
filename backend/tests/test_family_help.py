@@ -58,7 +58,7 @@ SEED = 424242
 KERNEL = build_kernel()
 FAMILY_OPTION = 2
 # Forced outcomes with the fixtures' odds (25/15/10/25/25); a gift is half (0.5) of 2 500.
-LEND_ALL, GIFT, NO = 0, 40, 90
+LEND_ALL, LEND_PART, GIFT, NO = 0, 25, 40, 90
 REPAIR, FREE = 0, 1
 
 
@@ -239,6 +239,52 @@ def test_family_money_below_the_cost_pays_its_part_and_the_rest_goes_on_the_card
     book = section(repaired, LedgerSection)
     assert (book.current.amount, book.card.amount) == (1000, 1250)
     assert _repair_entries(repaired) == [("current", 1250), ("card", 1250)]
+
+
+def _card_lines(state: Any) -> list[str]:
+    """The card's lines under the month's results, as the result screen gets them."""
+    return [line.text for result in _view(state).credit.card.results for line in result.outcomes]
+
+
+@pytest.mark.parametrize(
+    ("roll", "current", "owed", "lines"),
+    [
+        # Mum's 1 250 kr pays its part first, so «Resten» (T-995) went on the card.
+        (GIFT, 1000, 0, ["Kort result.on_card_rest"]),
+        (LEND_PART, 1000, 0, ["Kort result.on_card_rest"]),
+        # Family paid all of it, so the card has no line.
+        (LEND_ALL, 1000, 0, []),
+        # Family gave nothing, so all of it went on the card.
+        (NO, 1000, 0, ["Kort result.on_card"]),
+        # The rest doesn't fit under the limit: the accounts paid it.
+        (GIFT, 5000, 9500, ["Kort result.declined"]),
+    ],
+)
+def test_the_result_says_the_rest_went_on_the_card_when_family_paid_a_part(
+    roll: int, current: int, owed: int, lines: list[str]
+) -> None:
+    state = _card(_money(_family_event(roll), current, owed=owed))
+    repaired = _choose(_apply(state, _ask()), REPAIR)
+    assert _card_lines(repaired) == lines
+    # The same after the row is stored and read again.
+    stored = type(repaired).model_validate_json(repaired.model_dump_json())
+    assert _card_lines(stored) == lines
+
+
+@pytest.mark.parametrize(
+    ("overdrawn", "line"),
+    [(1000, "Kort result.on_card_rest"), (3000, "Kort result.on_card")],
+)
+def test_the_line_follows_what_the_account_paid_not_what_family_gave(
+    overdrawn: int, line: str
+) -> None:
+    """Mum's 2 500 kr on an overdrawn account: what is left above zero pays its part."""
+    state = _card(_money(_family_event(LEND_ALL), 0))
+    book = section(state, LedgerSection)
+    minus = Balance(amount=-overdrawn)
+    state = with_section(state, book.model_copy(update={"current": minus}))
+    repaired = _choose(_apply(state, _ask()), REPAIR)
+    assert _card_lines(repaired) == [line]
 
 
 def test_family_money_unlocks_a_repair_when_the_rest_fits_on_the_card() -> None:
