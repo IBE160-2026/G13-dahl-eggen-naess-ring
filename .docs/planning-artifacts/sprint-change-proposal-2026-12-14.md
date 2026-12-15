@@ -265,7 +265,7 @@ NEW: "Railway Hobby in EU West (Amsterdam), Serverless (sleeping) off for every 
 
 **Second check (2026-12-15).** A check of the fixes (adversarial and edge-case lenses) changed:
 
-- **§7.1** says what `goal_reachability` 0 means: the reference runs reach goals 1 and 2, and the careless runs miss them.
+- **§7.1** says what `goal_reachability` 0 means: the reference runs reach goals 1, 2 and 3, and the careless runs miss them.
 - **AD-7** names `schema` and `basic_activities` as always failing, and says the month-59 test covers goal bands too.
 - **Takedown (Story 10.6, runbook):** if the date comes before the delivery, the PR recording it merges before the delivered commit. A running Daily check run is cancelled, and `~/playtest-data/` and the vault entries are deleted. One list of documents is updated, the same as for the fallback.
 - **AD-14 Cost:** if Free's credit runs out before the delivery, the environment is taken down early, not moved to Hobby.
