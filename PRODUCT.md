@@ -31,7 +31,7 @@ A life sim where time is as limited as money. Each month the player plans their 
 - **The monthly loop:** the month opens, then a highlight event (4 active months a year) or a quiet-month summary. The player explores the phone, month plan, job and money. They plan activities in 1-4 slots and continue. A quiet month can be done in one tap.
 - **A session is one in-game year,** and ends with a teaser for the next year. Returning shows a recap.
 - **Endings:** ekte seier, hul seier, mål ikke nådd, tap, plus the top three choices that mattered. The player can play again from 15.
-- **Playtest:** cancelled before the delivery (#568). The app runs hosted as a demo environment, with sign-up closed to anyone outside the team, until the date the group sets for taking it down (#580). The hand checks on devices and with a screen reader were not run either (#484).
+- **Playtest:** cancelled before the delivery (#568). The app runs hosted as a demo environment with sign-up closed. The hand checks on devices and with a screen reader were not run either (#484).
 
 ## Capabilities and Constraints
 

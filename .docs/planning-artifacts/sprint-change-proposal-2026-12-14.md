@@ -284,7 +284,7 @@ NEW: "Railway Hobby in EU West (Amsterdam), Serverless (sleeping) off for every 
 - **Spike:** the sentences about the spike follow #604, which closed Story 1.9 with a deviation (#92).
 - **PRD:** §7.1 includes goal 3, NFR-9 says only the BSU part was checked by hand (#484), and §0's reading rule and §4.4's gate sentence are split up.
 - **AD-7** separates the range assertions in `cli seed` from the pytest `test_ending_players.py`.
-- **This document:** §6 names the branch that merges, §2–§4 yield to the target documents, and the bullets left out are marked.
+- **This document:** §6 names the branch that merges, §2–§4 yield to the target documents, and the bullets left out are marked. README and `PRODUCT.md` are left as on `main`: who may use the demo environment is #605's.
 - **Retro item I3** is due after the delivery, on the local stack if the demo environment is gone.
 - **`deferred-work.md`** keeps the #568 section, marked resolved.
 
