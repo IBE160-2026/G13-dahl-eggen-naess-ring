@@ -1413,7 +1413,7 @@ The game meets WCAG 2.2 level AA. This includes contrast, keyboard navigation, t
 - The month plan works by tapping or selecting, and never needs dragging (WCAG 2.2, criterion 2.5.7). Each slot's state, empty or holding an activity, is available as text.
 - New messages are announced to screen readers without interrupting what the player is doing.
 
-**Verified by:** an automated accessibility check on the main screens, with no serious or critical findings, and a test by hand before the delivery (Story 10.4), with a keyboard alone and with a screen reader on a phone. *(2026-12-15, #484)* The test by hand of the whole main flow was not run. Single screens were checked by hand while they were built (`frontend/e2e/manual-checks.md`), so WCAG 2.2 AA is checked by the automated run and not confirmed with a screen reader for the whole game.
+**Verified by:** an automated accessibility check on the main screens, with no serious or critical findings, and a test by hand before the delivery (Story 10.4), with a keyboard alone and with a screen reader on a phone. *(2026-12-15, #484)* The test by hand of the whole main flow was not run. Only the BSU part of the bank was checked with a keyboard and VoiceOver, on a Mac, while it was built (`frontend/e2e/manual-checks.md`). So WCAG 2.2 AA is checked by the automated run and not confirmed with a screen reader for the whole game.
 
 ### NFR-3: Privacy and data minimization
 
