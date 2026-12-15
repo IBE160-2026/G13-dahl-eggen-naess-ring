@@ -2211,6 +2211,7 @@ CREDIT_TEXT_KEYS: tuple[str, ...] = (
     "use.off",
     "use.full",
     "result.on_card",
+    "result.on_card_rest",
     "result.declined",
     "summary.declined",
     "summary.declined_meta",
