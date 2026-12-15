@@ -74,7 +74,7 @@ Første gang tar det noen minutter å bygge. Når loggen viser `Application star
   | 8080 | `PORT=9090 docker compose up`, og åpne <http://localhost:9090> | `$env:PORT=9090; docker compose up`, og åpne <http://localhost:9090> |
 
   I PowerShell gjelder verdien til du lukker vinduet.
-- Glemt passord: lokalt sendes ingen e-post. E-posten med lenken havner i backend-loggen som en linje merket `[email:mock]`. Lenkene i loggen, den nyeste sist, får du med `docker compose logs backend | grep -o 'http[^"\\]*nytt-passord#token=[A-Za-z0-9_-]*'`. Åpne den nyeste i nettleseren. Lenken virker én gang, i 60 minutter. Du kan også lage en lenke direkte med `docker compose exec backend python -m app.cli reset-link <e-post>`, slik teamet gjør i testperioden.
+- Glemt passord: lokalt sendes ingen e-post. E-posten med lenken havner i backend-loggen som en linje merket `[email:mock]`. Lenkene i loggen, den nyeste sist, får du med `docker compose logs backend | grep -o 'http[^"\\]*nytt-passord#token=[A-Za-z0-9_-]*'`, eller i PowerShell med `docker compose logs backend | Select-String -Pattern 'http[^"\\]*nytt-passord#token=[A-Za-z0-9_-]*' -AllMatches | ForEach-Object { $_.Matches.Value }`. Åpne den nyeste i nettleseren. Lenken virker én gang, i 60 minutter. Du kan også lage en lenke direkte med `docker compose exec backend python -m app.cli reset-link <e-post>`, slik teamet gjør i testperioden.
 
 Slik er appen satt sammen: Caddy tar imot alt på port 8080 og sender `/api/*` til backenden (FastAPI) og resten til frontenden (Next.js). Backenden bruker Postgres 17 og kjører databasemigreringene selv før den starter. Alle innstillingene står i [`.env.example`](.env.example).
 
