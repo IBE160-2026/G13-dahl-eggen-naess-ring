@@ -243,7 +243,7 @@ jobs:
           # Local mode serves Swagger (SERVE_DOCS=true); the playtest mode never does.
           test "$(curl -sS -o /dev/null -w '%{http_code}' "$base/docs")" = 200
 
-          curl -sS "$base/" | grep -q 'Gjør de dyre feilene her.'
+          curl -sS "$base/" | grep -q 'Gjør de kostbare feilene her.'
           curl -sS -D - -o /dev/null "$base/" | grep -qi "^content-security-policy: default-src 'self'"
 
       # Playwright with axe against the running stack (AD-20, NFR-1, NFR-2), before the

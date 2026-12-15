@@ -65,7 +65,7 @@ test("«Logg ut» lands on the first screen, and logging in again lands on /hjem
   await expect(page).toHaveTitle("Meny · LifeMode");
   await page.getByRole("button", { name: "Logg ut", exact: true }).click();
   await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Gjør de dyre feilene her.");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Gjør de kostbare feilene her.");
 
   await page.goto("/hjem");
   await expect(page).toHaveURL(LOGGED_OUT_URL);

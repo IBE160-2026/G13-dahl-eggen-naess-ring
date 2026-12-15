@@ -33,10 +33,10 @@ export default function Velkommen() {
             <Icon name="logo" size="lg" />
             LifeMode
           </div>
-          <h1 className={styles.title}>Gjør de dyre feilene her.</h1>
+          <h1 className={styles.title}>Gjør de kostbare feilene her.</h1>
           <p className={styles.lead}>
-            Lev fra 15 til 20, én måned om gangen. Alt koster tid eller penger, og du ser alltid
-            hvorfor.
+            Lev livet fra du er 15 år til du fyller 20 år, én måned om gangen. Alt koster tid eller
+            penger, og du ser alltid hvorfor.
           </p>
           <div className={styles.buttons}>
             <Button href="/ny-bruker" variant="primary">
