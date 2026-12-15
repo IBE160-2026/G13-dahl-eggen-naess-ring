@@ -69,7 +69,7 @@ Første gang tar det noen minutter å bygge. Når loggen viser `Application star
 
 Slik er appen satt sammen: Caddy tar imot alt på port 8080 og sender `/api/*` til backenden (FastAPI) og resten til frontenden (Next.js). Backenden bruker Postgres 17 og kjører databasemigreringene selv før den starter. Alle innstillingene står i [`.env.example`](.env.example).
 
-Det samme oppsettet kjører som et demomiljø på Vercel, Railway og Supabase. Playtesten ble ikke kjørt før innleveringen (#568), så registrering der er stengt for andre enn teamet. Hvordan den settes opp og driftes, står i [`docs/playtest/runbook.md`](docs/playtest/runbook.md), og hva som er målt der og hva som ikke er det, i [`docs/playtest/spike-results.md`](docs/playtest/spike-results.md).
+Det samme oppsettet kjører som et demomiljø på Vercel, Railway og Supabase. Playtesten ble ikke kjørt før innleveringen (#568). Registreringen i demomiljøet er stengt for andre enn teamet, så sensor kjører appen lokalt som beskrevet over. Miljøet tas ned på datoen gruppa setter (#580). Hvordan demomiljøet settes opp, driftes og tas ned, står i [`docs/playtest/runbook.md`](docs/playtest/runbook.md), og hva som er målt der og hva som ikke er det, i [`docs/playtest/spike-results.md`](docs/playtest/spike-results.md).
 
 ### Testspillere
 

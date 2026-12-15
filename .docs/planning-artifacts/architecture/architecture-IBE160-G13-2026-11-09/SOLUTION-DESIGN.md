@@ -140,7 +140,7 @@ content/
 
 - **A playthrough keeps the version it started with (NFR-4).** A changed figure or event only reaches games started afterwards.
 - **Frozen before the playtest.** Once a version is frozen, only text corrections are allowed in it. A change to a figure, option or flag needs a new version folder. The automatic checks on every pull request (CI) enforce this with a fingerprint of everything that isn't text.
-- **The content check (FR-58) runs on every pull request.** While content is being written, only broken schemas and mismatched open options fail the build; the balance checks warn. From the freeze, all of them fail, except size and variety checks the freeze lists as waived when the library is short; the checks that keep the game correct can't be waived (AD-7, #126).
+- **The content check (FR-58) runs on every pull request.** While content is being written, only broken schemas and mismatched open options fail the build; the balance checks warn. From the freeze, all of them fail, except size and variety checks the freeze lists as waived when the library is short; the checks that keep the game correct can't be waived (AD-7, #126). *(2026-12-14, #568: no playtest, so v1 is never frozen and the balance checks keep warning; see AD-7.)*
 - **Tests have their own figures,** so tuning the game doesn't break the answer key.
 
 Content authors write and review events as ordinary pull requests. There is no admin tool.
@@ -160,7 +160,7 @@ Login is built in the backend, as the team's reference setup prescribes. Supabas
 | | Choice | Why |
 | --- | --- | --- |
 | Frontend | Vercel Hobby, functions in Frankfurt, `/api` passed on to Caddy | Chosen 2026-11-22; free, and the browser still sees one address |
-| Backend and Caddy | Railway Hobby, EU West (Amsterdam), sleeping off | No cold start, so the 10-second rule in NFR-10 is met |
+| Backend and Caddy | Railway Hobby, EU West (Amsterdam), sleeping off | No cold start, so the 10-second rule in NFR-10 is met. *(2026-12-14, #568: the demo environment runs on Railway Free; one measurement found no cold start, and the rest stays open in #92 (`docs/playtest/spike-results.md`, row 2), AD-14.)* |
 | Database | Supabase Free Postgres, Frankfurt | The course requires Supabase; it has no Amsterdam region |
 | Email | Resend (an email service), built in but switched off | The playtest needs no email; go-live needs a verified domain (OQ-4) |
 | Daily check | A scheduled GitHub Actions job logs in with a test account | Required by NFR-11; it also keeps the free database from pausing |
