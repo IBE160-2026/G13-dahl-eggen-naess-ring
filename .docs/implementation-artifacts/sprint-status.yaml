@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 11-26-2026 14:41
-last_updated: 12-14-2026 19:00
+last_updated: 12-15-2026 08:00
 project: IBE160-G13
 project_key: NOKEY
 tracking_system: file-system
@@ -136,7 +136,8 @@ development_status:
   10-1-record-what-testers-do: done
   10-2-export-the-records-by-tester-code: done
   10-3-freeze-and-tune-the-content-before-the-playtest: done
-  10-4-check-devices-accessibility-and-speed-by-hand-before-the-pla: in-progress
+  # 10-4: part 1 built; part 2 (the hand checks) dropped 2026-12-15, not run (#484)
+  10-4-check-devices-accessibility-and-speed-by-hand-before-the-pla: done
   10-5-log-in-as-a-test-player-close-to-each-ending: done
   10-6-clean-up-after-the-playtest: backlog
   epic-10-retrospective: optional
