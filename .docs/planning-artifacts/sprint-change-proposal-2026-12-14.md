@@ -277,4 +277,15 @@ NEW: "Railway Hobby in EU West (Amsterdam), Serverless (sleeping) off for every 
 
 **Moved onto `main` after #578 was merged (2026-12-15).** The review's changes went into a PR of their own (`fiks/review-578-correct-course`). Story 10.4's hand checks were dropped meanwhile (#484, Story 10.4's note), so the review's changes to Story 10.4 and `frontend/e2e/manual-checks.md` were left out. The tuning wasn't done (decided 2026-12-15, #48), and retro item B4 was decided (#336); both are recorded in #599, so the review's rule for a tuning PR and its note on B4 were left out. #538 was closed as not planned (2026-12-15, 07:32 UTC), and #48 as completed by #599 (07:50 UTC). The spike results are in `docs/playtest/spike-results.md` (Story 1.9, #92).
 
+**Third check (2026-12-15).** A third check (adversarial and edge-case lenses), on `main` after #599 and #604, changed:
+
+- **Story 10.3:** stored games are cleared as AD-7's #336 note says, and the #488 fix is one sentence; spec 10.3 says the tuning wasn't done (#48).
+- **Takedown (Story 10.6, runbook):** also when Free's credit runs out or Story 1.9 is cut. The runbook checks that no Hobby plan is active, #92 and #197 are closed if still open, and the list of documents includes the spine's technology table and SOLUTION-DESIGN's hosting table. AD-14 names the three projects.
+- **Spike:** the sentences about the spike follow #604, which closed Story 1.9 with a deviation (#92).
+- **PRD:** §7.1 includes goal 3, NFR-9 says only the BSU part was checked by hand (#484), and §0's reading rule and §4.4's gate sentence are split up.
+- **AD-7** separates the range assertions in `cli seed` from the pytest `test_ending_players.py`.
+- **This document:** §6 names the branch that merges, §2–§4 yield to the target documents, and the bullets left out are marked.
+- **Retro item I3** is due after the delivery, on the local stack if the demo environment is gone.
+- **`deferred-work.md`** keeps the #568 section, marked resolved.
+
 **Story 1.9** was closed with a deviation in #604 (#92); see its note in `epics.md`.
