@@ -2852,6 +2852,8 @@ So that every tester plays the same, checked game (FR-58, NFR-4, #126, #48).
 
 **Changed 2026-12-14 (#568):** part 2's freeze is cut, because no tester plays the game. v1 stays `frozen: false`. The tuning (#48) is done if there is time and recorded in Rule Set v1's parameter table, or recorded there as not done. The story is done with part 1 as built. The `seeded_runs._record_month` fix for crisis months moves to `deferred-work.md`.
 
+**Changed 2026-12-15 (#48):** the tuning isn't done, for lack of time, and Rule Set v1's Parameters section says so. V1 is delivered with the values as they stand.
+
 ### Story 10.4: Check devices, accessibility and speed by hand before the playtest
 
 **Tier:** Core
