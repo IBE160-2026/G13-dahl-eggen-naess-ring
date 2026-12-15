@@ -1,6 +1,6 @@
 # The result screen's line when family's money paid the first part of an event's cost and the
 # rest went on the card (FR-26, FR-27). It follows family's own line, which «Resten» refers to.
-# Approved by the group 2026-12-13 (#541).
+# Approved by Myggsaa 2026-12-13 (#541).
 id: T-995
 version: 1
 kind: credit

@@ -64,7 +64,7 @@ The rule lives in `ledger.pay`, the one payment step FR-45 points to, as an argu
 
 Rejected: holding mum's money until the event is answered (#418's design note: `life` would call into `credit`); and taking the whole cost off the card whenever family gave anything (a gift of half the cost would then pay more than family gave from the accounts, which the group's rule doesn't ask for).
 
-Text: no new player text. With the whole cost paid by family's money the result shows mum's line and no «Betalt med kortet»; with part on the card it shows both. A draft for the partial case («Resten ble betalt med kortet.») is in the PR for the group to decide; it isn't built.
+Text: no new player text. With the whole cost paid by family's money the result shows mum's line and no «Betalt med kortet»; with part on the card it shows both. A draft for the partial case («Resten ble betalt med kortet.») is in the PR for the group to decide; it isn't built. (Built 2026-12-15 as T-995 on `fiks/541-resten-med-kortet`, with mum's line before the card's.)
 
 ## Verification
 
