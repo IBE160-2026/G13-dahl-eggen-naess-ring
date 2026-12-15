@@ -4,6 +4,8 @@ Vertskapet (AD-3, AD-10, AD-12, AD-14) ble valgt ut fra dokumentasjon, ikke mål
 
 **Status (15.12.2026):** miljøet er deployet og kjører som demomiljø, men spiken er bare delvis kjørt. Playtesten ble ikke kjørt (#568), så vi har bare sjekket det som kan ses utenfra med vanlige lesekall, uten å logge inn, og fire innstillinger som en i gruppa leste av i dashbordene til Railway og Supabase. Resten står som «Ikke målt». Det betyr at antakelsen fortsatt bygger på dokumentasjonen, ikke at den er bekreftet.
 
+**Lukket med avvik (15.12.2026):** gruppa valgte å ikke måle resten. Sjekklisten ble laget for playtesten, og uten testere trengs det meste av den ikke. Story 1.9 og #92 er derfor lukket uten at alt er målt. **Før noen utenfor teamet får bruke miljøet, må punkt 6, 7 og 8 være bestått og den daglige sjekken (punkt 15) være slått på.** Til da skal bare teamets adresser stå på testerlista.
+
 Målingene er gjort av Claude Code fra én maskin i Norge, mot grenen `playtest` på `55dce91b` (#576). At Vercel og Railway kjører akkurat den commiten, er ikke sjekket i dashbordene.
 
 Skriv ingen hemmelighet, ekte testeradresse eller prosjekt-ID her.
@@ -42,7 +44,7 @@ Lagt til i Story 1.9, for det repoet bygger på:
 - **`CLIENT_IP_HEADERS`:** ikke avgjort, fordi punkt 6 og 7 ikke er målt.
 - **Trengs reserveløsningen i AD-10 (route handler i Next.js)?** ikke avgjort, av samme grunn. Før noen utenfor teamet slippes inn, må det avgjøres: treffer vi feil header, kan grensene mot mange innloggingsforsøk telle feil adresse.
 - **Regionnavnet for EU West i `railway.ts`:** ikke bekreftet her.
-- **Avvik fra spinen:** Railway Free i stedet for Hobby (står i AD-14), og spiken er bare delvis kjørt (#568).
+- **Avvik fra spinen:** Railway Free i stedet for Hobby (står i AD-14). Spiken er bare delvis kjørt og lukket slik (#92, #568), og den daglige sjekken er ikke slått på.
 
 ## Hvis noe feiler
 
