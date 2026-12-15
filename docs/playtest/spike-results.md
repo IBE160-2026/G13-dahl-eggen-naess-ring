@@ -41,6 +41,12 @@ Lagt til i Story 1.9, for det repoet bygger på:
 | 18 | Railways healthcheck for `caddy` kaller `/caddy-health` på `PORT` (8080), og en Caddy som ikke lytter (for eksempel med en ødelagt Caddyfile) gir en feilet deploy, ikke en grønn | Delvis: OK. `/caddy-health` svarer `200`. En deploy med ødelagt Caddyfile er ikke prøvd | 2026-12-15 |
 | 19 | En deploy der `preDeploy` ikke kjørte, stoppes av `schema check-head` (`schema not at head` i loggen), og Railway beholder den forrige deployen. Og etter en migrering starter den forrige deployen fortsatt på nytt (`schema ahead of the code` som advarsel) | Ikke prøvd i Railway. Entrypointens sjekk er testet i CI | – |
 
+Lagt til fra #197:
+
+| # | Punkt | Resultat | Dato |
+|---|---|---|---|
+| 20 | `DELETE /api/account` med passordet i en JSON-body kommer gjennom Vercel-proxyen (AD-12) | OK. En i gruppa slettet en bruker i appen på demoen, og det virket | 2026-12-15 |
+
 ## Avgjørelser
 
 - **`CLIENT_IP_HEADERS`:** ikke avgjort, fordi punkt 6 og 7 ikke er målt.
