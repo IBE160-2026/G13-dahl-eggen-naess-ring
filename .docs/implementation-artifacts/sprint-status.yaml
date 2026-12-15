@@ -132,7 +132,7 @@ development_status:
   9-5-pin-a-savings-target-and-see-this-year-s-activity-spend: done
   epic-9-retrospective: done
 
-  # epic-10: no playtest before the delivery (#568); see .docs/planning-artifacts/sprint-change-proposal-2026-12-14.md
+  # epic-10: no playtest before the delivery (2026-12-14, #568); see .docs/planning-artifacts/sprint-change-proposal-2026-12-14.md
   epic-10: in-progress
   10-1-record-what-testers-do: done
   10-2-export-the-records-by-tester-code: done
@@ -215,7 +215,8 @@ action_items:
   - id: "epic-1-retro-item-10-a10-close-181-197-and-218-before-or-in-t"
     epic: 1
     action: "A10: Close #181, #197 and #218 before or in the 1.9 follow-up, and run
-      a hardening PR before each epic retro"
+      a hardening PR before each epic retro. (2026-12-14, #568: #181 and #218 closed as
+      not planned; #197 stays open after 1.9 was closed (#92).)"
     owner: "the group"
     status: in-progress
     ref: ".docs/implementation-artifacts/epic-1-retro-2026-12-06.md"
@@ -462,7 +463,8 @@ action_items:
     epic: 6
     action: "F4: At the 10.3 tuning, settle the work figures marked tuning (extra_shift_chance
       and its real lower rate, #416 point 2; one-off shift lengths and count) and
-      decide #417, shifts in config or library/shifts/ (S2, R3)."
+      decide #417, shifts in config or library/shifts/ (S2, R3). (2026-12-14, #568: no
+      10.3 part 2; the tuning is #48, done if there is time.)"
     owner: "SE"
     # 2026-12-15 (#48): the tuning isn't done before the delivery; open for later.
     status: open
@@ -487,14 +489,15 @@ action_items:
     action: "H1: Decide how FR-17's 'at least 3 follow-ups per seeded playthrough
       on average' is measured: keep the reference catalogue only, or also report (or
       gate on) a random-choice average; record the choice in spec 8.11 and FR-17 before
-      the freeze (R2)."
+      the freeze (R2). (2026-12-14, #568: no freeze; due before the delivery.)"
     owner: "SE"
     status: open
     ref: ".docs/implementation-artifacts/epic-8-retro-2026-12-13.md"
   - id: "epic-8-retro-item-45-h2-approve-or-rewrite-the-epic-8-drafts"
     epic: 8
     action: "H2: Approve or rewrite the Epic 8 drafts and assumed prices in one batch
-      before the freeze: #447, #449, #451, #454 and #501 (P5)."
+      before the freeze: #447, #449, #451, #454 and #501 (P5). (2026-12-14, #568: no
+      freeze; due before the delivery.)"
     owner: "SE"
     status: open
     ref: ".docs/implementation-artifacts/epic-8-retro-2026-12-13.md"
@@ -534,7 +537,8 @@ action_items:
   - id: "epic-8-retro-item-50-h7-after-the-playtest-split-content_mode"
     epic: 8
     action: "H7: After the playtest, split content_model.py (3139 lines) by schema
-      area and seeded_runs.py (1560 lines) into policies, play and gates (G1)."
+      area and seeded_runs.py (1560 lines) into policies, play and gates (G1). (2026-12-14, #568: no
+      playtest; after the delivery.)"
     owner: "next hardening PR"
     status: open
     ref: ".docs/implementation-artifacts/epic-8-retro-2026-12-13.md"
@@ -562,7 +566,8 @@ action_items:
       borrower: should the payment plan be able to end a debt or below-zero crisis,
       should a player with a job who keeps the card at its limit ever meet a crisis
       or the plan, and is a loss that is certain from the end of month 59 acceptable?
-      Record it in FR-32b and rule 15, or tune the figures (R1, R2, R3)."
+      Record it in FR-32b and rule 15, or tune the figures (R1, R2, R3). (2026-12-14,
+      #568: no 10.3 part 2; decide it with the tuning in #48, done if there is time.)"
     owner: "SE"
     # 2026-12-15 (#48): the tuning isn't done before the delivery; open for later.
     status: open
@@ -628,7 +633,9 @@ action_items:
     epic: 9
     action: "I3: Check «Forenklet» (a note, «Skjønner», the (i)), /om-tallene, «Tidligere
       valg» and «Hva kommer neste måned» in a browser before the playtest, with axe
-      on role=note: as e2e or as rows in the 10.4 manual checklist (#427)."
+      on role=note: as e2e or as rows in the 10.4 manual checklist (#427). (2026-12-14, #568, and
+      2026-12-15, #484: the hand checks weren't run before the delivery; moved to after it, against the local
+      stack if the demo environment is taken down.)"
     owner: "SE"
     status: open
     ref: ".docs/implementation-artifacts/epic-9-retro-2026-12-13.md"

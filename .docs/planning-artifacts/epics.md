@@ -495,6 +495,7 @@ Ten epics, each a vertical slice: backend, frontend and tests for the same playe
 
 ### Epic 1: Konto og innlogging
 A player can create a user, log in and out, change and reset the password, log out on all devices and delete the user. The app runs locally with one command and in the playtest environment, where only invited testers can sign up.
+**Changed 2026-12-14 (#568):** no testers are invited. The playtest environment runs as a demo environment where only the team signs up, so the team can show that the app runs hosted and has checked the hosting assumptions (Story 1.9).
 **FRs covered:** FR-1, FR-2, FR-3, FR-4, FR-5, FR-44, FR-50 (tester codes and the sign-up limit)
 **Notes:** Story 1.1 is the scaffold from the Structural Seed: repo layout with `shared/` and `features/`, compose with Caddy, backend, Postgres and frontend, and CI with lint, format, staleness checks and the slice boundary checks, with two stub slices (`account`, `life`) and a self-test that plants violations (AD-21). Story 1.2 adds the frontend shell with `shared/styles/tokens.css` and the shared primitives in `shared/ui/` (AD-19). Every story PR is reviewed before merge, in GitHub or live with the group (spine, Review). The sprint-1 hosting spike (#92) belongs here. NFR-3 player information page `/personvern`, NFR-5, NFR-6 (README run), NFR-9 (CI) and NFR-11 (environment) start here.
 
@@ -542,11 +543,12 @@ A player can ask «Hvorfor?», sees «Tidligere valg» on effects of earlier cho
 The group can run the playtest: records per tester and export by tester code, the content freeze, the manual and measured checks before the playtest, the test players close to each ending, and the clean-up afterwards. Epic 1 covers the tester-only sign-up, the playtest environment and the daily check.
 **FRs covered:** FR-50 (playtest records)
 **Notes:** Also NFR-10 (measured). The playtest-safety decisions (#125) are in Stories 1.5 (reset without email), 1.8 (tester-only sign-up) and 10.2 (the database fallback). NFR-11's environment and daily check are set up in Story 1.9. The metric definitions are in PRD §7.1 (#82), and the rubric (`playtest/rubric-written-explanations.md`, #69) is ready for the team's approval. The quiz uses the team's own questions, with no teacher review (#108, dropped 2026-11-30).
-**Changed 2026-12-14 (#568):** no playtest before the delivery. 10.1, 10.2 and 10.5 stand as built. 10.3 is done without the freeze, 10.4 runs against the demo environment, and 10.6 takes the demo environment down. See `.docs/planning-artifacts/sprint-change-proposal-2026-12-14.md`. **Changed 2026-12-15 (#484):** 10.4 is done with part 1 only; the hand checks are dropped.
+**Changed 2026-12-14 (#568):** no playtest before the delivery. Stories 10.1, 10.2 and 10.5 stand as built. 10.3 is done without the freeze, 10.4 runs against the demo environment, and 10.6 takes the demo environment down. See `.docs/planning-artifacts/sprint-change-proposal-2026-12-14.md`. **Changed 2026-12-15 (#484):** 10.4 is done with part 1 only; the hand checks are dropped.
 
 ## Epic 1: Konto og innlogging
 
 A player can create a user, log in and out, change and reset the password, log out on all devices and delete the user. The app runs locally with one command and in the playtest environment, where only invited testers can sign up.
+**Changed 2026-12-14 (#568):** no testers are invited. The playtest environment runs as a demo environment where only the team signs up, so the team can show that the app runs hosted and has checked the hosting assumptions (Story 1.9).
 
 ### Story 1.1: Run the app from the README with one command
 
@@ -817,9 +819,9 @@ So that the playtest stays within the 18-20-year-olds the privacy assessment cov
 
 ### Story 1.9: Reach the app in the playtest environment
 
-**Tier:** Core
+**Changed 2026-12-14 (#568):** no testers are invited. The environment is completed as a demo environment on Railway **Free** (not Hobby; AD-14). Done when the spike results are in the repo. Only the team's addresses are on the tester list, and each account is marked `is_test` (`playtest mark-test`) right after sign-up, before it plays. Also checked in the spike: deleting a user through the Vercel proxy, since the request carries a JSON body (#197). The database fallback (#317) isn't exercised. The player information's named data holder (#181) and the delete sheet's playtest wording (#218) aren't needed, because no player outside the team signs up. Its «So that» becomes: so that the team can show that the app runs hosted, and the team has checked the hosting assumptions. If the demo environment can't be made to work before the delivery, 1.9 is cut instead (`sprint-change-proposal-2026-12-14.md` §3): the environment is taken down as in Story 10.6, and the README, `PRODUCT.md`, PRD §0, FR-50, NFR-5 and NFR-11, architecture AD-14 and AD-15, the spine's technology table and SOLUTION-DESIGN's hosting table, the Epic 1 notes and Story 1.9's note are changed to say so.
 
-**Changed 2026-12-14 (#568):** no testers are invited. The environment is finished as a demo environment on Railway **Free** (not Hobby; AD-14). Done when the spike results are in the repo. Only the team's addresses are on the tester list, marked `is_test`. Also checked in the spike: deleting a user through the Vercel proxy, since the request carries a JSON body (#197). The database fallback (#317) isn't exercised. The player information's named data holder (#181) and the delete sheet's playtest wording (#218) aren't needed, because no player outside the team signs up.
+**Tier:** Core
 
 **Changed 2026-12-15 (#92):** the story is closed with a deviation. The environment is deployed and answers, but the group chose not to measure the rest of the spike checklist, because it was written for the playtest that was cancelled. **Met, checked from outside or read in the dashboards:** `/api` goes through Vercel and Caddy to the backend, Caddy answers `403 origin_refused` without the secret, Serverless is off, no clear cold start after 20 idle minutes (one measurement), and the Data API is off. **Not met:** the daily check is built but not switched on (`PLAYTEST_URL` isn't set); server time, pooler clients, the client-address header, cookies through the proxy and Supabase counting the check as activity aren't measured; deleting a user through the proxy isn't checked (#197, still open); a refused sign-up, a preview deployment and the deploy hook aren't tried; and the usage alert and limit don't apply on Free. Before anyone outside the team uses the environment, the client-address header, forged headers and cookies must be checked and the daily check switched on. One exception was made the same day: the lecturer is on the tester list, so they can play the demo. Details: `docs/playtest/spike-results.md`.
 
@@ -2751,6 +2753,8 @@ So that I can follow my progress towards it (FR-57).
 
 The group can run the playtest: records per tester and export by tester code, the content freeze, the manual and measured checks before the playtest, the test players close to each ending, and the clean-up afterwards. Epic 1 covers the tester-only sign-up, the playtest environment and the daily check.
 
+**Changed 2026-12-14 (#568):** no playtest before the delivery. Stories 10.1, 10.2 and 10.5 stand as built. 10.3 is done without the freeze, 10.4 runs against the demo environment, and 10.6 takes the demo environment down. See `.docs/planning-artifacts/sprint-change-proposal-2026-12-14.md`. **Changed 2026-12-15 (#484):** 10.4 is done with part 1 only; the hand checks are dropped.
+
 ### Story 10.1: Record what testers do
 
 **Tier:** Core
@@ -2823,6 +2827,10 @@ So that the analysis never sees an email address (FR-50, NFR-3).
 
 ### Story 10.3: Freeze and tune the content before the playtest
 
+**Changed 2026-12-14 (#568):** part 2's freeze is cut, because no tester will play the game. v1 stays `frozen: false`. If there is time, the team tunes the values (#48) and records them in Rule Set v1's parameter table; if not, the table records the tuning as not done. The story is done with part 1 as built. The `seeded_runs._record_month` fix for crisis months was already made (#488); v1's `months_without_event` is 0.
+
+**Changed 2026-12-15 (#48):** the tuning isn't done, for lack of time, and Rule Set v1's Parameters section says so. V1 is delivered with the values as they stand.
+
 **Tier:** Core
 
 **Slice:** `— (content)`
@@ -2836,27 +2844,30 @@ So that every tester plays the same, checked game (FR-58, NFR-4, #126, #48).
 **Given** the tuning values in Rule Set v1's parameter table (OQ-8)
 **When** the tuning deadline comes, 3 days before the content freeze (PRD §4.4)
 **Then** the values are set with real event costs from the drafted events, and the second reference run still reaches goals 1 and 2 with a margin the team accepts (#48)
+*(2026-12-14, #568)* No content freeze, so no tuning deadline. If there is time, the team tunes the values and records them in Rule Set v1's parameter table; if not, the table records the tuning as not done. #48 tracks it.
 
 **Given** the library and config
 **When** the team freezes v1 (`frozen: true`) in the pull request that opens the playtest, merged by the core checkpoint
 **Then** any failing FR-58 gate fails the content check from then on, mechanics changes need a new version folder, text-only corrections are allowed, and `cli clear-game-data` runs once (AD-7)
 **And** testers never play an unfrozen version; if the library is short, the freeze still merges, with the size and variety gates it misses listed in the manifest's `waived_gates`, each named in the pull request and in the playtest report (AD-7, #126)
 **And** the content check refuses a waiver for the playtest minimum (schema, open options, goal reachability, hollow win, at most one active month without an event, every offer message, a crisis event for each rule 8 trigger, the basic activities), with a test that a waiver for one of them fails
+*(2026-12-14, #568)* The freeze is cut: v1 isn't frozen, so the one-off clear at the freeze doesn't run; stored games that no longer fit are cleared as AD-7's #336 note says. The waiver refusal and its test are built (part 1).
 
 **Given** a frozen version
 **When** a text-only edit changes a template's placeholders
 **Then** the fingerprint fails CI, because each template's set of placeholder names counts as a non-text field in it, so a stored message, result or cause line can never meet a placeholder it didn't capture; a text that needs a new figure goes in a new version folder (AD-7, AD-13, #123)
 **And** a test adds a placeholder to a frozen fixture's template and asserts that the fingerprint check fails, while a wording change with the same placeholders passes
+*(2026-12-14, #568)* Built and tested in part 1, on a frozen fixture.
 
 **Split (2026-12-12):** the story is built in two pull requests. Part 1 (`spec-10-3-del-1-frys-sjekker.md`) builds every freeze check in `shared/content` and `cli.py` and freezes nothing: a frozen library needs a frozen config (NFR-4), the crisis gate (#406), the playtest minimum's eight ids, placeholder names in the fingerprint (#123), defaulted fields left out of it (#178), and `content fingerprint` printing complete versions only. Part 2 tunes the figures (#48), sets `frozen: true` and the fingerprints on config and library v1, and lists its `waived_gates`. Before part 2 can go green, the seeded runs must count a crisis month's event (`seeded_runs._record_month`, `deferred-work.md`): the non-waivable `months_without_event` gate shows 14 on v1 today, all crisis months. *Decided by the group 2026-12-13 (#495):* the end check for the examiner users (`backend/tests/test_ending_players.py`, `slutt-*` on v1) stays strict before the freeze. Part 2 re-checks it after tuning and setting `frozen: true`: each examiner user still reaches its ending on frozen v1, or its policy is re-recorded in the same PR.
 
-**As built (2026-12-12, part 1):** `check_runner.PLAYTEST_MINIMUM` holds `schema`, `open_options`, `goal_reachability`, `hollow_win`, `months_without_event`, `offer_messages`, `crisis_events` and `basic_activities`; a waiver of any of them is a schema error «can't be waived; it is part of the playtest minimum» (`schema` and `basic_activities` always fail as schema errors, so they have no gate line). The gate `crisis_events` (kind `minimum`) counts the 9 cells of rule 8's triggers by game year (below zero 15-19, missed minimum and debt 18-19); a cell only the `general` fallback covers is missing (FR-32b); v1 and test-v1 have 9 of 9. Unfrozen, only `open_options` fails, as before, so `months_without_event` (14 on v1 today) warns until the freeze. A frozen library naming an unfrozen config is a schema error on its manifest; the config isn't hashed into the library. The fingerprint counts a text as its sorted placeholder names (nothing for a text with none) and leaves out fields at their default, so no `backfill.yaml` is built yet. Open for part 2: v1's 14 months without an event are crisis months, since `seeded_runs._record_month` reads only `selection.event`, while PRD «Highlight event» counts a crisis event; the fix is in `seeded_runs.py`.
-
-**Changed 2026-12-14 (#568):** part 2's freeze is cut, because no tester plays the game. v1 stays `frozen: false`. The tuning (#48) is done if there is time and recorded in Rule Set v1's parameter table, or recorded there as not done. The story is done with part 1 as built. The `seeded_runs._record_month` fix for crisis months moves to `deferred-work.md`.
-
-**Changed 2026-12-15 (#48):** the tuning isn't done, for lack of time, and Rule Set v1's Parameters section says so. V1 is delivered with the values as they stand.
+**As built (2026-12-12, part 1):** `check_runner.PLAYTEST_MINIMUM` holds `schema`, `open_options`, `goal_reachability`, `hollow_win`, `months_without_event`, `offer_messages`, `crisis_events` and `basic_activities`; a waiver of any of them is a schema error «can't be waived; it is part of the playtest minimum» (`schema` and `basic_activities` always fail as schema errors, so they have no gate line). The gate `crisis_events` (kind `minimum`) counts the 9 cells of rule 8's triggers by game year (below zero 15-19, missed minimum and debt 18-19); a cell only the `general` fallback covers is missing (FR-32b); v1 and test-v1 have 9 of 9. Unfrozen, only `open_options` fails, as before, so `months_without_event` (14 on v1 today) warns until the freeze. A frozen library naming an unfrozen config is a schema error on its manifest; the config isn't hashed into the library. The fingerprint counts a text as its sorted placeholder names (nothing for a text with none) and leaves out fields at their default, so no `backfill.yaml` is built yet. Open for part 2: v1's 14 months without an event are crisis months, since `seeded_runs._record_month` reads only `selection.event`, while PRD «Highlight event» counts a crisis event; the fix is in `seeded_runs.py`. *(2026-12-12, #488, PR #503)* Fixed: `_record_month` also counts `selection.crisis`, and v1's `months_without_event` is 0 (content check 2026-12-14).
 
 ### Story 10.4: Check devices, accessibility and speed by hand before the playtest
+
+**Changed 2026-12-14 (#568):** part 2 runs against the demo environment, with no freeze first and no invitations after it. The criterion «the aggregated playtest results added to the repo afterwards» is dropped. If Railway Free sleeps, «the server was asleep» is measured as NFR-10 writes it; otherwise a restart of `backend` stands in, as before.
+
+**Changed 2026-12-15 (#484):** part 2 is dropped. The team doesn't have time for the hand checks before the delivery, so the story is done with part 1, and the criteria about devices, the keyboard and screen-reader runs, the session check by hand, and the NFR-9 and NFR-10 measurements are **not met**. What covers some of it: Playwright with axe in three browser engines at four widths, `login.spec.ts` for the redirects, and the p90 bound in CI. What nothing covers: real phones and tablets, a screen reader through the whole game, and the speed on a throttled phone. The form in `frontend/e2e/manual-checks.md` is kept for a later playtest, with every empty row meaning «not run».
 
 **Tier:** Core
 
@@ -2891,10 +2902,6 @@ So that what CI can't measure is still verified (NFR-1, NFR-2, NFR-9, NFR-10).
 - *Part 1, the repo (built 2026-12-12).* NFR-7's list is compared with the tests in `frontend/e2e/nfr-7-coverage.md`: one row per case (76 rows: 65 refusals, split where one line of the list holds several, the five non-refusals with the drop split in two, and the five testable consequences), each naming the test that covers it. Seven rows had no test of their own and got one: an event choice and a plan change for another month, a plan change after continuing, an action on a life a new one replaced, a refused action's log lines without the email or password (`backend/tests/game_api/test_nfr7_cases.py`), an activity before its age (`test_plan.py`) and a one-off shift with no job (`test_shifts.py`). An engine test that asserts the refusal code counts as the case's own test, since the shell answers every engine refusal the same way. `frontend/e2e/manual-checks.md` gets the form for part 2: the devices, the keyboard and screen-reader runs with 2.5.7, 2.5.8 and 3.3.7, the session and redirect check, and the NFR-10 and NFR-9 measurements with how to take them.
 - *Part 2, by hand (after the freeze, before the invitations).* The team runs the form against the playtest environment and fills it in. The story is done when every row has a result, a failure has an issue, and the aggregated playtest results are added after the analysis. How the form reads four criteria, since the playtest environment can't run them literally: a whole life takes about an hour and the playtest has no month-59 users, so each device creates its user, plays the first three months and plays months 59-60 and the ending, with the months between on any device (NFR-1); Serverless is off (AD-14), so «the server was asleep» is a restart of `backend` before the invitations (NFR-10); a laptop emulating a phone is only a fallback, recorded as «Partly» (NFR-10); and the server time per month is the `duration_ms` of the access lines with `action` `continue`, status 200 and `replayed` false, from any window of the log (NFR-9; #485). A failure gets an issue, and the team decides at the core checkpoint whether it holds back the invitations.
 
-**Changed 2026-12-14 (#568):** part 2 runs against the demo environment, with no freeze first and no invitations after it. The criterion "the aggregated playtest results added to the repo afterwards" is dropped. If Railway Free sleeps, «the server was asleep» is measured as written. Otherwise a restart of `backend` stands in, as before.
-
-**Changed 2026-12-15 (#484):** part 2 is dropped. The team doesn't have time for the hand checks before the delivery, so the story is done with part 1, and the criteria about devices, the keyboard and screen-reader runs, the session check by hand, and the NFR-9 and NFR-10 measurements are **not met**. What covers some of it: Playwright with axe in three browser engines at four widths, `login.spec.ts` for the redirects, and the p90 bound in CI. What nothing covers: real phones and tablets, a screen reader through the whole game, and the speed on a throttled phone. The form in `frontend/e2e/manual-checks.md` is kept for a later playtest, with every empty row meaning «not run».
-
 ### Story 10.5: Log in as a test player close to each ending
 
 **Tier:** Core
@@ -2919,6 +2926,8 @@ So that I can see every ending without playing a whole life (NFR-6, FR-41).
 
 ### Story 10.6: Clean up after the playtest
 
+**Changed 2026-12-14 (#568):** no playtest, so there are no tester codes, records, exports or form answers to delete. These criteria replace the ones about tester data. Its «I want» becomes: I want to take the demo environment down on the date the group sets (#580).
+
 **Tier:** Core
 
 **Slice:** `playtest`
@@ -2929,8 +2938,7 @@ So that no data outlives the project and nothing keeps costing (NFR-3, NFR-5).
 
 **Acceptance Criteria:**
 
-**Changed 2026-12-14 (#568):** no playtest, so there are no tester codes, records, exports or form answers to delete. These criteria replace the ones about tester data.
-
-**Given** the date the group sets for taking the demo environment down
+**Given** the date the group set for taking the demo environment down (#580) has come, or before it the Free plan's credit runs out (AD-14) or Story 1.9 is cut
 **When** the team cleans up
-**Then** the Railway, Vercel and Supabase projects are deleted, `daily-check.yml` is disabled and its secrets and the Railway token revoked, the repository variables `PLAYTEST_URL` and `CADDY_URL` removed, and the date is written in `docs/playtest/runbook.md` (NFR-3, NFR-5)
+**Then** `daily-check.yml` is disabled, a running Daily check run is cancelled, and the repository variables `PLAYTEST_URL` and `CADDY_URL` are removed first, so the daily check never runs against a deleted host; the daily check's secrets and the Railway token are revoked, the GitHub environment `playtest` is deleted, and an open `daily-check` issue is closed by hand; then the Railway, Vercel and Supabase projects are deleted, the local tester-code file (`koder*.csv`), the folder `~/playtest-data/` and the demo environment's entries in the team's password vault are deleted; #92 and #197, if still open, are closed with a comment that says what the spike didn't check; and the date is written in `docs/playtest/runbook.md` (NFR-3, NFR-5)
+**And** the README, `PRODUCT.md`, PRD §0, FR-50, NFR-5 and NFR-11, architecture AD-14 and AD-15, the spine's technology table and SOLUTION-DESIGN's hosting table, the Epic 1 notes and Story 1.9's note say that the demo environment was taken down and on which date, in a PR merged before the delivered commit if that date comes before the delivery

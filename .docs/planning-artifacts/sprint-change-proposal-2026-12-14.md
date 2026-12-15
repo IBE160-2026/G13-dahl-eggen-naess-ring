@@ -11,7 +11,7 @@ mode: batch
 
 ## 1. Issue Summary
 
-**What changed.** The team does not have time to run the playtest before the December delivery (session log `.logs/sarahnaess/935-2026-12-14-15-19-02-tekstgjennomgang.md`, issue #568). The plan still treats the playtest as the point everything counts towards. PRD §4.4 sets the checkpoints from its start on 8 Dec. §7.1 measures the success metrics on testers. NFR-1, NFR-2, NFR-9, NFR-10 and NFR-11 are verified "before each playtest" or "against the playtest environment". Four stories are open only because of it: 1.9 (review), 10.3 and 10.4 (in progress), and 10.6 (backlog).
+**What changed.** The team does not have time to run the playtest before the December delivery (session log `.logs/sarahnaess/935-2026-12-14-15-19-02-tekstgjennomgang.md`, issue #568). The plan still treats the playtest as the point everything counts towards. PRD §4.4 sets the checkpoints from its start on 8 Dec. §7.1 measures the success metrics on testers. NFR-1, NFR-2, NFR-9, NFR-10 and NFR-11 depend on it: for example, NFR-2's hand test runs "before each playtest", and NFR-10 is measured "against the playtest environment". Four stories are open only because of it: 1.9 (review), 10.3 and 10.4 (in progress), and 10.6 (backlog).
 
 **Why it matters.** The examiner checks that what was left out is explained (criteria 1 and 2), and lists "the planning documents describe another app than the one delivered" among the warning signs. Without a recorded decision, the PRD promises measurements that never happen, and Epic 1 and Epic 10 stay open at the delivery with no reason given.
 
@@ -25,6 +25,8 @@ mode: batch
 ## 2. Impact Analysis
 
 ### Checklist
+
+`[x]` checked, `[!]` needs a change, `[N/A]` doesn't apply.
 
 | # | Item | Status | Finding |
 |---|---|---|---|
@@ -49,7 +51,7 @@ mode: batch
 
 ### Epic impact
 
-- **Epic 1** closes once 1.9 is done as a demo environment. Its goal ("testers can reach it at one address") becomes "the team can show that the app runs hosted, and has checked the hosting assumptions".
+- **Epic 1** closes once 1.9 is done as a demo environment. Story 1.9's goal ("testers can reach it at one address") becomes "the team can show that the app runs hosted, and the team has checked the hosting assumptions".
 - **Epic 10** closes with three stories done as built (10.1, 10.2, 10.5) and three changed: 10.3 done without the freeze, 10.4 run against the demo environment, 10.6 shrunk to taking the demo environment down.
 
 ### Story impact
@@ -59,13 +61,13 @@ mode: batch
 | 1.9 | review | Done when the spike PR (`Story 1.9: spike-resultater`) fills in `spike-results.md` against the demo environment. No testers are loaded. Only the team's own addresses are on the tester list, and their accounts are marked `is_test` |
 | 10.3 | in-progress | Done with part 1 as built. Part 2's freeze is cut. Tuning (#48) is done if there is time, otherwise recorded as not done |
 | 10.4 | in-progress | Part 2 runs against the demo environment with no freeze first. The "aggregated playtest results" criterion is dropped |
-| 10.6 | backlog | Shrunk: take down the demo environment and the daily check by the date the group sets. There is no tester data to delete |
+| 10.6 | backlog | Shrunk: take down the demo environment and the daily check by the date the group sets (#580; see §6). There is no tester data to delete |
 
 ### Technical impact
 
 - **No code changes are required.** The demo environment runs the code as built, with `PLAYTEST_RECORDS=true` and a tester list holding only the team's addresses, so sign-up stays closed to the public.
-- `seeded_runs._record_month`'s fix for crisis months (needed only to make the freeze go green) moves to `deferred-work.md`.
-- Railway Free instead of Hobby: the spike must record whether Free sleeps or limits the services, since NFR-10 and AD-14 assume no sleeping. If it does, the deviation is written down, not fixed.
+- `seeded_runs._record_month`'s fix for crisis months (needed only to make the freeze go green) was planned to move to `deferred-work.md`, but it was already fixed on 2026-12-12 (#488, PR #503; see §6).
+- Railway Free instead of Hobby: the spike must record whether Free sleeps or limits the services, since NFR-10 and AD-14 assume no sleeping. If Free does either, the deviation is written down, not fixed.
 
 ## 3. Recommended Approach
 
@@ -73,7 +75,7 @@ mode: batch
 
 - **Rationale:** the product is complete. Only the validation step goes, so cutting code or re-planning epics would cost time and lose evidence. Keeping the environment up as a demo turns work already done (1.9, #576) into evidence for criteria 2 and 6, at no cost on the Free plan.
 - **Effort:** low. One documentation PR (about half a day). The 1.9 spike PR (the ops work, which was planned anyway). The 10.4 hand checks (about 2 hours). The 10.6 takedown (under an hour).
-- **Risk:** low. The main risk is the Free plan sleeping or failing under the spike, which only changes what the spike reports. If the demo environment can't be made to work in time, the fallback is the original #568 path: cut 1.9 and take the environment down.
+- **Risk:** low. The main risk is the Free plan sleeping or failing under the spike, which only changes what the spike reports. If the demo environment can't be made to work in time, the fallback is the original #568 path: cut 1.9 and take the environment down. The PR that does it also changes the README, `PRODUCT.md`, PRD §0, FR-50, NFR-5 and NFR-11, architecture AD-14 and AD-15, the Epic 1 notes and Story 1.9's note, which say the demo environment runs.
 - **Timeline:** everything fits before the delivery. 10.6 is the last step.
 
 ## 4. Detailed Change Proposals
@@ -221,9 +223,11 @@ NEW: "Railway Hobby in EU West (Amsterdam), Serverless (sleeping) off for every 
 | #48 | Stays open as optional tuning. Closed by the tuning or by a note in Rule Set v1 that it wasn't done |
 | #538 | Relabelled as later work, since it was waiting for playtest feedback |
 
+**Done on 2026-12-14, before the review:** #181, #218 and #317 were closed as not planned (18:13 UTC), and #48, #92, #484 and #538 got a comment that points here. #538 kept its labels: the comment marks it as later work, and that comment stands in for the relabelling that the table and §5's success criterion name. If the review changes a decision, the issue is reopened.
+
 ## 5. Implementation Handoff
 
-**Scope: Moderate.** The backlog is reorganised and four documents change. The product doesn't change.
+**Scope: Moderate.** The backlog is reorganised and the documents in §4 and §6 change. The product doesn't change.
 
 | Step | Who | Deliverable |
 |---|---|---|
@@ -239,3 +243,49 @@ NEW: "Railway Hobby in EU West (Amsterdam), Serverless (sleeping) off for every 
 - No planning document promises a playtest result, a freeze or tester data that won't exist at the delivery. Each place that did says what applies instead and links #568.
 - At the delivery, `sprint-status.yaml` shows Epic 1 and Epic 10 as done, or names the one step left with its date.
 - The issues in §4.5 are closed or relabelled with a reason.
+
+## 6. Changed in review (2026-12-14)
+
+§4 is the wording approved on 2026-12-14. What was applied is the PR #578 diff and the review's PR, `fiks/review-578-correct-course` (it replaced `correct-course/ingen-playtest-568-review`, which never merged). Where §2–§4 differ from them, the target documents win. The review (`bmad-review`: adversarial, edge-case, structure and prose lenses) changed:
+
+- **AD-7:** the note stands at the end of the Freeze bullet, names the test that stays strict (`backend/tests/test_ending_players.py`, #495) and says which gates fail while v1 is unfrozen.
+- **PRD §0** lists the sections with a #568 note. New notes in §4.4 (the core-checkpoint rule), FR-58 and §7.1 (testers, dates). §4.4's freeze note names the gates that fail.
+- **Epics:** the note also stands under the Epic 10 section intro and in Epic 1 (summary and section). Story 1.9's note changes its «So that».
+- **AD-14 Cost and NFR-5:** Free is an assumption the spike checks. USD 6/10 apply only on Hobby. «The analysis» is replaced by the takedown date.
+- **Story 10.3:** each criterion has a #568 note. The tuning is tracked in #48 *(the merge rule was left out; see the end of this section)*. The status line of `spec-10-3-del-1-frys-sjekker.md` is updated. The retro items F4, J2, H1, H2, H7 and I3 have new due points.
+- **`seeded_runs._record_month`** was already fixed on 2026-12-12 (#488, PR #503), so it isn't deferred: `deferred-work.md` marks the old entry resolved, and the lines in §2 and §4.4 about moving it no longer apply.
+- **§7.1** cites the content check on v1 (2026-12-14): `goal_reachability` 0, `hollow_win` 46, `months_without_event` 0.
+- **Story 10.6:** steps in order, the local `koder*.csv` deleted, and the README, `PRODUCT.md` and NFR-11 updated at the takedown. AD-14, NFR-5 and the runbook point to #580 for the date.
+- **`docs/playtest/runbook.md`:** a #568 note at the top, and «Etter analysen» became «Ta ned demomiljøet (Story 10.6)».
+- **README and `PRODUCT.md`:** sign-up is closed to anyone outside the team, so the examiner runs the app locally; the takedown date is #580's.
+- **FR-50, AD-15 and Story 1.9:** the order is sign-up, then `mark-test`, then play. NFR-3 no longer says that the tester list was never needed.
+- **§3 and §4.5:** the fallback names the documents it must change, and §4.5 records the issue actions already done.
+- **This document:** §1 says which NFRs use the quoted words, §2 quotes Story 1.9's goal, §5 no longer counts four documents, and the checklist has a key.
+- **Wording:** «isn't done» became «is dropped» (PRD §4.4), «plays» became «will play» (PRD §4.4, Story 10.3), «finished» became «completed» (Story 1.9), and the Epic 10 note says «Stories 10.1, 10.2 and 10.5».
+- **Notes:** «As run» and «Verified» became plans (NFR-11, OQ-14, AD-14, AD-15). Every note carries the date and #568. The story notes stand under each story's title, and NFR-3's note stands at the end of NFR-3.
+
+**Second check (2026-12-15).** A check of the fixes (adversarial and edge-case lenses) changed:
+
+- **§7.1** says what `goal_reachability` 0 means: the reference runs reach goals 1, 2 and 3, and the careless runs miss them.
+- **AD-7** names `schema` and `basic_activities` as always failing, and says the month-59 test covers goal bands too.
+- **Takedown (Story 10.6, runbook):** if the date comes before the delivery, the PR recording it merges before the delivered commit. A running Daily check run is cancelled, and `~/playtest-data/` and the vault entries are deleted. One list of documents is updated, the same as for the fallback.
+- **AD-14 Cost:** if Free's credit runs out before the delivery, the environment is taken down early, not moved to Hobby.
+- **Tuning:** a tuning PR also needs the examiner users' range assertions to pass. If #48 isn't tuned, the group records «not done» and closes it before the delivery. *(left out; see the end of this section)*
+- **Notes:** every #568 note has a date, and the NFR lines say what changed.
+- **Other places:** Story 10.3's «14 on v1 today» has a #488 note; SOLUTION-DESIGN, the spine's technology table and both v1 manifests have #568 notes. PRD §0 keeps the «for the playtest» decisions (#393, #415) as delivered behaviour.
+- **Retro items:** A10 has a new due point (B4's was left out; see below). `deferred-work.md` closes the data-holder item (#181).
+
+**Moved onto `main` after #578 was merged (2026-12-15).** The review's changes went into a PR of their own (`fiks/review-578-correct-course`). Story 10.4's hand checks were dropped meanwhile (#484, Story 10.4's note), so the review's changes to Story 10.4 and `frontend/e2e/manual-checks.md` were left out. The tuning wasn't done (decided 2026-12-15, #48), and retro item B4 was decided (#336); both are recorded in #599, so the review's rule for a tuning PR and its note on B4 were left out. #538 was closed as not planned (2026-12-15, 07:32 UTC), and #48 as completed by #599 (07:50 UTC). The spike results are in `docs/playtest/spike-results.md` (Story 1.9, #92).
+
+**Third check (2026-12-15).** A third check (adversarial and edge-case lenses), on `main` after #599 and #604, changed:
+
+- **Story 10.3:** stored games are cleared as AD-7's #336 note says, and the #488 fix is one sentence; spec 10.3 says the tuning wasn't done (#48).
+- **Takedown (Story 10.6, runbook):** also when Free's credit runs out or Story 1.9 is cut. The runbook checks that no Hobby plan is active, #92 and #197 are closed if still open, and the list of documents includes the spine's technology table and SOLUTION-DESIGN's hosting table. AD-14 names the three projects.
+- **Spike:** the sentences about the spike follow #604, which closed Story 1.9 with a deviation (#92).
+- **PRD:** §7.1 includes goal 3, NFR-9 says only the BSU part was checked by hand (#484), and §0's reading rule and §4.4's gate sentence are split up.
+- **AD-7** separates the range assertions in `cli seed` from the pytest `test_ending_players.py`.
+- **This document:** §6 names the branch that merges, §2–§4 yield to the target documents, and the bullets left out are marked. README, `PRODUCT.md`, AD-15's «As run» note and NFR-3's note are left as on `main`: who may use the demo environment is #605's.
+- **Retro item I3** is due after the delivery, on the local stack if the demo environment is gone.
+- **`deferred-work.md`** keeps the #568 section, marked resolved.
+
+**Story 1.9** was closed with a deviation in #604 (#92); see its note in `epics.md`.

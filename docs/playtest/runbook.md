@@ -2,6 +2,8 @@
 
 Slik settes playtesten opp, driftes og tas ned (Story 1.9, AD-10, AD-12, AD-14, AD-15). Resultatene fra hosting-spiken (#92) skrives i [`spike-results.md`](spike-results.md).
 
+*(2026-12-14, #568)* Ingen playtest. Miljøet kjører som demomiljø på Railway Free, uten testere. Spiken er lukket med avvik (#92). Hva som er målt og ikke målt, står i `spike-results.md`.
+
 Ingen hemmeligheter, ekte testeradresser eller prosjekt-ID-er skal inn i repoet, i en PR eller i en logg. Hemmelighetene ligger i Railway, Vercel og GitHub, og i passordhvelvet til teamet.
 
 ## Oversikt
@@ -378,6 +380,12 @@ Linja `målet er tomt` er den sjekken i steg 4 skal skrive, men den kom etter ø
 | `caddy`-deployen feiler på healthchecken | Caddy lytter ikke på `PORT` (8080), eller konfigurasjonen ble ikke lest. `/caddy-health` trenger verken hemmeligheten eller backenden |
 | Issue med label `daily-check` | Åpne kjøringen i issuen. Steget som feilet sier hva som er galt |
 
-## Etter analysen
+## Ta ned demomiljøet (Story 10.6)
 
-Slett Railway-prosjektet og Vercel-prosjektet, si opp Hobby-planen hos Railway, og slett Supabase-prosjektet når dataene er slettet etter AD-15. Fjern GitHub-variabelen `PLAYTEST_URL`, så hoppes den daglige sjekken over, slett miljøet `playtest` i GitHub, og lukk en eventuell åpen issue med label `daily-check` for hånd: en jobb som hoppes over, lukker den ikke.
+*(2026-12-14, #568)* Det er ingen playtest og ingen analyse, så demomiljøet tas ned på datoen gruppa setter (#580), eller før hvis kreditten på Free går tom (AD-14) eller Story 1.9 kuttes. Det finnes ingen testerdata å slette etter AD-15. Tas det ned før innleveringen, må PR-en som registrerer det være merget før innleveringscommiten. Gjør det i denne rekkefølgen, så den daglige sjekken ikke kjører mot et miljø som er borte:
+
+1. Slå av `daily-check.yml` i GitHub (Actions → Daily check → Disable workflow), avbryt en kjøring som pågår, og fjern repo-variablene `PLAYTEST_URL` og `CADDY_URL`.
+2. Trekk tilbake hemmelighetene til den daglige sjekken og Railway-tokenet, slett miljøet `playtest` i GitHub, og lukk en eventuell åpen issue med label `daily-check` for hånd: en jobb som ikke kjører, lukker den ikke.
+3. Slett Railway-prosjektet, Vercel-prosjektet og Supabase-prosjektet. Sjekk at Railway-kontoen står på Free, og si opp Hobby hvis den ble tatt i bruk under spiken. Slett så den lokale kodefila (`koder*.csv`), mappa `~/playtest-data/` og oppføringene for demomiljøet i passordhvelvet til teamet. Er #92 eller #197 fortsatt åpne, lukk dem med en kommentar om hva spiken ikke rakk å sjekke.
+4. Skriv datoen her: **Tatt ned:** _(ikke ennå)_
+5. Skriv at demomiljøet ble tatt ned den datoen i README, `PRODUCT.md`, PRD-ens §0, FR-50, NFR-5 og NFR-11, arkitekturens AD-14 og AD-15, teknologitabellen i spinen og hostingtabellen i SOLUTION-DESIGN, notatene i Epic 1 og notatet i Story 1.9.

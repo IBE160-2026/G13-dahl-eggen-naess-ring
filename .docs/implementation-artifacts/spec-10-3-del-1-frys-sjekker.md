@@ -172,7 +172,7 @@ Cites: FR-58, FR-32b (crisis events per trigger), FR-46b, FR-53, FR-33, FR-9b, F
 
 ## Auto Run Result
 
-Status: done (part 1 of Story 10.3; the story stays `in-progress` in sprint-status until part 2, the freeze PR).
+Status: done (part 1 of Story 10.3; the story stays `in-progress` in sprint-status until part 2, the freeze PR). *(2026-12-14, #568)* Part 2 is cut, so the story is done with part 1. *(2026-12-15, #48)* The tuning wasn't done (Rule Set v1, Parameters).
 
 **Summary.** The freeze checks: a frozen library needs a frozen config; the playtest minimum's eight parts have ids and none can be waived; the crisis gate `crisis_events` (9 cells, month by month, `general` doesn't count); the fingerprint counts each text by its placeholder names and leaves out fields at their default (#178); `content fingerprint` prints only complete versions and exits 1 on any error. Nothing frozen, no figure changed, no content touched.
 
