@@ -1400,7 +1400,7 @@ LifeMode is a web app that runs in the browser, with nothing to install. It isn'
 
 **Browsers:** the two newest major versions of Safari (iPhone, iPad, Mac), Chrome (Android, Windows, Mac, Chromebook), Edge, and Firefox.
 
-**Verified by:** the main flow, from creating a user to the ending, is tested on Safari on an iPhone, Chrome on an Android phone, a tablet, and Chrome or Edge on a Windows laptop, against the demo environment (NFR-11; Story 10.4). The automated end-to-end run in CI also covers Chromium, WebKit and Firefox, so every supported browser engine is checked.
+**Verified by:** the main flow, from creating a user to the ending, is tested on Safari on an iPhone, Chrome on an Android phone, a tablet, and Chrome or Edge on a Windows laptop, against the demo environment (NFR-11; Story 10.4). The automated end-to-end run in CI also covers Chromium, WebKit and Firefox, so every supported browser engine is checked. *(2026-12-15, #484)* The hand check on devices was not run before the delivery, because the team ran out of time. NFR-1 is checked by the automated run only, and not on a real phone or tablet.
 
 ### NFR-2: Accessibility
 
@@ -1413,7 +1413,7 @@ The game meets WCAG 2.2 level AA. This includes contrast, keyboard navigation, t
 - The month plan works by tapping or selecting, and never needs dragging (WCAG 2.2, criterion 2.5.7). Each slot's state, empty or holding an activity, is available as text.
 - New messages are announced to screen readers without interrupting what the player is doing.
 
-**Verified by:** an automated accessibility check on the main screens, with no serious or critical findings, and a test by hand before the delivery (Story 10.4), with a keyboard alone and with a screen reader on a phone.
+**Verified by:** an automated accessibility check on the main screens, with no serious or critical findings, and a test by hand before the delivery (Story 10.4), with a keyboard alone and with a screen reader on a phone. *(2026-12-15, #484)* The test by hand of the whole main flow was not run. Only the BSU part of the bank was checked with a keyboard and VoiceOver, on a Mac, while it was built (`frontend/e2e/manual-checks.md`). So WCAG 2.2 AA is checked by the automated run and not confirmed with a screen reader for the whole game.
 
 ### NFR-3: Privacy and data minimization
 
@@ -1543,7 +1543,7 @@ Every choice is a round trip to the server, so the game has to answer fast enoug
 - On a first visit, the first screen is usable within 3 seconds.
 - If the server has been asleep, the game shows a loading message within 1 second, and the first screen is usable within 10 seconds.
 
-**Verified by:** measurement on a mid-range phone on a throttled 4G connection, against the demo environment (NFR-11; Story 10.4).
+**Verified by:** measurement on a mid-range phone on a throttled 4G connection, against the demo environment (NFR-11; Story 10.4). *(2026-12-15, #484)* Not measured. CI bounds the server time per month (NFR-9), but not what the player waits on a phone.
 
 These are starting values, like the targets in 7.1. When the connection is lost, FR-6 and FR-8 apply instead.
 

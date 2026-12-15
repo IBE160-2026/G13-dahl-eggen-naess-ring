@@ -7,6 +7,11 @@ target size and 3.3.7 redundant entry) and the NFR-10 throttled-network measurem
 The automated checks run in CI on every PR: `npm run e2e` against the compose stack in
 Chromium, WebKit and Firefox at 320, 390, 900 and 1280 px, with axe at WCAG 2.2 AA.
 
+**An empty row means «not run».** On 2026-12-15 the team dropped the remaining hand checks,
+because there was no time before the delivery (#484, Story 10.4 in `epics.md`). Only the rows
+with a result below have been checked by a person or an agent. The form is kept for a later
+playtest.
+
 ## Story 1.2: first screen
 
 No manual run yet. The first round is due before the playtest (planned from about 8 Dec 2026).
@@ -93,6 +98,8 @@ retro: `siste-maned` now plays carefully and ends above 0, so it shows no crisis
 | NFR-2: screen reader reads the sheet's title and the sentence when it opens          |               |        |      |     |
 
 ## Story 10.4: devices, accessibility and speed before the playtest
+
+**Not run before the delivery (2026-12-15, #484).** What follows is how to run it later.
 
 Part 2 of Story 10.4. Run these by hand against the playtest environment after the content
 freeze (Story 10.3) and before the testers get their invitations. Fill in one row per run:
