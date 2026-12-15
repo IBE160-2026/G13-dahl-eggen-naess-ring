@@ -66,7 +66,7 @@ mode: batch
 ### Technical impact
 
 - **No code changes are required.** The demo environment runs the code as built, with `PLAYTEST_RECORDS=true` and a tester list holding only the team's addresses, so sign-up stays closed to the public.
-- `seeded_runs._record_month`'s fix for crisis months (needed only to make the freeze go green) moves to `deferred-work.md` (see §6: it was already fixed, #488).
+- `seeded_runs._record_month`'s fix for crisis months (needed only to make the freeze go green) was planned to move to `deferred-work.md`, but it was already fixed on 2026-12-12 (#488, PR #503; see §6).
 - Railway Free instead of Hobby: the spike must record whether Free sleeps or limits the services, since NFR-10 and AD-14 assume no sleeping. If Free does either, the deviation is written down, not fixed.
 
 ## 3. Recommended Approach
@@ -245,13 +245,13 @@ NEW: "Railway Hobby in EU West (Amsterdam), Serverless (sleeping) off for every 
 
 ## 6. Changed in review (2026-12-14)
 
-§4 is the wording approved on 2026-12-14. What was applied is the PR #578 diff and the review's PR (`correct-course/ingen-playtest-568-review`). Where they differ from §4, the target documents win. The review (`bmad-review`: adversarial, edge-case, structure and prose lenses) changed:
+§4 is the wording approved on 2026-12-14. What was applied is the PR #578 diff and the review's PR, `fiks/review-578-correct-course` (it replaced `correct-course/ingen-playtest-568-review`, which never merged). Where §2–§4 differ from them, the target documents win. The review (`bmad-review`: adversarial, edge-case, structure and prose lenses) changed:
 
 - **AD-7:** the note stands at the end of the Freeze bullet, names the test that stays strict (`backend/tests/test_ending_players.py`, #495) and says which gates fail while v1 is unfrozen.
 - **PRD §0** lists the sections with a #568 note. New notes in §4.4 (the core-checkpoint rule), FR-58 and §7.1 (testers, dates). §4.4's freeze note names the gates that fail.
 - **Epics:** the note also stands under the Epic 10 section intro and in Epic 1 (summary and section). Story 1.9's note changes its «So that».
 - **AD-14 Cost and NFR-5:** Free is an assumption the spike checks. USD 6/10 apply only on Hobby. «The analysis» is replaced by the takedown date.
-- **Story 10.3:** each criterion has a #568 note. The tuning is tracked in #48 and merges only with `goal_reachability`, `hollow_win` and `months_without_event` `ok`. The status line of `spec-10-3-del-1-frys-sjekker.md` is updated. The retro items F4, J2, H1, H2, H7 and I3 have new due points.
+- **Story 10.3:** each criterion has a #568 note. The tuning is tracked in #48 *(the merge rule was left out; see the end of this section)*. The status line of `spec-10-3-del-1-frys-sjekker.md` is updated. The retro items F4, J2, H1, H2, H7 and I3 have new due points.
 - **`seeded_runs._record_month`** was already fixed on 2026-12-12 (#488, PR #503), so it isn't deferred: `deferred-work.md` marks the old entry resolved, and the lines in §2 and §4.4 about moving it no longer apply.
 - **§7.1** cites the content check on v1 (2026-12-14): `goal_reachability` 0, `hollow_win` 46, `months_without_event` 0.
 - **Story 10.6:** steps in order, the local `koder*.csv` deleted, and the README, `PRODUCT.md` and NFR-11 updated at the takedown. AD-14, NFR-5 and the runbook point to #580 for the date.
@@ -269,11 +269,11 @@ NEW: "Railway Hobby in EU West (Amsterdam), Serverless (sleeping) off for every 
 - **AD-7** names `schema` and `basic_activities` as always failing, and says the month-59 test covers goal bands too.
 - **Takedown (Story 10.6, runbook):** if the date comes before the delivery, the PR recording it merges before the delivered commit. A running Daily check run is cancelled, and `~/playtest-data/` and the vault entries are deleted. One list of documents is updated, the same as for the fallback.
 - **AD-14 Cost:** if Free's credit runs out before the delivery, the environment is taken down early, not moved to Hobby.
-- **Tuning:** a tuning PR also needs the examiner users' range assertions to pass. If #48 isn't tuned, the group records «not done» and closes it before the delivery.
+- **Tuning:** a tuning PR also needs the examiner users' range assertions to pass. If #48 isn't tuned, the group records «not done» and closes it before the delivery. *(left out; see the end of this section)*
 - **Notes:** every #568 note has a date, and the NFR lines say what changed.
-- **Other places:** «14 on v1 today» in Story 10.3, SOLUTION-DESIGN, the spine's technology table and both v1 manifests have #568 notes. PRD §0 keeps the «for the playtest» decisions (#393, #415) as delivered behaviour.
-- **Retro items:** A10 and B4 have new due points. `deferred-work.md` closes the data-holder item (#181).
+- **Other places:** Story 10.3's «14 on v1 today» has a #488 note; SOLUTION-DESIGN, the spine's technology table and both v1 manifests have #568 notes. PRD §0 keeps the «for the playtest» decisions (#393, #415) as delivered behaviour.
+- **Retro items:** A10 has a new due point (B4's was left out; see below). `deferred-work.md` closes the data-holder item (#181).
 
-**Moved onto `main` after #578 was merged (2026-12-15).** The review's changes went into a PR of their own (`fiks/review-578-correct-course`). Story 10.4's hand checks were dropped meanwhile (#484, Story 10.4's note), so the review's changes to Story 10.4 and `frontend/e2e/manual-checks.md` were left out. The tuning wasn't done (decided 2026-12-15, #48), and retro item B4 was decided (#336); both are recorded in #599, so the review's rule for a tuning PR and its note on B4 were left out. The spike results are in `docs/playtest/spike-results.md` (Story 1.9, #92).
+**Moved onto `main` after #578 was merged (2026-12-15).** The review's changes went into a PR of their own (`fiks/review-578-correct-course`). Story 10.4's hand checks were dropped meanwhile (#484, Story 10.4's note), so the review's changes to Story 10.4 and `frontend/e2e/manual-checks.md` were left out. The tuning wasn't done (decided 2026-12-15, #48), and retro item B4 was decided (#336); both are recorded in #599, so the review's rule for a tuning PR and its note on B4 were left out. #538 was closed as not planned (2026-12-15, 07:32 UTC), and #48 as completed by #599 (07:50 UTC). The spike results are in `docs/playtest/spike-results.md` (Story 1.9, #92).
 
 **Left for Story 1.9 (#92, still in review):** the frozen block of Story 1.9's spec and its criteria on Free (sleeping off, USD 6/10), and the runbook's steps for the Hobby plan, the usage limits and the database fallback.
