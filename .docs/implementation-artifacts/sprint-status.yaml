@@ -632,7 +632,8 @@ action_items:
     action: "I3: Check «Forenklet» (a note, «Skjønner», the (i)), /om-tallene, «Tidligere
       valg» and «Hva kommer neste måned» in a browser before the playtest, with axe
       on role=note: as e2e or as rows in the 10.4 manual checklist (#427). (2026-12-14, #568, and
-      2026-12-15, #484: the hand checks weren't run before the delivery; after it.)"
+      2026-12-15, #484: the hand checks weren't run before the delivery; moved to after it, against the local
+      stack if the demo environment is taken down.)"
     owner: "SE"
     status: open
     ref: ".docs/implementation-artifacts/epic-9-retro-2026-12-13.md"
