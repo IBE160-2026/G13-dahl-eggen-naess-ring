@@ -1443,7 +1443,7 @@ The email address, the password, and the nickname (FR-1) are the only things the
 
 **Playtests:** only 18-20-year-olds take part, and they see the player information before they start. While the playtest records are switched on (FR-50), only the addresses on the team's tester list can create a user. Anyone else gets a neutral refusal, which doesn't say whether the address has a user (#125). The team gives each tester a random tester code with the invitation, for the quiz, the survey, and the playtest records (FR-50). Game data and the records are exported with the code instead of the email address, and the list that links each email address to its code is stored separately from the results. That list, the records, and the playtest accounts are deleted when the analysis is done, no later than the December delivery.
 
-*(2026-12-14, #568)* No playtest was run, so no tester data was collected, and the playtest data holder, the tester list and the form answers described here were never needed. The demo environment holds only the team's own test accounts. The rules above stay as the design for a later playtest.
+*(2026-12-14, #568)* No playtest was run, so no tester data was collected, and the playtest data holder, the tester list and the form answers described here were never needed. The demo environment holds only the team's own test accounts. The rules above stay as the design for a later playtest. *(2026-12-15)* The lecturer was added to the tester list so they can play the demo. Their address and any account are deleted with the environment (Story 10.6).
 
 **Who holds the playtest data (#82):** the team. One team member is the playtest data holder. They are named with an email address in the player information as the contact point, keep the email-to-code list and every export on their own machine, and delete them with the rest. The quiz, the written explanations and the survey are collected outside the game, in a form that asks only for the tester code and the answers, and the data holder keeps them on the same terms. The game itself stores none of them.
 
@@ -1560,7 +1560,7 @@ The playtests run on one hosted environment that testers open on their own phone
 
 *(As run, 2026-12-14, #568)* No testers were invited. The environment runs as a demo environment so the team can show the hosted app and check the hosting assumptions (OQ-14). It runs on Railway's **Free** plan, not Hobby. The spike results in `docs/playtest/spike-results.md` record whether Free sleeps or limits the services, and any difference from the bullets above is written there as a deviation. The daily check was meant to run while the environment exists.
 
-*(As run, 2026-12-15, #92)* The daily check is built but not switched on, so the daily login above doesn't happen. The hosting assumptions are only partly checked, and the group closed the checklist that way because there are no testers. Before anyone outside the team uses the environment, the checks named at the top of `docs/playtest/spike-results.md` must pass.
+*(As run, 2026-12-15, #92)* The daily check is built but not switched on, so the daily login above doesn't happen. The hosting assumptions are only partly checked, and the group closed the checklist that way because there are no testers. Before anyone outside the team uses the environment, the checks named at the top of `docs/playtest/spike-results.md` must pass. One exception was made the same day, for the lecturer, and is explained there.
 
 ## 7. Success Metrics
 

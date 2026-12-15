@@ -76,7 +76,7 @@ Første gang tar det noen minutter å bygge. Når loggen viser `Application star
 
 Slik er appen satt sammen: Caddy tar imot alt på port 8080 og sender `/api/*` til backenden (FastAPI) og resten til frontenden (Next.js). Backenden bruker Postgres 17 og kjører databasemigreringene selv før den starter. Alle innstillingene står i [`.env.example`](.env.example).
 
-Det samme oppsettet kjører som et demomiljø på Vercel, Railway og Supabase. Playtesten ble ikke kjørt før innleveringen (#568), så registrering der er stengt for andre enn teamet. Hvordan den settes opp og driftes, står i [`docs/playtest/runbook.md`](docs/playtest/runbook.md), og hva som er målt der og hva som ikke er det, i [`docs/playtest/spike-results.md`](docs/playtest/spike-results.md).
+**Spill i nettleseren:** det samme oppsettet kjører som et demomiljø på Vercel, Railway og Supabase, på **<https://g13-dahl-eggen-naess-ring.vercel.app>**. Playtesten ble ikke kjørt før innleveringen (#568), så bare e-postadresser teamet har lagt inn på forhånd, kan lage bruker der: teamets egne og faglærerens. Står adressen din på lista, trykker du «Lag bruker», skriver adressen og velger et passord selv. Demomiljøet sender ingen e-post, så har du glemt passordet, må teamet lage en ny lenke til deg. Testspillerne under finnes bare når du kjører appen lokalt. Alle andre kan spille hele spillet lokalt med `docker compose up`, som beskrevet over. Hvordan den settes opp og driftes, står i [`docs/playtest/runbook.md`](docs/playtest/runbook.md), og hva som er målt der og hva som ikke er det, i [`docs/playtest/spike-results.md`](docs/playtest/spike-results.md).
 
 ### Testspillere
 
