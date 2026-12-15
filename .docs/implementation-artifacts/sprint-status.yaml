@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 11-26-2026 14:41
-last_updated: 12-15-2026 08:00
+last_updated: 12-15-2026 08:45
 project: IBE160-G13
 project_key: NOKEY
 tracking_system: file-system
@@ -251,7 +251,8 @@ action_items:
     owner: "SE"
     # 2026-12-13, fiks/issue-pakke-a (#336): the PR template's line is widened. The decision on
     # 2.2-era rows (upgrade, clean refusal or clear) is still open.
-    status: in-progress
+    # 2026-12-15 (#336): decided. They are cleared with clear-game-data, the demo included (AD-7).
+    status: done
     ref: ".docs/implementation-artifacts/epic-2-retro-2026-12-09.md"
   - id: "epic-2-retro-item-15-b5-fix-r3-internal_error-must-not-turn-o"
     epic: 2
@@ -461,6 +462,7 @@ action_items:
       and its real lower rate, #416 point 2; one-off shift lengths and count) and
       decide #417, shifts in config or library/shifts/ (S2, R3)."
     owner: "SE"
+    # 2026-12-15 (#48): the tuning isn't done before the delivery; open for later.
     status: open
     ref: ".docs/implementation-artifacts/epic-6-retro-2026-12-13.md"
   - id: "epic-6-retro-item-42-f5-close-epic-6-s-browser-test-gaps-plan"
@@ -560,6 +562,7 @@ action_items:
       or the plan, and is a loss that is certain from the end of month 59 acceptable?
       Record it in FR-32b and rule 15, or tune the figures (R1, R2, R3)."
     owner: "SE"
+    # 2026-12-15 (#48): the tuning isn't done before the delivery; open for later.
     status: open
     ref: ".docs/implementation-artifacts/epic-7-retro-2026-12-13.md"
   - id: "epic-7-retro-item-54-j3-open-the-approval-and-approve-the-epi"

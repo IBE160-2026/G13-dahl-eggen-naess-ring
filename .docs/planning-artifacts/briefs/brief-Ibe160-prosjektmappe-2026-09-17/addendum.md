@@ -16,6 +16,8 @@ Added 2026-10-14 in response to teacher feedback: the engine must "always calcul
 
 Status: **Sourced** has a source and date; **Assumption** is a reasoned estimate that still needs a source; **Tuning** is a game-design value set by playtesting (PRD OQ-8); **Partly sourced** mixes sourced values and estimates; **Missing** has no figure yet. Deadlines follow the tentative dates in PRD §4.4 and OQ-13 (updated 2026-11-13). A **Tuning** value whose deadline reads "Playtest start" is due 3 days before the content freeze, which merges by the core checkpoint (PRD §4.4, #126).
 
+*(2026-12-15, #48)* **The tuning wasn't done.** There was no playtest (#568) and no time for it before the delivery. Version one is delivered with the **Tuning** values below as they stand, so their "Playtest start" deadlines no longer apply. They are design values that no player has tested. The content check's seeded runs are the evidence for them: on 2026-12-15 both reference runs reached all three goals, with net savings of NOK 106,928 and NOK 104,065 against goal 1's NOK 100,000, so the margin is still thin. The careless runs a, b, d and e stayed below NOK 100,000, as did a2 to a5. No v1 gate failed or warned.
+
 | Parameter | Value | Source | Status | Owner | Deadline |
 |---|---|---|---|---|---|
 | Savings account interest | 2.87% per year | SSB table 11018, households, non-fixed deposits, Aug 2026 | Sourced | — | — |
