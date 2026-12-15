@@ -278,7 +278,7 @@ sequenceDiagram
 ### AD-15 — Playtest data stays separate
 
 - **Binds:** persistence, ops, CLI, daily jobs; FR-44, FR-50, NFR-3, SM metrics
-- *(2026-12-14, #568)* Built and tested, never run with testers. In the demo environment `PLAYTEST_RECORDS` is on with only the team's addresses on the tester list. Each account is marked `is_test` with `playtest mark-test` right after sign-up and before it plays, also after it is created again, so no record is written.
+- **As run (2026-12-14, #568):** built and tested, never run with testers. In the demo environment `PLAYTEST_RECORDS` is on with only the team's addresses on the list, all marked `is_test`.
 - **Prevents:** records leaking into the examiner run; tester codes joined to email in exports or stored in several places; records lost when a playthrough is deleted; records rebuilt in different ways; two account-deletion paths; "playtest only" read as two different settings.
 - **Rule:**
   - **One switch:** everything playtest-only (the records hook, the tester-code table and loader, the sign-up guard, the `testers_left` counter) is gated by `PLAYTEST_RECORDS` alone (default off; on only in the playtest), never by `APP_ENV`.
