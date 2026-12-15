@@ -6,7 +6,7 @@ Vertskapet (AD-3, AD-10, AD-12, AD-14) ble valgt ut fra dokumentasjon, ikke mål
 
 **Lukket med avvik (15.12.2026):** gruppa valgte å ikke måle resten. Sjekklisten ble laget for playtesten, og uten testere trengs det meste av den ikke. Story 1.9 og #92 er derfor lukket uten at alt er målt. **Før noen utenfor teamet får bruke miljøet, må punkt 6, 7 og 8 være bestått og den daglige sjekken (punkt 15) være slått på.** Til da skal bare teamets adresser stå på testerlista, med ett unntak.
 
-**Unntak (15.12.2026):** én person utenfor teamet er lagt på testerlista for å kunne spille i demomiljøet, selv om punkt 6, 7, 8 og 15 ikke er bestått. Dahl godkjente unntaket for gruppa, fordi det gjelder én kjent person og registreringen ellers er stengt. Risikoen er at grensene mot mange innloggingsforsøk kan telle feil adresse eller omgås (punkt 6 og 7), at innloggingen gjennom Vercel ikke er målt (punkt 8), og at ingen får beskjed hvis miljøet stopper (punkt 15). Skal flere slippes inn, gjelder kravet over.
+**Unntak (15.12.2026):** faglæreren er lagt på testerlista for å kunne spille i demomiljøet, selv om punkt 6, 7, 8 og 15 ikke er bestått. Dahl godkjente unntaket for gruppa, fordi det gjelder én kjent person og registreringen ellers er stengt. Risikoen er at grensene mot mange innloggingsforsøk kan telle feil adresse eller omgås (punkt 6 og 7), at innloggingen gjennom Vercel ikke er målt (punkt 8), og at ingen får beskjed hvis miljøet stopper (punkt 15). Skal flere slippes inn, gjelder kravet over.
 
 Målingene er gjort av Claude Code fra én maskin i Norge, mot grenen `playtest` på `55dce91b` (#576). At Vercel og Railway kjører akkurat den commiten, er ikke sjekket i dashbordene.
 
